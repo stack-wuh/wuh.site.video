@@ -13,6 +13,7 @@ import type { FC } from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame } from 'remotion';
 import * as THREE from 'three';
+import { loadInkModel } from './inkAssets';
 import { makeInkPost } from './inkPost';
 import { proceduralMatcap, proceduralPaper } from './inkShader';
 
@@ -24,6 +25,8 @@ export type InkStageCtx = {
   paper: THREE.Texture;
   /** 已加载好的场景贴图（AI 出的），缺失时给程序化兜底 */
   tex: Record<string, THREE.Texture>;
+  /** 已加载的 GLB 资产（key = 文件名去扩展名，如 city-gate） */
+  models: Record<string, THREE.Group>;
 };
 
 export type InkStageProps = {
@@ -31,11 +34,19 @@ export type InkStageProps = {
   build: (ctx: InkStageCtx) => (frame: number) => void;
   /** 需要在初始化时加载的贴图（public 下的路径，如 /zhi-guo-xiang/three/ink-matcap.png） */
   textures?: string[];
+  /** 需要在初始化时加载的 GLB 资产（同样以 public/ 为根）；交给 inkifyModel 换水墨材质 */
+  models?: string[];
   fogDensity?: number;
   fogHeight?: number;
   edgeStrength?: number;
   bleed?: number;
   vignette?: number;
+  /** 纸纹 multiply 强度（0 = 不上纸纹，1 = 原强度）；白天纸白场景要压到 0.4 以下 */
+  paperStrength?: number;
+  /** 合成末端曝光（>1 提亮）；水墨是「纸白 + 墨线」，默认 0.85 的纸纹会把纸白压成米黄 */
+  exposure?: number;
+  /** 纸纹在画面上的平铺次数；默认 (7.5, 4.2) 是 P1 夜景口径，白天大远景会出横向摩尔纹 */
+  paperScale?: [number, number];
   background?: string;
 };
 
@@ -44,11 +55,15 @@ const texLoader = new THREE.TextureLoader();
 export const InkStage: FC<InkStageProps> = ({
   build,
   textures = [],
+  models = [],
   fogDensity = 0.035,
   fogHeight = 2.2,
   edgeStrength = 0.9,
   bleed = 0.7,
   vignette = 0.85,
+  paperStrength = 0.85,
+  exposure = 1.0,
+  paperScale = [7.5, 4.2],
   background,
 }) => {
   const frame = useCurrentFrame();
@@ -109,9 +124,18 @@ export const InkStage: FC<InkStageProps> = ({
     const matcap0 = proceduralMatcap(256);
     const paper0 = proceduralPaper(512);
     const loaded: Record<string, THREE.Texture> = {};
-    let pending = textures.length;
+    const loadedModels: Record<string, THREE.Group> = {};
+    let pending = textures.length + models.length;
     const start = () => {
-      const ctx: InkStageCtx = { renderer, scene, camera, matcap: loaded.matcap ?? matcap0, paper: loaded.paper ?? paper0, tex: loaded };
+      const ctx: InkStageCtx = {
+        renderer,
+        scene,
+        camera,
+        matcap: loaded.matcap ?? matcap0,
+        paper: loaded.paper ?? paper0,
+        tex: loaded,
+        models: loadedModels,
+      };
       const post = makeInkPost({
         beauty: beauty.texture,
         depth: depthTex,
@@ -123,8 +147,10 @@ export const InkStage: FC<InkStageProps> = ({
       post.uniforms.uEdgeStrength.value = edgeStrength;
       post.uniforms.uBleed.value = bleed;
       post.uniforms.uVignette.value = vignette;
+      post.uniforms.uPaperStrength.value = paperStrength;
+      post.uniforms.uExposure.value = exposure;
       post.uniforms.uResolution.value.set(W, H);
-      post.uniforms.uPaperScale.value.set(7.5, 4.2);
+      post.uniforms.uPaperScale.value.set(paperScale[0], paperScale[1]);
       post.uniforms.uPaper.value = proceduralPaper(512);
       postRef.current = post;
 
@@ -136,6 +162,19 @@ export const InkStage: FC<InkStageProps> = ({
       continueRender(handle);
     };
     if (!pending) start();
+    models.forEach((path) => {
+      loadInkModel(staticFile(path))
+        .then((scene3d) => {
+          loadedModels[path.split('/').pop()!.replace(/\.glb$/, '')] = scene3d;
+          pending -= 1;
+          if (pending === 0) start();
+        })
+        .catch(() => {
+          /* 资产缺失时宁可空场景也不挂死截图——检查端会报，见 scripts/check-glb.mjs */
+          pending -= 1;
+          if (pending === 0) start();
+        });
+    });
     textures.forEach((path) => {
       texLoader.load(
         staticFile(path),

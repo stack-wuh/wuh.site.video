@@ -20,3 +20,7 @@ videos/zhi-guo-xiang/assets/vo-pack/audio/
 # 版权音乐：不随仓库分发（只在本机 out/ 做 mux）
 public/zhi-guo-xiang/bgm/*.flac
 public/zhi-guo-xiang/bgm/*.mp3
+
+# 本机工具链（Blender 便携安装，不进仓库）
+.tools/
+*.blend1
