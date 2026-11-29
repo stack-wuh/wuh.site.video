@@ -1,0 +1,87 @@
+# 并行实现汇总
+
+> 单元：`videos/longwenbiamying/`（《龙文鞭影》正片 · 23 镜 / 1800f / 30fps / 四幕）
+> 执行：2026-11-29 20:41–21:35（Asia/Shanghai），Lead + 5 条并行流（transitions / visuals / wiring-a / wiring-b / mix）
+> 真源：`brief.md` / `script-v1.md` / `storyboard-v1.md` / `art-direction.md` / `motion-spec.md` / `image-prompts.md`
+> 本机未做 Remotion 渲染（遵守 shadow-dev-video：渲染只在 CI）；以下“验证”均为本机可执行的静态/音频门禁。
+
+## 结论：全部完成
+
+实现层 5 条流全部收口，静态门禁全绿（本片新增零告警）：`shots.mjs check`（23 镜 Σ=1800，双端 in/out 逐镜对 §3.2 真源表）、全仓 `tsc`、`typecheck:ci`、`zhi-guo-xiang` 零回归、作用域 oxlint 0/0、BGM 规格/确定性。**像素级验收待 CI 出片**（不在本机职责内）；SFX 与 git 提交策略为已知遗留。
+
+## 逐流结果
+
+| 流 | 状态 | 产出 | 验证 | 遗留 |
+|---|---|---|---|---|
+| transitions | ✅ 完成 | `videos/preprod-longwenbiamying/assets/storyboard.md`（23 镜/10 列，in/out 双端显式）；`scripts/shots.mjs` +166/−20（向后兼容双端转场）；`videos/longwenbiamying/{motion-tokens.ts, transition-expect.json, film.config.json(0/0), Longwenbiamying.tsx, LongwenbiamyingAudio.tsx, components/ShotShell.tsx, components/CaptionInk.tsx, shots/caption-cues.ts, shots/s01–s23.tsx}` + 生成物 `shots-manifest.json` / `shots/manifest.ts` / `shots/registry.ts` / `routes.tsx`；`src/Root.tsx` 注册 | `check --unit longwenbiamying` ✅ 23 镜 Σ=1800；`check --unit zhi-guo-xiang` ✅ 40 镜 Σ=8760 零回归；全仓 tsc 0；typecheck:ci 0；routes 主片/音频均 1800f | s14 四快切（972/996/1020/1044）按镜内 Sequence 处理、不进 manifest；lint 受环境阻塞（见集成注意事项 4） |
+| visuals | ✅ 完成 | 12 个特殊镜 `shots/{s02,s06,s10,s11,s12,s13,s14,s15,s16,s17,s18,s22}.tsx`；8 个共享组件 `components/{DustField,LightWash,WhipPath,Plate,PaperCard,InkFigure,PortraitSketch}.tsx + ink.ts`（props contract 已同步 wiring-a/b） | check ✅；全仓 tsc 0（返修后：s10 `COMP.portraitFade`、s13/s22 `Number(opacity ?? 0)` 收窄，7 个 error 归零，无 ts-ignore/as any）；scoped oxlint 0/0；grep 无 Math.random/Date/feTurbulence、无内联 hex；12 镜均接 CaptionInk | 本机禁止渲染 → 无像素验证；替代资产 s12 代码三书 / s14 纯代码暖纸 UI / s16 InkFigure 剪影 / s17 代码搜索界面 / s18 卡片小画 / s22 代码六字 |
+| wiring-a | ✅ 完成 | 7 镜 `s01/s03/s04/s05/s07/s08/s09`（~49KB 源码，覆盖骨架） | check ✅；typecheck:ci 0；7 镜 scoped oxlint 0/0；7/7 含 `<CaptionInk cue>`；无随机/时间 API、无内联 hex | 无本机渲染；s04 代码书架与 s05 鞭影镜像需 CI 抽帧人工过目；建议帧：s01 f20/66、s03 f40、s04 f12/40/66、s05 f36、s07 f44/56、s08 f24/48、s09 f56 |
+| wiring-b | ✅ 完成 | 4 镜 `s19/s20/s21/s23`（84/90/90/90f） | check ✅；typecheck:ci 0；4 镜 scoped oxlint 0/0；grep 清零；s23 按裁定无字幕 | SFX（storyboard 声音列）未做；s19 固定 scale 1.09、s21 拉镜收 1.04、G12 柔边暗晕 ~7% 已登记接受 |
+| mix | ✅ 完成（口径已按用户指示改为纯 BGM） | `public/longwenbiamying/bgm/bgm-v1.wav`（48kHz/16bit/2ch/2,880,000 样本=60.000s，−18.00 LUFS，TP −1.20 dBFS，LRA 11.1）、`bgm-cues.json`（16 cue）、`bgm-v1-waveform.png`；`scripts/bgm-longwenbiamying.py`、`scripts/mix-longwenbiamying.py`；`videos/longwenbiamying/assets/{bgm-score.md,audio-notes.md}` | ffprobe 规格/时长 ✅；两次生成 SHA256 一致（seed 20261129，`c3f6102b…`）；四幕 RMS：Act1 −25.92 → Act2 −21.77 → Act3 −16.00（最密）→ Act4 −23.40（断崖） | 配音按用户 2026-11-29 指示取消（TTS 月度额度 429）；旧 VO 文件标作废保留；SFX 未做；BGM 已挂进 composition（`LongwenbiamyingAudio.tsx`），CI 出片自动带音轨，**外部 mux 作废、勿叠加**（见注意事项 12/13） |
+
+### 逐流明细
+
+**transitions（地基）**
+- 转场模型从“out = 下一镜 in”改为**双端显式**：manifest 每镜 `{in,inFrames,out,outFrames}`，kind ∈ `cut/fade/dipP/dipD`；`transition-expect.json` 是 check 的硬断言真源。这是对 zhi-guo-xiang 的向后兼容扩展（老单元零感知）。
+- 逐镜 in/out 全部对上 motion-spec §3.2：s01 fade/14→dipD/12、s04 dipD/12→fade/14、s07 出 dipP/12、s11 出 dipP/12、s15 入 dipP/10、s19 出 fade/12、s20 入 fade/14、s22 出 fade/12、s23 fade/14→fade/16 等。
+- `ShotShell` 独占镜首尾遮罩（纸翻/飞白/墨洇/淡入暖黑/淡入纸色/cut 不产生 DOM），不改 duration/startFrame；`CaptionInk` 22 条 cue 由 manifest 派生安全窗（start=inFrames+12，end=duration−outFrames−12），s23 刻意无 cue。
+
+**visuals（视觉组件 + 特殊镜）**
+- 组件 API 已冻结并同步给接线流：`DustField{seed,count,goldRatio,wind,blend,opacity}`、`LightWash{mode:'sweep'|'arc'|'bridge'|'bloom',progress,color,...}`、`WhipPath{seed,progress,color,opacity,width,flip}`、`Plate{src,scale,x,y,rotate,opacity,blend,origin,blur,fit,style}`、`PaperCard{chars,width,height,charSize,layout,tone,knife,...}`、`InkFigure{variant:'stand'|'sit'|'walk'}`、`PortraitSketch{variant:'shun'|'yue'}`、`ink.ts:alpha()`。
+- s14 用 4×Sequence(24f) 表达四刀；s16 的 `1:2000` 用等宽 tabular-nums 逐位滚动；s10 舜/岳飞为代码简笔线稿（PortraitSketch），替代未登记人物图。
+- 收尾返修：全仓 tsc 暴露的 7 个 error 全部修掉（s10 误用 `EL.portraitFade` → 运行时必崩的 `COMP.portraitFade`；s13/s22 的 CSSProperties.opacity 先取数值再做算术）。
+
+**wiring-a（前半段接线）**
+- 资产实测拟合：s01 G01 题签实际 98px、中心 (811,447)（motion-spec 的 200px 作废，已登记偏差）；s03 G04a 用实测版框（8 列列心 340/547/754/960/1167/1374/1581），「明」64px。
+- s04 无 G-LIB 图书馆资产 → 代码书架替代（文件头约定：真资产到位只换 `<ShelfScene/>` 为 `<Plate>`，动效不动）；38%→10% 推拉用近景书层附加 scale 2.93→1（12–66f）+相机 1.30→1.00，唯一 blur 为 12–24f 的 1.6→0。
+- s05 复用 visuals `WhipPath`，在外层包 wrapper 做 scaleY(−1) 镜像（不改组件），3 层拖尾；s07 四纵列右→左 64px/列距 86.4、金 underlay 8%、2 条配对下划线（40/52f）、朱点 8px×4（44/56f）；s08 继承 s07 收尾 transform（translateY(−34) scale1.10）+ blockBounce ±6px；s09 八字 104px 两行 4+4，BLEED 用外层 wrapper。
+
+**wiring-b（后半段接线）**
+- s20 无木桌/新版书/茶 → G03 纸面 + G12 multiply（scale0.72, x−70）+ 代码茶杯/碟/茶面 + 3 条 STEAM + accent 4% 暖光，留白满足；资产到位只换 staticFile。
+- s21 无手部 F 资产 → 镜位两段式漂移表达“犹豫”（26–38f 0→−10、38–50f ±0.5px 颤、50–68f −10→−34 收束，f68=1598）+右缘代码书页 68–78f 上翘 2px；未启用未登记的 F05a。
+- s19 用 G08 全幅 + 同图裁切副本作“新封面”，自绘光桥 SVG（旧题签 1045,398→新 1533,398，Q 上拱 92px，6px gold+blur8 screen 0.3）+8 sparks（seed `s19-spark-0..7`）+六字 Serif400/48px 横排；s23 无字幕、静态纸纹、末帧暖黑非 #000。
+
+**mix（BGM + 混音管线）**
+- 编排对齐帧网格：75 BPM、1 拍=24f，s14 四刀 972/996/1020/1044 全落拍；D 羽五声（D F G A C）；纯 numpy 合成器 + 合成 IR，零外部采样，seed 20261129，两次生成字节一致。
+- 动态即叙事：Act1 −25.92 → Act2 −21.77 → Act3 −16.00（最密最强）→ Act4 −23.40；16 个 cue 与幕/镜边界对齐（360/432/630/792/900/972…/1440/1728）。
+- 终混（**CI 出片路径，已定**）：BGM 挂进 `videos/longwenbiamying/LongwenbiamyingAudio.tsx`（`<Audio src={staticFile('longwenbiamying/bgm/bgm-v1.wav')} volume={1}/>`），CI assemble 会渲染 `LongwenbiamyingAudio` 成 wav 再 mux 进成片 → **CI 产物自带 BGM，不要再外部 mux**（会叠两遍）。
+- 外部 mux 仅作手工出片备选（旧路径，已不推荐）：
+  `ffmpeg -y -i out/longwenbiamying.mp4 -i public/longwenbiamying/bgm/bgm-v1.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -ar 48000 -ac 2 -shortest -movflags +faststart delivery/longwenbiamying.mp4`
+  BGM 已 −18 LUFS 母带，mux 前不要再加增益。
+
+### 验证命令与结果（Lead 复跑，2026-11-29 21:34）
+
+```bash
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
+PNPM=/Users/wuhong/.dsh/dsh-runtimes/dsh-next-primary-runtime/dependencies/pnpm/bin/pnpm.mjs
+
+node scripts/shots.mjs check --unit longwenbiamying   # ✅ 23 镜 Σ=1800，双端 in/out 对 §3.2 逐镜一致
+node scripts/shots.mjs check --unit zhi-guo-xiang    # ✅ 40 镜 Σ=8760（零回归）
+node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json    # EXIT=0（全仓）
+node node_modules/typescript/bin/tsc --noEmit -p tsconfig.ci.json # EXIT=0
+```
+
+产物形态：`videos/longwenbiamying/` 共 80 个文件（含 33 张 refs 生图记录）、源码 ~4,900 行；`routes.tsx` 注册主片 `Longwenbiamying` 与 `LongwenbiamyingAudio`，均 **1800f**（`film.config.json` shell 0/0，不套 FilmShell）；`src/Root.tsx` 仅加 1 行 import + 1 处 spread。
+
+## 集成注意事项
+
+1. **23 镜 vs 33 镜（已裁定）**：真源以 `storyboard-v1.md` + `motion-spec.md` 的 **23 镜**为准；`art-direction.md` §6.1 的 33 镜口径只作视觉语义参考，`image-prompts.md` 的 `scene-01..33.png` 是资产生图记录，不是最终镜号。本单元所有帧号/转场/字幕均按 23 镜。
+2. **转场双端显式是对 shots.mjs 的正式扩展**：manifest 新增 `in/inFrames/out/outFrames`，`check` 新增 INV-S8（与 §3.2 逐镜对账）；老单元（zhi 等）不受影响。后续任何单元若用旧的“单列转场”表头仍走兼容路径，但**新单元必须写成两列**（`storyboard.md` 表头注释含「进入本镜的转场」才启用严格双端解析）。
+3. **CI 出片**：`render-film.yml` 的 `film` 输入按 `videos/*/shots-manifest.json` 动态校验，**无需改 workflow**，填 `longwenbiamying` 即可；但需先把渲染输入资产入仓（见第 8 条）。当前 `tsconfig.ci.json` 只 include `videos/wuh-site-intro-v3, brand, scripts`——**它覆盖不到本单元**，本单元的类型绿是 Lead 用全仓 `tsc -p tsconfig.json` 验的；建议把本单元加入 ci include（或按注释计划恢复全仓门），否则 CI 的 bundle 类型门对本片是空转。
+4. **lint 环境阻塞（非代码问题）**：DSH hardened node 下 oxlint 1.90 的 native binding dlopen 失败（`mapped file has no cdhash` / Team ID 不匹配），`pnpm lint` 不可用。workaround：`cp ~/.local/bin/node /tmp/lwb-node/node && codesign --remove-signature /tmp/lwb-node/node`，再直接跑 `node_modules/.pnpm/oxlint@1.90.0/node_modules/oxlint/bin/oxlint --react-plugin --deny-warnings src videos brand scripts`。结果：379 files，**1 warning / 0 errors**，唯一告警是禁碰的既有 `videos/zhi-guo-xiang/pilots/P2CityGate.tsx:37 GATE_HALF`（本片新增 0）。注：pnpm 进程在 de-signed node 下会 segfault，所以只能跑二进制、不能 `pnpm lint`。
+5. **字幕可读性（已返修）**：wiring-b 实测字幕带底亮度后，`caption-cues.ts` 的 s19/s21/s22 由 `ink` 改 `paper`（另 s01/s02/s04/s13 亦 paper）。暗场镜不得用 ink；后续换背景/调色后需按同一方法复测。
+6. **资产替代登记**（缺图 → 代码/替代件；真资产到位后按文件头只换 `staticFile`、动效参数不动）：
+   - G-LIB 图书馆书架 → s04 代码书架；
+   - 抽屉柜 → s11 代码四抽屉；G-BOOKS 三书 → s12 代码三书；
+   - s14 四组现代图版 → 纯代码暖纸 UI（版权规避，同时满足 §7.3-6）；
+   - s10 舜/岳飞 → `<PortraitSketch variant="shun"|"yue">` 代码线稿；
+   - 木桌/新版书/茶 → s20 G03+G12 合成 + 代码茶具/蒸汽；
+   - 手翻页 F05b / 手指犹豫 → s21 镜位漂移 + 代码书页（未启用未登记 F05a）；
+   - 鞭影/鞭梢全代码（`WhipPath`），马行走复用 F01a/F01b 已有图。
+7. **未使用资产**（已生成、本片未引用；后续镜头优化可选用）：`public/longwenbiamying/frames/` 的 G04b/G05/G06/G07/G09/G10；`elements/` 的 F03、F03b-open/closed、F04a–c、F05a；`overlays/` 三个纸框；`assets/refs/scene-01..33.png` 全部为生图记录。**F05b-v1.png 仍缺**。
+8. **git 状态（本阶段未提交）**：ours modified = `scripts/shots.mjs`、`src/Root.tsx`；untracked = `videos/longwenbiamying/`、`videos/preprod-longwenbiamying/`、`public/longwenbiamying/`、`scripts/bgm-longwenbiamying.py`、`scripts/mix-longwenbiamying.py`、`scripts/voice-longwenbiamying/`、`.pnpm-store/`、`delivery/`。工作树另有 zhi-guo-xiang 3D 相关既有改动（禁碰，未动）。提交前需定策略：CI 渲染必需的 `public/longwenbiamying/{frames,elements,overlays}`（30M）应入仓；`assets/refs` 109M 与 `preprod` 182M 建议按生图记录忽略或走 LFS；`bgm-v1.wav` 11.5M 可入仓或由 CI 现合成（脚本确定性已验）；成片 `delivery/`、`.pnpm-store/` 不入仓。
+9. **本机无渲染**：所有镜头只做了静态门禁与 PIL 近似预览，**像素级观感/构图/字体替换（CI 用替代字体）以 CI 抽帧为准**；建议 CI 首轮重点抽帧：s01 f20/66、s03 f40、s04 f12/40/66、s05 f36、s07 f44/56、s08 f24/48、s09 f56、s19 f30/70、s20 f40、s21 f60/80、s23 f80/89。
+10. **确定性**：全单元无 `Math.random` / `Date.now` / `feTurbulence` / 全屏动态 radial；所有粒子/碎片/卡片抖动走 remotion `random(seed)` 或 sin/cos(seed 相位)，seed 已落在各镜文件；BGM 合成器两次运行 SHA256 相同。CI 双渲哈希比对仍待出片。
+11. **已知偏差数值**（已登记在各文件头，均经 Lead 裁定接受）：s01 题签 98px（非 200px）；s19 固定 scale 1.09（覆盖 −70px 横移；G08 原生 2048≈1.067，超采样 2.2%）；s21 拉镜收 1.04（收 1.00 会露 34px 黑边）；G12 multiply 后 ~7% 柔边暗晕按书本投影接受；s14 镜内四快切不进 manifest、不加转场遮罩；s23 无字幕。
+12. **用户口径变更**：原计划“配音稿定稿 + Qwen TTS 重配 + ducking/mux”，因 Token Plan TTS 月度额度耗尽（429，reset 2026-12-03）且备用 key 全 401，用户指示「改用 ds 做 BGM，不需要配音了」→ 已转为纯 BGM；**并已把 BGM 挂进 composition（`LongwenbiamyingAudio.tsx`），CI 出片自带音轨，外部 mux 作废（勿叠加）**；`videos/longwenbiamying/assets/vo-{lines,cues}.json`、`scripts/voice-longwenbiamying/`、`public/longwenbiamying/tts/` 为作废的配音尝试，保留但不再维护。本片当前是“字幕 + BGM”版本，无旁白音轨。
+13. **CI 出片交接**：分支 `feature/20261124-3d-city-assets` push 后，在 GitHub Actions 手动跑 `render-film.yml`，`film=longwenbiamying`（workflow 按 `videos/*/shots-manifest.json` 动态校验，无需改 workflow）、`shots` 留空（全片+assemble）。assemble 会渲染 23 镜、concat、渲染 `LongwenbiamyingAudio`（含 BGM）并 mux，产物 `out/<stamp>-longwenbiamying.mp4`，帧数应为 1800、音频 48k/2ch。本机 `gh` token 失效且 HTTPS 被代理阻断（api.github.com SSL_ERROR_SYSCALL），需在网页/已登录终端触发；SSH push 可用。

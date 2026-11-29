@@ -11,6 +11,7 @@ import { wuhSiteIntroV3PreprodRoutes } from '../videos/preprod-wuh-site-intro-v3
 import { wuhSiteIntroV3Routes } from '../videos/wuh-site-intro-v3/routes';
 import { zhiGuoXiangRoutes } from '../videos/zhi-guo-xiang/routes';
 import { zhiGuoXiangPilotRoutes } from '../videos/zhi-guo-xiang/pilots/routes';
+import { longwenbiamyingRoutes } from '../videos/longwenbiamying/routes';
 import { identRoutes } from '../brand/ident/routes';
 import type { VideoRoute } from './route';
 
@@ -19,7 +20,7 @@ import type { VideoRoute } from './route';
  * 新增视频：在 videos/<slug>/routes.ts 声明路由数组，在此加一行 import 并 spread 进对应分组。
  * Remotion <Folder> 按 brand / films 分组，Studio 侧边栏分层显示。
  */
-const filmRoutes: VideoRoute[] = [...selfIntroRoutes, ...siteFilmRoutes, ...preprodRoutes, ...wuhSiteIntroV2PreprodRoutes, ...wuhSiteIntroV2Routes, ...zhiGuoXiangPreprodRoutes, ...makingOfZhiGuoXiangPreprodRoutes, ...wuhSiteIntroV3PreprodRoutes, ...wuhSiteIntroV3Routes, ...zhiGuoXiangRoutes, ...zhiGuoXiangPilotRoutes];
+const filmRoutes: VideoRoute[] = [...selfIntroRoutes, ...siteFilmRoutes, ...preprodRoutes, ...wuhSiteIntroV2PreprodRoutes, ...wuhSiteIntroV2Routes, ...zhiGuoXiangPreprodRoutes, ...makingOfZhiGuoXiangPreprodRoutes, ...wuhSiteIntroV3PreprodRoutes, ...wuhSiteIntroV3Routes, ...zhiGuoXiangRoutes, ...zhiGuoXiangPilotRoutes, ...longwenbiamyingRoutes];
 
 const toComposition = (r: VideoRoute) => (
   <Composition
