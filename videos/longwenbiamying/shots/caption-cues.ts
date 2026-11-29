@@ -49,7 +49,7 @@ const RAW: RawCue[] = [
   { id: 's19', text: '有当代出版机构重印此书，定位为“传统文化读本”', bottom: 64, tone: 'paper' },
   { id: 's20', text: '这本书还在。有重印版。不厚。', bottom: 64, tone: 'ink' },
   { id: 's21', text: '下次你在某个典故面前愣住的时候——可以翻翻它', bottom: 120, tone: 'paper' },
-  { id: 's22', text: '它一直在那儿。只是你没注意过。', bottom: 120, tone: 'paper' },
+  { id: 's22', text: '它一直在那儿。只是你没注意过。', bottom: 120, tone: 'ink' },
 ];
 
 const byId = new Map(manifest.shots.map((s) => [s.id, s]));
