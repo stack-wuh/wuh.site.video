@@ -3,7 +3,6 @@ import { AbsoluteFill, Sequence, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
 import { InkFigure } from '../components/InkFigure';
-import { PaperCard } from '../components/PaperCard';
 import { alpha } from '../components/ink';
 import { C, COMP, EASE, FN } from '../motion-tokens';
 
@@ -209,25 +208,26 @@ const G3: FC = () => {
   );
 };
 
-/** 组 4：四字句对应弹出（纸卡 + 出处） */
+/** 组 4：四字句对应弹出（纸卡 + 出处）—— 卡片内自带四字与出处，避免 PaperCard 单列溢出裁切 */
 const G4: FC = () => (
   <GroupFrame bg={C.paperDeep}>
     <div style={{ position: 'absolute', left: 960, top: 470, transform: 'translate(-50%, -50%)' }}>
-      <PaperCard width={760} height={400} chars="重华大孝" layout="row" charSize={128} />
       <div
         style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: 430,
+          width: 760,
+          background: C.paper,
+          border: `1px solid ${alpha(C.ink, 0.12)}`,
+          boxShadow: `6px 6px 0 0 ${alpha(C.ink, 0.1)}, 0 26px 40px ${alpha(C.ink, 0.14)}`,
+          padding: '44px 30px 38px',
           textAlign: 'center',
-          fontFamily: fontFamilies.sans,
-          fontSize: 26,
-          color: C.muted,
-          letterSpacing: 2,
         }}
       >
-        《史记·五帝本纪》· 舜
+        <div style={{ fontFamily: fontFamilies.serif, fontWeight: 700, fontSize: 118, lineHeight: 1, color: C.ink, letterSpacing: 10 }}>
+          重华大孝
+        </div>
+        <div style={{ marginTop: 26, fontFamily: fontFamilies.sans, fontSize: 26, color: C.muted, letterSpacing: 2 }}>
+          《史记·五帝本纪》· 舜
+        </div>
       </div>
     </div>
     <Chip text="典 故" style={{ left: 330, top: 180 }} />

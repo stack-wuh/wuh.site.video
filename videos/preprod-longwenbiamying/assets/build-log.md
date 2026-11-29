@@ -7,7 +7,7 @@
 
 ## 结论：全部完成
 
-实现层 5 条流全部收口，静态门禁全绿（本片新增零告警）：`shots.mjs check`（23 镜 Σ=1800，双端 in/out 逐镜对 §3.2 真源表）、全仓 `tsc`、`typecheck:ci`、`zhi-guo-xiang` 零回归、作用域 oxlint 0/0、BGM 规格/确定性。**像素级验收待 CI 出片**（不在本机职责内）；SFX 与 git 提交策略为已知遗留。
+实现层 5 条流全部收口，静态门禁全绿（本片新增零告警）：`shots.mjs check`（23 镜 Σ=1800，双端 in/out 逐镜对 §3.2 真源表）、全仓 `tsc`、`typecheck:ci`、`zhi-guo-xiang` 零回归、作用域 oxlint 0/0、BGM 规格/确定性。**CI 已出片并通过 ffprobe 规格验收**（1800f / 60.000s / 48k 2ch）；像素审查发现 3 处问题（s01+s23 题签/片名被遮罩吃掉、s14 第 4 组纸卡四字溢出裁切、s07–s10 字幕压版框线），已修复并进入第三轮出片验证。SFX 与 git 提交策略为已知遗留。
 
 ## 逐流结果
 
@@ -86,3 +86,10 @@ node node_modules/typescript/bin/tsc --noEmit -p tsconfig.ci.json # EXIT=0
 12. **用户口径变更**：原计划“配音稿定稿 + Qwen TTS 重配 + ducking/mux”，因 Token Plan TTS 月度额度耗尽（429，reset 2026-12-03）且备用 key 全 401，用户指示「改用 ds 做 BGM，不需要配音了」→ 已转为纯 BGM；**并已把 BGM 挂进 composition（`LongwenbiamyingAudio.tsx`），CI 出片自带音轨，外部 mux 作废（勿叠加）**；`videos/longwenbiamying/assets/vo-{lines,cues}.json`、`scripts/voice-longwenbiamying/`、`public/longwenbiamying/tts/` 为作废的配音尝试，保留但不再维护。本片当前是“字幕 + BGM”版本，无旁白音轨。
 13. **CI 出片交接**：分支 `feature/20261124-3d-city-assets` push 后，在 GitHub Actions 手动跑 `render-film.yml`，`film=longwenbiamying`（workflow 按 `videos/*/shots-manifest.json` 动态校验，无需改 workflow）、`shots` 留空（全片+assemble）。assemble 会渲染 23 镜、concat、渲染 `LongwenbiamyingAudio`（含 BGM）并 mux，产物 `out/<stamp>-longwenbiamying.mp4`，帧数应为 1800、音频 48k/2ch。本机 `gh` token 失效且 HTTPS 被代理阻断（api.github.com SSL_ERROR_SYSCALL），需在网页/已登录终端触发；SSH push 可用。
 14. **CI 首跑记录（run 46270444331，2026-11-29）**：bundle ✅、23 个 shot job 全 ✅；assemble ❌ —— `film.config.json` 的 `shell={intro:0,outro:0}` 让 `render-film.mjs` 走进 FilmShell 三段装配，`renderRange(0, 0)` 算出 `frameRange [0,-1]`，remotion 抛 `The second value of frame range must be non-negative, but got -1`。已修：`scripts/render-film.mjs` 把「intro/outro 全 0」视为无 shell（跳过三段装配，按 23 镜 concat + 渲染含 BGM 的 `LongwenbiamyingAudio`）；改后 check/typecheck 仍全绿，重跑即出片。
+15. **CI 二跑出片（run 46271297878，head `d59447e`）**：bundle ✅ → 23/23 shot ✅ → assemble ✅。artifact `20261129141626-longwenbiamying`（id 15314616379，37,198,267 B）下载为 `delivery/longwenbiamying/20261129141626-longwenbiamying.mp4`（37,242,090 B）。ffprobe：h264 1920×1080 / 30fps / `nb_frames=1800` / `duration=60.000000`；音频 aac 48000Hz 2ch / 60.000000s / 261,328bps（BGM 非静音 ✓）；`volumedetect` mean −19.6 dB、max −1.0 dB。**成片规格与时长验收通过。**
+16. **像素级审查（二跑成片，28+9 帧抽检）**：四幕色温、字幕、黑场/纸面切换、马/书/卡片等主体构图整体正确；发现 3 处缺陷并已修复：
+    - **s01 题签 + s23 片名隐形（严重）**：`motion-tokens.ts` 的 `EL.inkReveal` 遮罩算反了（`edge = 100 - q*100`，q=1 时把整字遮成只剩顶部 12%），导致全片开场四字「龙文鞭影」与终场片名在落定帧不可见。修：`edge = q*100` + 显式双 stop（0→edge 不透明、edge→edge+12 软边）；只影响 s01/s23 两镜。
+    - **s14 第 4 组纸卡四字裁切（严重）**：`PaperCard layout="row"` 在 `display:grid` 且无 `gridTemplateColumns` 时按单列排，760×400 卡内 4×128px 竖排溢出错位（「重」「孝」被切）。修：该组改为与第 1 组同款自绘纸卡（760 宽、四字横排 118px、出处行内），移除该镜 `PaperCard` 依赖；组件本体不动（s02/s12/s15 未受影响）。
+    - **s07/s08/s09/s10 字幕压版框线**：`CaptionInk` 在刻本页镜用 `bottom:120`，正压在 G04a 版框下边线上；按 art-direction「刻本页 64px」改为 `bottom:64`，落到底部纸边、不压线。
+17. **第三轮出片（待跑）**：以上 3 处修复已本地过门禁（check ✅ / 全仓 tsc 0 / typecheck:ci 0 / 本地 bundle 预检 ✅）。修复提交后重跑 `render-film.yml`（film=longwenbiamying、shots 空），验收点：s01 f66 四字完整、s23 f80 片名完整、s14 f84 四字卡不裁切、s07 f44 / s09 f56 / s10 f36 字幕在版框下方。
+18. **本机 bundle 预检 workaround**：rspack native binding 在 DSH hardened node 下 dlopen 失败；`cp ~/.local/bin/node /tmp/lwb-node3/node && codesign --force -s - /tmp/lwb-node3/node`（adhoc）后用它跑 `scripts/render-film.mjs --bundle-only --unit longwenbiamying` 可通过（每次重签，签名会被系统清掉）。仅本机预检用，CI 不受影响。

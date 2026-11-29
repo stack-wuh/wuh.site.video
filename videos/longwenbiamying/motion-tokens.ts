@@ -216,11 +216,14 @@ export const EL = {
   /** 自上而下墨迹遮罩，无 blur，16–24f */
   inkReveal: (f: number, start: number, dur = 16): CSSProperties => {
     const q = p(f, start, start + dur, EASE.INKOUT);
-    const edge = 100 - q * 100;
+    // 遮罩自上而下开：edge 随 q 从 0 长到 100%，0→edge 保持不透明，edge→edge+12 软边。
+    // （旧写法 edge = 100 - q*100 会在 q=1 时把整字遮成只剩顶部 12%——s01 题签 / s23 片名因此隐形。）
+    const edge = q * 100;
+    const mask = `linear-gradient(180deg, #000 0%, #000 ${edge}%, transparent ${Math.min(100, edge + 12)}%)`;
     return {
       opacity: q * 0.95,
-      maskImage: `linear-gradient(180deg, #000 ${edge}%, transparent ${edge + 12}%)`,
-      WebkitMaskImage: `linear-gradient(180deg, #000 ${edge}%, transparent ${edge + 12}%)`,
+      maskImage: mask,
+      WebkitMaskImage: mask,
     };
   },
   /** 品牌 writeFade：opacity + y 4→0 + blur 2→0（14f / 慢 28f） */
