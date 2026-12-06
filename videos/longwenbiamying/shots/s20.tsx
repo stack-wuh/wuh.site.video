@@ -85,7 +85,8 @@ const S20: FC = () => {
               height: CUP.saucer,
               borderRadius: CUP.saucer,
               backgroundColor: C.paperDeep,
-              boxShadow: `0 6px 18px ${alpha(C.ink, 0.13)}`,
+              border: `1px solid ${alpha(C.ink, 0.1)}`,
+              boxShadow: `0 8px 22px ${alpha(C.ink, 0.16)}`,
             }}
           />
           {/* 杯柄：右侧小耳（叠在杯身后面，仅露出外圈） */}
@@ -97,7 +98,7 @@ const S20: FC = () => {
               width: 62,
               height: 72,
               borderRadius: '50%',
-              border: `11px solid ${C.paperDeep}`,
+              border: `11px solid ${C.paperMuted}`,
             }}
           />
           <div
@@ -109,7 +110,7 @@ const S20: FC = () => {
               height: CUP.body,
               borderRadius: CUP.body,
               backgroundColor: C.paper,
-              border: `1px solid ${alpha(C.ink, 0.15)}`,
+              border: `1.5px solid ${alpha(C.ink, 0.22)}`,
               boxShadow: `inset 0 2px 6px ${alpha(C.ink, 0.08)}, 0 2px 6px ${alpha(C.ink, 0.09)}`,
             }}
           />
@@ -122,8 +123,8 @@ const S20: FC = () => {
               height: CUP.tea,
               borderRadius: CUP.tea,
               backgroundColor: C.accent,
-              opacity: 0.42,
-              boxShadow: `inset 0 0 10px ${alpha(C.ink, 0.1)}`,
+              opacity: 0.55,
+              boxShadow: `inset 0 0 12px ${alpha(C.ink, 0.22)}, inset 0 6px 8px ${alpha(C.paper, 0.5)}`,
             }}
           />
           {/* 茶面一道极淡高光 */}
@@ -148,12 +149,12 @@ const S20: FC = () => {
               key={`s20-steam-${i}`}
               style={{
                 position: 'absolute',
-                left: CUP.cx - 44 + i * 32,
-                top: CUP.cy - CUP.body / 2 - 74,
-                width: 18,
-                height: 74,
+                left: CUP.cx - 52 + i * 40,
+                top: CUP.cy - CUP.body / 2 - 86,
+                width: 22,
+                height: 86,
                 borderRadius: 8,
-                background: `linear-gradient(180deg, transparent 0%, ${alpha(C.ink, 0.26)} 55%, transparent 100%)`,
+                background: `linear-gradient(180deg, transparent 0%, ${alpha(C.ink, 0.34)} 60%, transparent 100%)`,
                 mixBlendMode: 'multiply',
                 ...EL.steam(frame, 0, i),
               }}

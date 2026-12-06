@@ -36,7 +36,7 @@ import { C, COMP, EASE, FN } from '../motion-tokens';
 const SCREEN = { x: 759, y: 141, w: 357, h: 778, cx: 937, cy: 430 } as const;
 
 /** 右缘书页叠（1920 坐标）：露出画框右/下缘，微转 −2° */
-const BOOK = { x: 1630, y: 760, w: 410, h: 340 } as const;
+const BOOK = { x: 1520, y: 800, w: 440, h: 360, rot: -6 } as const;
 
 const S21: FC = () => {
   const frame = useCurrentFrame();
@@ -66,6 +66,20 @@ const S21: FC = () => {
         {/* 局部暖白屏光（GLOW amp0.4 / 60f；小面积静态 radial，不铺全屏） */}
         <LightWash mode="bloom" color="paper" from={[SCREEN.cx, SCREEN.cy]} width={240} opacity={0.16 * FN.glow(frame, 60).opacity} blur={34} />
 
+        {/* 机身：深色边框环（衬出屏幕，读成设备而不是白卡） */}
+        <div
+          style={{
+            position: 'absolute',
+            left: SCREEN.x - 13,
+            top: SCREEN.y - 13,
+            width: SCREEN.w + 26,
+            height: SCREEN.h + 26,
+            borderRadius: 56,
+            backgroundColor: C.ink,
+            boxShadow: `0 26px 48px ${alpha(C.ink, 0.32)}, inset 0 0 0 1px ${alpha(C.paper, 0.06)}`,
+            opacity: uiIn,
+          }}
+        />
         {/* X 手机屏 UI：典故提问（暖纸色，无蓝/无冷白/无反光） */}
         <div
           style={{
@@ -150,22 +164,38 @@ const S21: FC = () => {
           <div style={{ fontSize: 18, opacity: 0.4 }}>《幼学琼林》</div>
         </div>
 
-        {/* 手边的书：右缘代码书页叠（深墨封面板 + 3 层纸页边），68–78 顶页上翘 2px */}
-        <div style={{ position: 'absolute', left: BOOK.x, top: BOOK.y, transform: 'rotate(-2deg)' }}>
-          <div style={{ position: 'absolute', left: 0, top: 0, width: BOOK.w, height: BOOK.h, borderRadius: 3, backgroundColor: C.paperDeep, ...lift }} />
-          <div style={{ position: 'absolute', left: 4, top: 4, width: BOOK.w - 8, height: BOOK.h - 8, borderRadius: 3, backgroundColor: C.paperMuted }} />
-          <div style={{ position: 'absolute', left: 8, top: 9, width: BOOK.w - 16, height: BOOK.h - 18, borderRadius: 3, backgroundColor: C.ink, boxShadow: `0 10px 26px ${alpha(C.ink, 0.2)}` }} />
-          {/* 封面题签（与 s20 的旧暖纸读本同一语汇） */}
+        {/* 手边的书：右下角平放的书（书页厚度 + 深墨封面 + 竖题签），只露一角，不做画框 */}
+        <div style={{ position: 'absolute', left: BOOK.x, top: BOOK.y, transform: `rotate(${BOOK.rot}deg)` }}>
+          {/* 纸页块：右/下各露 3 层纸边 */}
+          {[0, 1, 2].map((i) => (
+            <div
+              key={`page-${i}`}
+              style={{
+                position: 'absolute',
+                left: 6 + i * 3,
+                top: 8 + i * 4,
+                width: BOOK.w,
+                height: BOOK.h,
+                borderRadius: 3,
+                backgroundColor: i === 2 ? C.paperDeep : C.paperMuted,
+                ...(i === 0 ? { boxShadow: `0 22px 38px ${alpha(C.ink, 0.24)}` } : {}),
+                ...lift,
+              }}
+            />
+          ))}
+          {/* 封面 */}
+          <div style={{ position: 'absolute', left: 0, top: 0, width: BOOK.w, height: BOOK.h, borderRadius: 3, backgroundColor: C.ink, boxShadow: `0 14px 28px ${alpha(C.ink, 0.26)}` }} />
+          {/* 题签：竖排、细边、纸上压一道浅影（与 s20 的读本同一语汇） */}
           <div
             style={{
               position: 'absolute',
-              left: 34,
-              top: 44,
-              width: 58,
-              height: 158,
-              border: `2px solid ${C.ink}`,
+              left: 40,
+              top: 58,
+              width: 52,
+              height: 146,
+              border: `1px solid ${alpha(C.paper, 0.3)}`,
               backgroundColor: C.paperDeep,
-              opacity: 0.9,
+              opacity: 0.92,
             }}
           />
         </div>

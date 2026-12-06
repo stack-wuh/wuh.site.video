@@ -30,7 +30,7 @@ const MANE_CLIP = 'polygon(46% 8%, 65% 8%, 65% 35%, 46% 35%)';
 /** 鞭影 wrapper：绕 handle(1810,30) 做 ±0.8° 颤；tip 指向马吻前上方 */
 const Whip: FC<{ angle: number; opacity: number; width?: number }> = ({ angle, opacity, width = 1.15 }) => (
   <div style={{ position: 'absolute', inset: 0, transformOrigin: '1810px 30px', transform: `rotate(${angle}deg)` }}>
-    <WhipPath seed="s05-whip-phase" progress={1} width={width} opacity={opacity} from={[1810, 30]} to={[1280, 300]} bow={0.5} dry={0.7} />
+    <WhipPath seed="s05-whip-phase" progress={1} width={width} opacity={opacity} from={[1810, 30]} to={[1280, 300]} bow={0.5} dry={0.55} />
   </div>
 );
 
@@ -57,7 +57,7 @@ const S05: FC = () => {
           {[0, 1].map((layer) => (
             <Img
               key={`mane-${layer}`}
-              src={staticFile('longwenbiamying/elements/F01c-v1.jpg')}
+              src={staticFile('longwenbiamying/elements/F01c-v2.png')}
               style={{
                 position: 'absolute',
                 inset: 0,
@@ -71,15 +71,15 @@ const S05: FC = () => {
             />
           ))}
           <Img
-            src={staticFile('longwenbiamying/elements/F01c-v1.jpg')}
+            src={staticFile('longwenbiamying/elements/F01c-v2.png')}
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', mixBlendMode: 'multiply' }}
           />
         </div>
 
         {/* 鞭影：拖尾 2 层 + 主层（全代码 SVG 锥形，绕 handle 颤） */}
-        <Whip angle={trail4} opacity={0.12} width={1.15} />
-        <Whip angle={trail2} opacity={0.25} width={1.35} />
-        <Whip angle={mainAngle} opacity={0.85} width={1.6} />
+        <Whip angle={trail4} opacity={0.10} width={0.55} />
+        <Whip angle={trail2} opacity={0.20} width={0.72} />
+        <Whip angle={mainAngle} opacity={0.85} width={0.95} />
       </div>
 
       {/* DUST-2：12 颗，纸面 multiply */}
