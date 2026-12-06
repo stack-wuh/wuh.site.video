@@ -76,7 +76,8 @@ const BRIDGE_LEN = (() => {
   return len;
 })();
 
-const BRIDGE_D = `M ${BRIDGE.p0[0]} ${BRIDGE.p0[1]} Q ${BRIDGE.ctrl[0]} ${BRIDGE.ctrl[1]} ${BRIDGE.p2[0]} ${BRIDGE.p2[1]}`;
+const BRIDGE_D =
+  `M ${BRIDGE.p0[0]} ${BRIDGE.p0[1]} Q ${BRIDGE.ctrl[0]} ${BRIDGE.ctrl[1]} ` + `${BRIDGE.p2[0]} ${BRIDGE.p2[1]}`;
 
 /** 六字（Serif 400 / 48px，右缘 1848） */
 const TEXT = { chars: '传统文化读本', size: 48, center: [1702, 112] as [number, number], start: 42 } as const;
@@ -209,7 +210,14 @@ const S28: FC = () => {
             {/* 桥心游走光点：每 84f 从旧题签移到新题签（sin 包络，不闪） */}
             {travelOn > 0.02 ? (
               <g style={{ mixBlendMode: 'screen' }}>
-                <circle cx={travelP[0]} cy={travelP[1]} r={11} fill={C.gold} opacity={0.22 * travelOn} filter="blur(5px)" />
+                <circle
+                  cx={travelP[0]}
+                  cy={travelP[1]}
+                  r={11}
+                  fill={C.gold}
+                  opacity={0.22 * travelOn}
+                  filter="blur(5px)"
+                />
                 <circle cx={travelP[0]} cy={travelP[1]} r={3.6} fill={C.gold} opacity={0.8 * travelOn} />
               </g>
             ) : null}
@@ -264,7 +272,10 @@ const S28: FC = () => {
           {TEXT.chars.split('').map((ch, i) => {
             const q = FN.charOpacity(f, TEXT.start, i, 3, 4);
             return (
-              <span key={`${ch}-${i}`} style={{ display: 'inline-block', opacity: q, transform: `translateY(${(1 - q) * 4}px)` }}>
+              <span
+                key={`${ch}-${i}`}
+                style={{ display: 'inline-block', opacity: q, transform: `translateY(${(1 - q) * 4}px)` }}
+              >
                 {ch}
               </span>
             );

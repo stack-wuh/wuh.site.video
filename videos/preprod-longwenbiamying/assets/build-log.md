@@ -124,3 +124,10 @@ node node_modules/typescript/bin/tsc --noEmit -p tsconfig.ci.json # EXIT=0
 - 首轮硬伤：s03 空白版框页、s05 白描墨手在暗书架不可见、s23 旧 24f 分组导致 2/3 空镜；二轮修 → 三轮复验全部成立。
 - 方法沉淀：新镜由 4 个并行智能体按 `assets/v2-build-spec.md` 分 batch 实现（task-1..4），Lead 负责结构（storyboard/import/sync/transition-expect/captions/audio/时长重映射）与出片复审；单镜自检用「单文件 tsc + 关键帧目检」，集成门用 `scripts/shots.mjs check`。
 - 下一轮 P1：s23 组② 换 G09 实拍感、s28 新旧并置重做、s15 计数噪声、s07 提亮、s18 末帧、s14 信息密度、240s BGM 母带、SFX 清单。
+
+### 24 · 2026-12-07 凌晨 · 家族 Intro/End + 240s BGM + P1
+
+- 导演指出 4 分钟版缺家族片头/片尾 → 套 `FilmShell`（120 + 7200 + 180 = 7500f）；`film.config.json` shell 0/0→120/180；sync 重生成 routes 7500；BGM 从 INTRO 帧起、只铺正片。
+- BGM 60s/四幕 → 240s/五幕（`bgm-v2.mp3`，240.000s / −18.0 LUFS / TP −1.3，五幕 RMS 与画面帧对齐；`--check` 确定性 PASS）。
+- P1：s23 组② 换 G09 实拍感（去人形图标）、s28 新旧封并置+光桥重做、s07 书脊提亮、s18 余片收势、s15 计数定格、s14 双像错峰。
+- 出片 run 47672942904（7500f / 250s）。
