@@ -38,6 +38,8 @@ uniform float uFogHeight;
 uniform float uEdgeStrength;
 uniform float uBleed;
 uniform float uVignette;
+uniform float uPaperStrength;
+uniform float uExposure;
 uniform vec3 uCameraPos;
 uniform vec2 uPaperScale;
 varying vec2 vUv;
@@ -130,7 +132,8 @@ void main() {
 
   /* ④ 纸纹 multiply + 暗角 */
   vec3 paper = texture2D(uPaper, uv * uPaperScale).rgb;
-  col *= mix(vec3(1.0), paper, 0.85);
+  col *= mix(vec3(1.0), paper, uPaperStrength);
+  col *= uExposure;
   vec2 v = uv - 0.5;
   float vig = 1.0 - dot(v, v) * uVignette;
   col *= vig;
@@ -169,6 +172,8 @@ export const makeInkPost = (u: InkPostUniforms): THREE.ShaderMaterial =>
       uEdgeStrength: { value: 0.9 },
       uBleed: { value: 0.7 },
       uVignette: { value: 0.85 },
+      uPaperStrength: { value: 0.85 },
+      uExposure: { value: 1.0 },
       uCameraPos: { value: new THREE.Vector3() },
       uPaperScale: { value: new THREE.Vector2(2.4, 1.35) },
     },

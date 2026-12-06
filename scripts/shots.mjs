@@ -53,14 +53,46 @@ function normalizeTransition(raw) {
   return Object.hasOwn(TRANSITION_ALIASES, key) ? TRANSITION_ALIASES[key] : null;
 }
 
+/* ─── 双端显式转场（v12 §二）：第 7 列 = 进入本镜的 in，第 8 列 = 出本镜的 out ───
+ * 与上面的「inbound = 下一镜 inbound」旧口径并存：表头注释声明了「出本镜的转场」才启用新格式，
+ * 老单元零感知。in/out 都写成 `<kind>·<帧数>f`（cut / fade / dipP / dipD），帧数按镜显式存储。 */
+const INOUT_TRANSITIONS = {
+  cut: { side: 0, zh: '切' },
+  fade: { side: 14, zh: '淡' },
+  dipP: { side: 12, zh: '纸色叠' },
+  dipD: { side: 12, zh: '暖黑叠' },
+};
+const INOUT_TRANSITION_SIDE = Object.fromEntries(Object.entries(INOUT_TRANSITIONS).map(([k, v]) => [k, v.side]));
+const INOUT_KINDS = Object.keys(INOUT_TRANSITIONS);
+const INOUT_ALIASES = {
+  切: 'cut', 硬切: 'cut', cut: 'cut',
+  淡: 'fade', 淡入: 'fade', 淡出: 'fade', fade: 'fade',
+  纸色: 'dipP', 纸叠: 'dipP', 叠化: 'dipP', dipp: 'dipP',
+  暖黑: 'dipD', 黑叠: 'dipD', dipd: 'dipD',
+};
+/** `<kind>·<帧数>f` / `<kind>.<帧数>f` / 单独 kind（取默认帧数）→ { kind, frames }；无法识别返回 null */
+function parseInOutTransition(raw) {
+  const text = String(raw ?? '').trim().toLowerCase();
+  if (!text) return null;
+  const token = text.match(/^([a-z]+|[^\s·.．]+)\s*[·.．]\s*(\d+)\s*f?$/);
+  if (token) {
+    const kind = INOUT_ALIASES[token[1]];
+    return kind ? { kind, frames: Number(token[2]) } : null;
+  }
+  const kind = INOUT_ALIASES[text];
+  return kind ? { kind, frames: INOUT_TRANSITIONS[kind].side } : null;
+}
+
 /* ─── storyboard 解析（import 一次性入口 + check 交叉核对共用） ─── */
 function parseStoryboard(path) {
   if (!existsSync(path)) die(`分镜脚本不存在: ${path}`);
   const text = readFileSync(path, 'utf8');
   const lines = text.split('\n');
-  /** 表头注释声明了「进入本镜的转场」才严格校验第 7 列；老单元第 7 列是尾帧/音效散文，按无转场处理 */
-  const strictTransitions = text.includes('进入本镜的转场');
-  /** 表头注释声明了「资产外键」才解析第 8/9 列（资产 / 尾帧）；未声明的老分镜零感知（strictTransitions 同构模式） */
+  /** 表头注释声明了「进入本镜的转场」才严格校验转场列；老单元第 7 列是尾帧/音效散文，按无转场处理 */
+  /** 表头注释声明了「出本镜的转场」→ 双端显式格式（第 7 列 in / 第 8 列 out），旧格式不启用 */
+  const strictInOut = text.includes('出本镜的转场');
+  const strictTransitions = !strictInOut && text.includes('进入本镜的转场');
+  /** 表头注释声明了「资产外键」才解析资产 / 尾帧列；未声明的老分镜零感知（strictTransitions 同构模式） */
   const strictAssets = text.includes('资产外键');
   const acts = [];
   const shots = [];
@@ -74,26 +106,43 @@ function parseStoryboard(path) {
     if (row && acts.length > 0) {
       const cells = line.split('|').map((c) => c.trim());
       const copy = (cells[5] ?? '').replace(/\[材质?\S*\]|\[材料\S*\]/g, '').replace(/\s+/g, ' ').trim();
-      const transitionRaw = cells[6] ?? '';
-      const assetRaw = strictAssets ? (cells[7] ?? '') : '';
-      const endFrameRaw = strictAssets ? (cells[8] ?? '') : '';
-      shots.push({
+      /** 双端格式吃掉两列（in/out），资产列整体后移一列 */
+      const shift = strictInOut ? 1 : 0;
+      const transitionRaw = strictInOut ? '' : (cells[6] ?? '');
+      const inRaw = strictInOut ? (cells[6] ?? '') : '';
+      const outRaw = strictInOut ? (cells[7] ?? '') : '';
+      const assetRaw = strictAssets ? (cells[7 + shift] ?? '') : '';
+      const endFrameRaw = strictAssets ? (cells[8 + shift] ?? '') : '';
+      const shot = {
         id: `s${String(Number(row[1])).padStart(2, '0')}`,
         act: acts[acts.length - 1].act,
         title: copy.slice(0, 24) || `Act${acts[acts.length - 1].act}·镜${Number(row[1])}`,
         durationFrames: Number(row[2]),
         cellStart: Number(row[3]),
         cellEnd: Number(row[4]),
-        transition: normalizeTransition(transitionRaw),
-        transitionRaw,
         copyRaw: cells[5] ?? '',
         assets: assetRaw.split(/[\s、，,/／]+/).filter(Boolean),
         endFrame: endFrameRaw.trim() || undefined,
         source: `shots/s${String(Number(row[1])).padStart(2, '0')}.tsx`,
-      });
+      };
+      if (strictInOut) {
+        const inT = parseInOutTransition(inRaw);
+        const outT = parseInOutTransition(outRaw);
+        Object.assign(shot, {
+          inRaw,
+          outRaw,
+          in: inT?.kind ?? null,
+          inFrames: inT?.frames ?? null,
+          out: outT?.kind ?? null,
+          outFrames: outT?.frames ?? null,
+        });
+      } else {
+        Object.assign(shot, { transition: normalizeTransition(transitionRaw), transitionRaw });
+      }
+      shots.push(shot);
     }
   }
-  return { acts, shots, strictTransitions, strictAssets };
+  return { acts, shots, strictTransitions, strictAssets, strictInOut };
 }
 
 /* ─── 资产登记表（asset-registry.md）：编号三型 C(角色)/S(场景)/P(底图·道具) → 文件（∅ = 未入库） ───
@@ -115,6 +164,66 @@ function parseRegistry() {
 }
 /** 字数硬表：三锚点 (2.5s,20)/(5s,40)/(10s,82) 分段线性内插、向下取整（防音画漂移，ai-director §2.2） */
 const narrationCap = (sec) => (sec <= 2.5 ? Math.floor(sec * 8) : sec <= 5 ? Math.floor(20 + (sec - 2.5) * 8) : Math.floor(40 + (sec - 5) * 8.4));
+
+/** 双端显式转场：manifest 的 in/inFrames/out/outFrames 与分镜表 / §4 真源表逐镜对账（INV-S8）。 */
+function validateInOut(manifest, parsed, errs, mode) {
+  const { shots } = manifest;
+  const frameMap = ['in', 'inFrames', 'out', 'outFrames'];
+  shots.forEach((s, i) => {
+    const p = parsed.shots[i];
+    if (s.in === undefined || s.out === undefined) {
+      errs.push(`${s.id} manifest 缺 in/out（先跑 import）`);
+      return;
+    }
+    for (const [kindKey, framesKey] of [['in', 'inFrames'], ['out', 'outFrames']]) {
+      const kind = s[kindKey];
+      const frames = s[framesKey];
+      if (!INOUT_KINDS.includes(kind)) errs.push(`${s.id} ${kindKey}「${kind}」不在 ${INOUT_KINDS.join('/')} 值域`);
+      if (!Number.isInteger(frames) || frames < 0) errs.push(`${s.id} ${framesKey} 非法：${frames}`);
+      if (kind === 'cut' && frames !== 0) errs.push(`${s.id} ${kindKey}=cut 但 ${framesKey}=${frames}（cut 必须 0）`);
+      if (kind !== 'cut' && (frames <= 0 || frames > 20)) errs.push(`${s.id} ${kindKey}=${kind} 但 ${framesKey}=${frames}（非 cut 需 1–20f）`);
+    }
+    if ((s.inFrames ?? 0) + (s.outFrames ?? 0) > s.durationFrames - 1) {
+      errs.push(`${s.id} in ${s.inFrames} + out ${s.outFrames} > 时长 ${s.durationFrames}−1（窗口重叠）`);
+    }
+    if (!p || p.id !== s.id) return;
+    for (const key of frameMap) {
+      if (p[key] === null) errs.push(`${s.id} 分镜表 ${key}「${String(key.startsWith('in') ? p.inRaw : p.outRaw).trim()}」无法识别（可用 ${INOUT_KINDS.join(' / ')}，写 <kind>·<帧数>f）`);
+      else if (p[key] !== s[key]) errs.push(`${s.id} ${key}「${s[key]}」≠ 分镜表「${p[key]}」`);
+    }
+  });
+  const first = shots[0];
+  if (first && first.in !== 'cut' && first.in !== 'fade') errs.push(`${first.id} 是首镜，in 必须 cut/fade`);
+  const lastShot = shots[shots.length - 1];
+  if (lastShot && lastShot.out !== 'fade') errs.push(`${lastShot.id} 是末镜，out 必须 fade（收尾淡出）`);
+  for (let i = 1; i < shots.length; i++) {
+    const prev = shots[i - 1];
+    const cur = shots[i];
+    if (prev.out !== 'cut' && cur.in !== 'cut' && prev.out !== cur.in) {
+      errs.push(`边界 ${prev.id}→${cur.id}: 前镜 out=${prev.out} 与本镜 in=${cur.in} 中介色不一致`);
+    }
+  }
+  // 手写真源表 transition-expect.json（§3.2 24 边界 / §4 出场列）：存在则逐镜硬断言
+  const expectPath = join(filmDir, 'transition-expect.json');
+  if (existsSync(expectPath)) {
+    const expect = JSON.parse(readFileSync(expectPath, 'utf8'));
+    for (const s of shots) {
+      const e = expect[s.id];
+      if (!e) {
+        errs.push(`transition-expect.json 缺 ${s.id}`);
+        continue;
+      }
+      for (const key of frameMap) {
+        if (e[key] !== s[key]) errs.push(`${s.id} ${key}「${s[key]}」≠ transition-expect.json「${e[key]}」`);
+      }
+    }
+    for (const id of Object.keys(expect)) {
+      if (!shots.some((s) => s.id === id)) errs.push(`transition-expect.json 多出 ${id}`);
+    }
+  } else if (mode === 'check') {
+    errs.push('缺 videos/<unit>/transition-expect.json（双端转场单元必须提供 §3.2 真源表）');
+  }
+}
 
 /** mode='import'：只挡结构错误（未登记/多场景/字段不一致/字数硬表）——∅ 引用与文件存在性留给 check，
  *  因为分镜（前期）先于资产生成（正式制作）是常态，animatic CI 依赖 manifest 先存在；mode='check'：全量红。 */
@@ -148,6 +257,8 @@ function validate(manifest, parsed, mode = 'check') {
       }
     }
   });
+  /* ── 双端显式转场（表头声明「出本镜的转场」才激活；INV-S8） ── */
+  if (parsed?.strictInOut) validateInOut(manifest, parsed, errs, mode);
   // 转场连续性：s01 无前镜 → inbound 必须硬切；outbound 由下一镜 inbound 推导、末镜恒为切，不落表
   const first = shots[0];
   if (first?.transition !== undefined && first.transition !== 'cut') errs.push(`${first.id} 是首镜，无前镜，inbound 必须为 cut`);
@@ -230,9 +341,16 @@ function doImport() {
       title: s.title,
       startFrame: s.cellStart,
       durationFrames: s.durationFrames,
-      transition: s.transition ?? 'cut',
       source: s.source,
     };
+    if (parsed.strictInOut) {
+      shot.in = s.in ?? 'cut';
+      shot.inFrames = s.inFrames ?? INOUT_TRANSITIONS[shot.in].side;
+      shot.out = s.out ?? 'cut';
+      shot.outFrames = s.outFrames ?? INOUT_TRANSITIONS[shot.out].side;
+    } else {
+      shot.transition = s.transition ?? 'cut';
+    }
     if (parsed.strictAssets) {
       const codes = s.assets ?? [];
       const rows = codes.map((c) => [c, registry.rows.get(c)]);
@@ -266,14 +384,24 @@ function doSync() {
   const filmDurationExpr = shell ? String(manifest.totalFrames + shell.intro + shell.outro) : 'manifest.totalFrames';
   mkdirSync(join(filmDir, 'shots'), { recursive: true });
   const header = (what) => `/* 由 scripts/shots.mjs sync 生成——勿手改；真源 shots-manifest.json（${what}） */\n`;
-  const transitionUnion = Object.keys(TRANSITIONS).map((k) => `'${k}'`).join(' | ');
-  const tsType = `{ film: string; fps: number; totalFrames: number; acts: Array<{ act: number; title: string; startFrame: number; endFrame: number }>; shots: Array<{ id: string; act: number; title: string; startFrame: number; durationFrames: number; transition: Transition; source: string; characterIds?: string[]; environmentId?: string | null; firstFrameAsset?: string | null; endFrameDesc?: string }> }`;
+  /** 双端显式转场的单元（manifest 每镜带 in/out）走新模板；老单元维持 transition/inbound 旧契约 */
+  const inOut = manifest.shots.every((s) => s.in !== undefined && s.out !== undefined);
+  const transitionUnion = inOut
+    ? INOUT_KINDS.map((k) => `'${k}'`).join(' | ')
+    : Object.keys(TRANSITIONS).map((k) => `'${k}'`).join(' | ');
+  const tsType = inOut
+    ? `{ film: string; fps: number; totalFrames: number; acts: Array<{ act: number; title: string; startFrame: number; endFrame: number }>; shots: Array<{ id: string; act: number; title: string; startFrame: number; durationFrames: number; in: Transition; inFrames: number; out: Transition; outFrames: number; source: string }> }`
+    : `{ film: string; fps: number; totalFrames: number; acts: Array<{ act: number; title: string; startFrame: number; endFrame: number }>; shots: Array<{ id: string; act: number; title: string; startFrame: number; durationFrames: number; transition: Transition; source: string; characterIds?: string[]; environmentId?: string | null; firstFrameAsset?: string | null; endFrameDesc?: string }> }`;
+  const sideTable = inOut ? INOUT_TRANSITION_SIDE : TRANSITION_SIDE;
+  const sideNote = inOut
+    ? '/** 转场单侧默认帧数（每镜实际帧数以 manifest 的 inFrames/outFrames 为准）：cut 0 / fade 14 / dipP 12 / dipD 12 */'
+    : '/** 转场单侧帧数（总帧 = 2×；cut = 0）：墨洇 20 / 纸翻 18 / 飞白 10。in = 镜首 inbound，out = 下一镜 inbound */';
   writeFileSync(
     join(filmDir, 'shots', 'manifest.ts'),
     header('类型化视图')
       + `export type Transition = ${transitionUnion};\n\n`
-      + `/** 转场单侧帧数（总帧 = 2×；cut = 0）：墨洇 20 / 纸翻 18 / 飞白 10。in = 镜首 inbound，out = 下一镜 inbound */\n`
-      + `export const TRANSITION_SIDE: Record<Transition, number> = ${JSON.stringify(TRANSITION_SIDE, null, 2)};\n\n`
+      + `${sideNote}\n`
+      + `export const TRANSITION_SIDE: Record<Transition, number> = ${JSON.stringify(sideTable, null, 2)};\n\n`
       + `export type Manifest = ${tsType};\n\nexport const manifest: Manifest = ${JSON.stringify(manifest, null, 2)};\n`,
   );
   const imports = manifest.shots.map((s) => `import ${s.id.toUpperCase()} from './${s.id}';`).join('\n');
@@ -282,11 +410,14 @@ function doSync() {
     join(filmDir, 'shots', 'registry.ts'),
     header('镜组件注册表') + `import type { FC } from 'react';\n${imports}\n\nexport const shotRegistry: Record<string, FC> = {\n${entries}\n};\n`,
   );
+  const shotRouteTemplate = inOut
+    ? `const shotRoute = (id: string): VideoRoute => {\n  const entry = manifest.shots.find((s) => s.id === id);\n  if (!entry) throw new Error(\`manifest 缺镜 \${id}\`);\n  const Shot = shotRegistry[id];\n  const ShotComposition: FC = () => (\n    <ShotShell in={entry.in} inFrames={entry.inFrames} out={entry.out} outFrames={entry.outFrames} duration={entry.durationFrames}>\n      <Shot />\n    </ShotShell>\n  );\n  return { id: \`${pascal}-\${id}\`, component: ShotComposition, durationInFrames: entry.durationFrames };\n};\n\n`
+    : `const shotRoute = (id: string): VideoRoute => {\n  const entry = manifest.shots.find((s) => s.id === id);\n  if (!entry) throw new Error(\`manifest 缺镜 \${id}\`);\n  const next = manifest.shots[manifest.shots.indexOf(entry) + 1];\n  const Shot = shotRegistry[id];\n  const ShotComposition: FC = () => (\n    <ShotShell in={entry.transition} out={next?.transition} duration={entry.durationFrames}>\n      <Shot />\n    </ShotShell>\n  );\n  return { id: \`${pascal}-\${id}\`, component: ShotComposition, durationInFrames: entry.durationFrames };\n};\n\n`;
   writeFileSync(
     join(filmDir, 'routes.tsx'),
     header('视频单元路由')
       + `import type { FC } from 'react';\nimport type { VideoRoute } from '../../src/route';\nimport { ${pascal} } from './${pascal}';\nimport { ${pascal}Audio } from './${pascal}Audio';\nimport { ShotShell } from './components/ShotShell';\nimport { shotRegistry } from './shots/registry';\nimport { manifest } from './shots/manifest';\n\n`
-      + `const shotRoute = (id: string): VideoRoute => {\n  const entry = manifest.shots.find((s) => s.id === id);\n  if (!entry) throw new Error(\`manifest 缺镜 \${id}\`);\n  const next = manifest.shots[manifest.shots.indexOf(entry) + 1];\n  const Shot = shotRegistry[id];\n  const ShotComposition: FC = () => (\n    <ShotShell in={entry.transition} out={next?.transition} duration={entry.durationFrames}>\n      <Shot />\n    </ShotShell>\n  );\n  return { id: \`${pascal}-\${id}\`, component: ShotComposition, durationInFrames: entry.durationFrames };\n};\n\n`
+      + shotRouteTemplate
       + `export const ${camel}Routes: VideoRoute[] = [\n  { id: '${pascal}', component: ${pascal}, durationInFrames: ${filmDurationExpr} },\n  { id: '${pascal}Audio', component: ${pascal}Audio, durationInFrames: ${filmDurationExpr} },\n  ...manifest.shots.map((s) => shotRoute(s.id)),\n];\n`,
   );
   rmSync(join(filmDir, 'routes.ts'), { force: true });
@@ -322,20 +453,35 @@ function doCheck() {
     if (!routes.includes(`durationInFrames: ${filmDurationExpr}`)) errs.push('routes.tsx 缺时长对账（跑 sync 重生成）');
     // 转场透传：分镜表声明了 inbound 列的单元，镜级 comp 必须把 in（本镜 inbound）/out（下一镜 inbound）喂给 ShotShell；
     // 老单元（第 7 列是尾帧/音效散文）维持旧契约，不因共享工具升级而红
-    if (parsed.strictTransitions) {
+    if (parsed.strictInOut) {
+      // 双端显式：镜级 comp 必须把本镜 in/inFrames 与 out/outFrames 分别喂给 ShotShell（不再由下一镜推导）
+      if (!routes.includes('in={entry.in}')) errs.push('routes.tsx 缺 ShotShell in 透传（跑 sync 重生成）');
+      if (!routes.includes('inFrames={entry.inFrames}')) errs.push('routes.tsx 缺 ShotShell inFrames 透传（跑 sync 重生成）');
+      if (!routes.includes('out={entry.out}')) errs.push('routes.tsx 缺 ShotShell out 透传（跑 sync 重生成）');
+      if (!routes.includes('outFrames={entry.outFrames}')) errs.push('routes.tsx 缺 ShotShell outFrames 透传（跑 sync 重生成）');
+      if (!routes.includes('duration={entry.durationFrames}')) errs.push('routes.tsx 缺 ShotShell duration 透传（跑 sync 重生成）');
+      if (routes.includes('next?.transition')) errs.push('routes.tsx 仍是旧 inbound 推导（跑 sync 重生成）');
+    } else if (parsed.strictTransitions) {
       if (!routes.includes('in={entry.transition}')) errs.push('routes.tsx 缺 ShotShell in 透传（跑 sync 重生成）');
       if (!routes.includes('out={next?.transition}')) errs.push('routes.tsx 缺 ShotShell out 透传（跑 sync 重生成）');
       if (!routes.includes('duration={entry.durationFrames}')) errs.push('routes.tsx 缺 ShotShell duration 透传（跑 sync 重生成）');
     }
   }
   const manifestTsPath = join(filmDir, 'shots', 'manifest.ts');
-  if (parsed.strictTransitions && existsSync(manifestTsPath)) {
+  if (parsed.strictInOut && existsSync(manifestTsPath)) {
+    const mts = readFileSync(manifestTsPath, 'utf8');
+    if (!mts.includes('in: Transition')) errs.push('manifest.ts 缺 in 字段（跑 sync 重生成）');
+    if (!mts.includes('inFrames: number')) errs.push('manifest.ts 缺 inFrames 字段（跑 sync 重生成）');
+    if (!mts.includes('out: Transition')) errs.push('manifest.ts 缺 out 字段（跑 sync 重生成）');
+    if (!mts.includes('outFrames: number')) errs.push('manifest.ts 缺 outFrames 字段（跑 sync 重生成）');
+    if (!mts.includes('export const TRANSITION_SIDE')) errs.push('manifest.ts 缺 TRANSITION_SIDE（跑 sync 重生成）');
+  } else if (parsed.strictTransitions && existsSync(manifestTsPath)) {
     const mts = readFileSync(manifestTsPath, 'utf8');
     if (!mts.includes('transition: Transition')) errs.push('manifest.ts 缺 transition 字段（跑 sync 重生成）');
     if (!mts.includes('export const TRANSITION_SIDE')) errs.push('manifest.ts 缺 TRANSITION_SIDE（跑 sync 重生成）');
   }
   if (errs.length > 0) die(`INV 对账失败 ${errs.length} 处:\n  ${errs.join('\n  ')}`);
-  console.log(`✅ check: INV-S1/S2/S6${parsed.strictAssets ? '/S7' : ''} 全绿 —— ${manifest.shots.length} 镜 Σ=${manifest.totalFrames} 帧，与分镜表/幕表/生成物一致${parsed.strictAssets ? '（资产外键/字数硬表/首帧资产已校验）' : ''}`);
+  console.log(`✅ check: INV-S1/S2/S6${parsed.strictAssets ? '/S7' : ''}${parsed.strictInOut ? '/S8' : ''} 全绿 —— ${manifest.shots.length} 镜 Σ=${manifest.totalFrames} 帧，与分镜表/幕表/生成物一致${parsed.strictAssets ? '（资产外键/字数硬表/首帧资产已校验）' : ''}${parsed.strictInOut ? '（双端 in/out 与 §3.2 真源表逐镜一致）' : ''}`);
 }
 
 switch (cmd) {

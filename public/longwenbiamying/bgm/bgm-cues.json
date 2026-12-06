@@ -1,0 +1,121 @@
+{
+  "film": "longwenbiamying",
+  "bpm": 75,
+  "beatFrames": 24.0,
+  "key": "D 羽调式（D F G A C）",
+  "totalFrames": 1800,
+  "cues": [
+    {
+      "frame": 0,
+      "sec": 0.0,
+      "act": 1,
+      "what": "Act1 起：drone D1/D2 + 纸纹 + 古琴单音",
+      "detail": ""
+    },
+    {
+      "frame": 18,
+      "sec": 0.6,
+      "act": 1,
+      "what": "s01 起（黑场淡入后）古琴 D3",
+      "detail": ""
+    },
+    {
+      "frame": 360,
+      "sec": 12.0,
+      "act": 2,
+      "what": "Act2 起：bass 脉冲 + 拨弦动机 + shaker",
+      "detail": ""
+    },
+    {
+      "frame": 432,
+      "sec": 14.4,
+      "act": 2,
+      "what": "s06 起：pad Dm 三音进入",
+      "detail": ""
+    },
+    {
+      "frame": 630,
+      "sec": 21.0,
+      "act": 2,
+      "what": "s10 起：心跳 kick 加入",
+      "detail": ""
+    },
+    {
+      "frame": 792,
+      "sec": 26.4,
+      "act": 2,
+      "what": "s11 起：riser 升向 900f 断崖",
+      "detail": ""
+    },
+    {
+      "frame": 900,
+      "sec": 30.0,
+      "act": 3,
+      "what": "Act3 起：纸→黑断崖 impact + 电子鼓组",
+      "detail": ""
+    },
+    {
+      "frame": 972,
+      "sec": 32.4,
+      "act": 3,
+      "what": "s14 快切 1：stab D4/A4/D5",
+      "detail": "与 996/1020/1044 同型，每 24f 一刀"
+    },
+    {
+      "frame": 996,
+      "sec": 33.2,
+      "act": 3,
+      "what": "s14 快切 2",
+      "detail": ""
+    },
+    {
+      "frame": 1020,
+      "sec": 34.0,
+      "act": 3,
+      "what": "s14 快切 3",
+      "detail": ""
+    },
+    {
+      "frame": 1044,
+      "sec": 34.8,
+      "act": 3,
+      "what": "s14 快切 4",
+      "detail": ""
+    },
+    {
+      "frame": 1104,
+      "sec": 36.8,
+      "act": 3,
+      "what": "36.8s：两拍断奏后砸回 + sub drop",
+      "detail": ""
+    },
+    {
+      "frame": 1212,
+      "sec": 40.4,
+      "act": 3,
+      "what": "s17 起：impact + 五声和弦（「不是古董，是索引」重音）",
+      "detail": ""
+    },
+    {
+      "frame": 1356,
+      "sec": 45.2,
+      "act": 3,
+      "what": "s19 起：撤鼓、吊住，riser 升向 1440f",
+      "detail": ""
+    },
+    {
+      "frame": 1440,
+      "sec": 48.0,
+      "act": 4,
+      "what": "Act4 起：骤简，pad Dm + 古琴散音",
+      "detail": ""
+    },
+    {
+      "frame": 1728,
+      "sec": 57.6,
+      "act": 4,
+      "what": "s23 起：最后一记 D2 古琴 + 尾响",
+      "detail": "58.8s 起总衰减到 60.000s"
+    }
+  ]
+}

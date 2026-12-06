@@ -48,7 +48,10 @@ function die(msg) { console.error(`✗ ${msg}`); process.exit(1); }
 
 const manifest = JSON.parse(readFileSync(join(filmDir, 'shots-manifest.json'), 'utf8'));
 const configPath = join(filmDir, 'film.config.json');
-const shell = existsSync(configPath) ? (JSON.parse(readFileSync(configPath, 'utf8')).shell ?? null) : null;
+/* intro/outro 都为 0 视为「无 shell」：否则 renderRange(0, 0) 会算出 frameRange [0, -1]
+ * 让 remotion 抛 `The second value of frame range must be non-negative`（longwenbiamying 踩过）。 */
+const shellCfg = existsSync(configPath) ? (JSON.parse(readFileSync(configPath, 'utf8')).shell ?? null) : null;
+const shell = shellCfg && (shellCfg.intro > 0 || shellCfg.outro > 0) ? shellCfg : null;
 const filmTotalFrames = manifest.totalFrames + (shell ? shell.intro + shell.outro : 0);
 const shots = only ? manifest.shots.filter((s) => s.id === only) : manifest.shots;
 if (shots.length === 0) die(`--only ${only} 无匹配镜`);
