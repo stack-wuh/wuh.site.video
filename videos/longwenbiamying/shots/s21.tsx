@@ -32,7 +32,7 @@ import { LightWash } from '../components/LightWash';
 import { Plate } from '../components/Plate';
 import { C, COMP, EASE, FN } from '../motion-tokens';
 
-/** 手机屏实测（1920 坐标）：左上 (759,141)，357×778；屏中心 (937,430) */
+/** 手机屏实测（1920 坐标）：左上 (759,141)，357×778；屏中心 (937,430)；iPhone 圆角 44 */
 const SCREEN = { x: 759, y: 141, w: 357, h: 778, cx: 937, cy: 430 } as const;
 
 /** 右缘书页叠（1920 坐标）：露出画框右/下缘，微转 −2° */
@@ -75,11 +75,55 @@ const S21: FC = () => {
             width: SCREEN.w,
             height: SCREEN.h,
             opacity: uiIn,
-            borderRadius: 10,
+            borderRadius: 44,
             background: `linear-gradient(180deg, ${C.paper} 0%, ${C.paper} 74%, ${C.paperDeep} 100%)`,
             boxShadow: `inset 0 0 0 1px ${alpha(C.ink, 0.08)}, inset 0 0 60px ${alpha(C.ink, 0.06)}`,
           }}
         />
+        {/* iPhone 识别符号：灵动岛 + 状态栏（全代码，墨色；不引入冷白/蓝光） */}
+        <div
+          style={{
+            position: 'absolute',
+            left: SCREEN.cx - 53,
+            top: SCREEN.y + 16,
+            width: 106,
+            height: 30,
+            borderRadius: 16,
+            backgroundColor: C.inkDeep,
+            opacity: uiIn,
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            left: SCREEN.x + 30,
+            top: SCREEN.y + 24,
+            fontSize: 15,
+            letterSpacing: '0.04em',
+            fontFamily: fontFamilies.sans,
+            fontWeight: 600,
+            color: alpha(C.ink, 0.72),
+            opacity: uiIn,
+          }}
+        >
+          9:41
+        </div>
+        <div
+          style={{
+            position: 'absolute',
+            left: SCREEN.x + SCREEN.w - 92,
+            top: SCREEN.y + 26,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 5,
+            opacity: uiIn,
+          }}
+        >
+          {[6, 9, 12, 15].map((h, i) => (
+            <div key={i} style={{ width: 3, height: h, borderRadius: 1, backgroundColor: alpha(C.ink, 0.62) }} />
+          ))}
+          <div style={{ width: 22, height: 10, border: `1.5px solid ${alpha(C.ink, 0.62)}`, borderRadius: 2.5, marginLeft: 4 }} />
+        </div>
         <div
           style={{
             position: 'absolute',
