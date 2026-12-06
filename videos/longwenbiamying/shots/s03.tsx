@@ -31,6 +31,8 @@ const COLUMNS = [
   { x: 862, chars: '重华大孝武穆精忠' },
   { x: 1226, chars: '经史子集典故两千' },
   { x: 1388, chars: '四字一句两句一联' },
+  { x: 540, chars: '天对地雨对风' },
+  { x: 1548, chars: '大陆对长空' },
 ] as const;
 
 /** 光带：104° 长轴、560px 厚；中心从左上扫到右下 */
@@ -115,11 +117,11 @@ const S03: FC = () => {
                 writingMode: 'vertical-rl',
                 fontFamily: fontFamilies.serif,
                 fontWeight: 400,
-                fontSize: 40,
-                lineHeight: 1.85,
-                letterSpacing: 6,
+                fontSize: 46,
+                lineHeight: 1.9,
+                letterSpacing: 9,
                 color: C.ink,
-                opacity: 0.16 + 0.06 * lit,
+                opacity: 0.28 + 0.08 * lit,
                 whiteSpace: 'nowrap',
               }}
             >

@@ -17,12 +17,10 @@ import { C, COMP, EASE, FN } from '../motion-tokens';
  */
 
 const GroupFrame: FC<{ children: ReactNode; bg: string }> = ({ children, bg }) => {
-  const rawFrame = useCurrentFrame();
-  // 每组 67f（4 组 = 268f 净窗口）；组内把 67f 拉回旧 96f 的节拍（弹入/hold/退出）
-  const f = Math.min(95, (rawFrame / 66) * 95);
-  const pop = FN.p(f, 0, 4, EASE.BACK);
-  const hold = FN.p(f, 4, 18, EASE.DRIFT);
-  const out = FN.p(f, 18, 24, EASE.IN);
+  const f = useCurrentFrame(); // 组内本地帧 0..66
+  const pop = FN.p(f, 0, 8, EASE.BACK);
+  const hold = FN.p(f, 8, 52, EASE.DRIFT);
+  const out = FN.p(f, 55, 67, EASE.IN);
   return (
     <AbsoluteFill style={{ backgroundColor: bg, overflow: 'hidden' }}>
       <AbsoluteFill

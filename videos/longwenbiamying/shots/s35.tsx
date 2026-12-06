@@ -27,6 +27,7 @@ import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
 import { LightWash } from '../components/LightWash';
 import { Plate } from '../components/Plate';
+import { fontFamilies } from '../../../brand/tokens';
 import { alpha } from '../components/ink';
 import { C, EASE, FN } from '../motion-tokens';
 
@@ -60,6 +61,33 @@ const PAGE_TEXTURE = [
   `repeating-linear-gradient(180deg, ${alpha(C.ink, 0.05)} 0 15px, transparent 15px 31px)`,
   `linear-gradient(180deg, ${alpha(C.paper, 0.42)} 0%, ${alpha(C.paper, 0.42)} 100%)`,
 ].join(',');
+
+/** 页内淡墨字列：远看是刻本四字句，不是坐标纸 */
+const PageText: FC<{ opacity?: number }> = ({ opacity = 0.34 }) => (
+  <div
+    style={{
+      position: 'absolute',
+      inset: 30,
+      display: 'flex',
+      flexDirection: 'row-reverse',
+      gap: 18,
+      fontFamily: fontFamilies.serif,
+      fontWeight: 400,
+      fontSize: 20,
+      lineHeight: 1.85,
+      letterSpacing: 4,
+      color: C.ink,
+      opacity,
+      writingMode: 'vertical-rl',
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+    }}
+  >
+    {['粗成四字诲尔童蒙', '重华大孝武穆精忠', '天对地雨对风'].map((s) => (
+      <div key={s}>{s}</div>
+    ))}
+  </div>
+);
 
 /** 封面布纹：两组斜向纤维 */
 const COVER_TEXTURE = [
@@ -209,6 +237,7 @@ const S35: FC = () => {
                 boxShadow: `inset 0 0 0 1px ${alpha(C.ink, 0.09)}`,
               }}
             />
+            <PageText opacity={0.34} />
             {/* 书脊侧的页沟影 */}
             <div
               style={{
@@ -247,6 +276,7 @@ const S35: FC = () => {
               }}
             >
               <div style={{ position: 'absolute', inset: 24, backgroundImage: PAGE_TEXTURE }} />
+              <PageText opacity={0.3} />
               <div
                 style={{
                   position: 'absolute',
@@ -270,6 +300,7 @@ const S35: FC = () => {
               }}
             >
               <div style={{ position: 'absolute', inset: 24, backgroundImage: PAGE_TEXTURE }} />
+              <PageText opacity={0.3} />
             </div>
           </div>
 
