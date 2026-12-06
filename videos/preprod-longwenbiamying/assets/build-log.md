@@ -109,3 +109,11 @@ node node_modules/typescript/bin/tsc --noEmit -p tsconfig.ci.json # EXIT=0
     - **CaptionInk**：`textAlign:center` 补到内层 div（加在 span 上无效）→ 两行字幕不再左对齐（s14/s15 长句）。
     - **s15**：手机 top 760→600，避开 bottom120 字幕带右端相交。
     - **待下轮**：s19 题签补字、s14 古装组重制（缺 G08）、F01c 换入 s05/s06/s22、朱问号 256px、41 镜文件 + import/sync、CI 重渲与抽帧复验。
+
+### 22 · 2026-12-06 晚 · 4 分钟版结构落地（41 镜 / 7200f）
+
+- **结构**：storyboard 换 v2 导入表（旧版 `storyboard-v1.md`）；`transition-expect.json` 重生成 41 条；`node scripts/shots.mjs import/sync/check` 全绿（41 镜 Σ=7200，五幕 1200/1950/1995/1350/705）。旧 23 镜扁平重编 + 时长重映射（净窗口拉伸）；新增 18 镜由 4 个并行智能体（task-1..4）按 `assets/v2-build-spec.md` 实现。
+- **字幕**：`caption-cues.ts` 换 38 cue / 36 镜，支持同镜双 cue（s14/s23）；顺带修正 captions-v2 两处越界帧窗（s10 cue2 / s14 cue2）。`CaptionInk` 改为按帧取 cue。
+- **声音**：BGM 60s 母带 `loop` 铺满 240s（临时；待 240s 母带）。
+- **首轮样片复审（run 47656403764）**：s03/s05/s23 三处硬伤（空白版框页、白描手在暗底不可见、旧 24f 分组导致 2/3 空镜）+ s35 页纹成坐标纸 → 已修（s03 补淡墨列+明文 96px；s05 手反相纸白+screen+2048 映射修正；s23 改 4×67f 净窗口；s35 页纹减淡），二轮出片 run 47660580450。
+- **P1（下一轮）**：s28 换 G01+G12 重做新旧并置、s15 计数中段噪声、s18 末帧偏空、s35 合书手势、BGM 换 240s 母带。
