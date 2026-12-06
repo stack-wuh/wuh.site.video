@@ -31,7 +31,7 @@ import { alpha } from '../components/ink';
 import { C, EASE, EL, FN } from '../motion-tokens';
 
 /** 茶杯（1920 坐标） */
-const CUP = { cx: 1436, cy: 660, saucer: 184, body: 124, tea: 100 } as const;
+const CUP = { cx: 1520, cy: 660, saucer: 168, body: 112, tea: 90 } as const;
 
 const S20: FC = () => {
   const frame = useCurrentFrame();
@@ -51,10 +51,10 @@ const S20: FC = () => {
           <div
             style={{
               position: 'absolute',
-              left: 470,
-              top: 686,
-              width: 460,
-              height: 64,
+              left: 890,
+              top: 688,
+              width: 462,
+              height: 56,
               borderRadius: '50%',
               backgroundColor: C.ink,
               opacity: 0.13,
@@ -69,9 +69,9 @@ const S20: FC = () => {
               key={`edge-${i}`}
               style={{
                 position: 'absolute',
-                left: 474 + i * 2,
-                top: 674 + i * 5,
-                width: 452 - i * 4,
+                left: 898 + i * 2,
+                top: 678 + i * 5,
+                width: 444 - i * 4,
                 height: 2,
                 backgroundColor: i === 0 ? C.paperMuted : C.paperDeep,
                 opacity: 0.9 - i * 0.2,

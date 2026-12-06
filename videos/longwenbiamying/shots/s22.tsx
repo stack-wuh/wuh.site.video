@@ -59,7 +59,7 @@ const S22: FC = () => {
                 key={ch}
                 style={{
                   ...floatIn,
-                  opacity: floatOp * Math.pow(toWhip.opacity, 1.8),
+                  opacity: floatOp * Math.pow(toWhip.opacity, 3.2),
                   display: 'inline-block',
                   transform: `${floatIn.transform} translate(${toWhip.dx}px, ${toWhip.dy}px)`,
                 }}
@@ -82,7 +82,7 @@ const S22: FC = () => {
           opacity={0.9}
           progress={whipQ}
         />
-        <WhipPath from={[1560, 250]} to={[1020, 840]} curve={0.32} dry={0.55} progress={whipQ} color={alpha(C.ink, 0.38)} width={0.85} opacity={0.78} />
+        <WhipPath from={[1560, 250]} to={[1020, 840]} curve={0.32} dry={0.28} progress={whipQ} color={alpha(C.ink, 0.38)} width={1.2} opacity={0.8} />
 
         {/* 鞭梢起光 */}
         <div

@@ -29,8 +29,8 @@ const MANE_CLIP = 'polygon(46% 8%, 65% 8%, 65% 35%, 46% 35%)';
 
 /** 鞭影 wrapper：绕 handle(1810,30) 做 ±0.8° 颤；tip 指向马吻前上方 */
 const Whip: FC<{ angle: number; opacity: number; width?: number }> = ({ angle, opacity, width = 1.15 }) => (
-  <div style={{ position: 'absolute', inset: 0, transformOrigin: '1810px 30px', transform: `rotate(${angle}deg)` }}>
-    <WhipPath seed="s05-whip-phase" progress={1} width={width} opacity={opacity} from={[1810, 30]} to={[1280, 300]} bow={0.5} dry={0.55} />
+  <div style={{ position: 'absolute', inset: 0, transformOrigin: '1830px 90px', transform: `rotate(${angle}deg)` }}>
+    <WhipPath seed="s05-whip-phase" progress={1} width={width} opacity={opacity} from={[1830, 90]} to={[1250, 330]} bow={0.42} dry={0.5} ghost={false} />
   </div>
 );
 
@@ -77,9 +77,9 @@ const S05: FC = () => {
         </div>
 
         {/* 鞭影：拖尾 2 层 + 主层（全代码 SVG 锥形，绕 handle 颤） */}
-        <Whip angle={trail4} opacity={0.10} width={0.55} />
-        <Whip angle={trail2} opacity={0.20} width={0.72} />
-        <Whip angle={mainAngle} opacity={0.85} width={0.95} />
+        <Whip angle={trail4} opacity={0.12} width={0.72} />
+        <Whip angle={trail2} opacity={0.24} width={1.05} />
+        <Whip angle={mainAngle} opacity={0.85} width={1.5} />
       </div>
 
       {/* DUST-2：12 颗，纸面 multiply */}
