@@ -16,7 +16,7 @@ import { C, CAM, COMP, EASE, EL, FN } from '../motion-tokens';
  *       → 光弧扫过（34–50，LIGHT-ARC + WHIP）→ 光中马远去（54–88，HORSE-RUN-AWAY）。
  * 纪律：鞭影是「一道光」不是实体鞭（金 glow 为主、墨线只做骨架）；马是「远去」不是冲镜；
  *       字→鞭只 crossfade + 位移，不做 path morph；最后 20f 光必须收（bloom 末 10f 收）。
- * 资产：G03-v1.jpg + F01b-v2.png + 代码字/鞭/光。转场：入 dipP 12 / 出 fade 12，归 ShotShell。
+ * 资产：G03-v1.jpg + F01b-v3.png + 代码字/鞭/光。转场：入 dipP 12 / 出 fade 12，归 ShotShell。
  */
 const SIX = ['好', '马', '看', '见', '鞭', '影'];
 
@@ -102,7 +102,7 @@ const S22: FC = () => {
 
         {/* 光中马远去：整层 translate+scale（原图居中，靠 Plate 的 x/y 定起点） */}
         <AbsoluteFill style={{ ...horse }}>
-          <Plate src="longwenbiamying/elements/F01b-v2.png" blend="multiply" scale={0.8} x={150} y={46} opacity={0.95} />
+          <Plate src="longwenbiamying/elements/F01b-v3.png" blend="multiply" scale={0.8} x={150} y={46} opacity={0.95} />
         </AbsoluteFill>
 
         {/* 整体 bloom：40–70，末 10f 收 */}

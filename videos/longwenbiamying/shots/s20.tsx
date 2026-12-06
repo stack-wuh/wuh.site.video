@@ -30,9 +30,6 @@ import { Plate } from '../components/Plate';
 import { alpha } from '../components/ink';
 import { C, EASE, EL, FN } from '../motion-tokens';
 
-/** G12 柔边 mask：只保留书与书下淡影，抹掉副本的矩形纸面边（mask 随 scale 0.72 一起缩） */
-const BOOK_MASK = `radial-gradient(ellipse 500px 710px at 50% 50%, ${C.ink} 55%, transparent 96%)`;
-
 /** 茶杯（1920 坐标） */
 const CUP = { cx: 1436, cy: 660, saucer: 184, body: 124, tea: 100 } as const;
 
@@ -50,14 +47,37 @@ const S20: FC = () => {
         <AbsoluteFill style={FN.breathe(frame)}>
           <Plate src="longwenbiamying/frames/G03-v1.jpg" />
 
-          {/* 新版书平放：G12 封面合拢 multiply 到纸面（柔边 mask，书与影留下） */}
-          <Plate
-            src="longwenbiamying/frames/G12-v1.jpg"
-            blend="multiply"
-            scale={0.58}
-            x={-70}
-            style={{ maskImage: BOOK_MASK, WebkitMaskImage: BOOK_MASK }}
+          {/* 书下接触阴影（先落影，再落书） */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 470,
+              top: 686,
+              width: 460,
+              height: 64,
+              borderRadius: '50%',
+              backgroundColor: C.ink,
+              opacity: 0.13,
+              filter: 'blur(20px)',
+            }}
           />
+          {/* 新版书平放：G12 封面抠底 v2，转 90° 平放在纸面（书脊/四眼线装朝上） */}
+          <Plate src="longwenbiamying/frames/G12-cutout-v2.png" scale={0.5} rotate={-90} x={160} y={-10} />
+          {/* 页口：书底沿 3 层纸页边（“不厚”要读得出） */}
+          {[0, 1, 2].map((i) => (
+            <div
+              key={`edge-${i}`}
+              style={{
+                position: 'absolute',
+                left: 474 + i * 2,
+                top: 674 + i * 5,
+                width: 452 - i * 4,
+                height: 2,
+                backgroundColor: i === 0 ? C.paperMuted : C.paperDeep,
+                opacity: 0.9 - i * 0.2,
+              }}
+            />
+          ))}
 
           {/* accent 暖光：uniform multiply 4%（≤6%，不做木纹/渐变） */}
           <AbsoluteFill style={{ backgroundColor: C.accent, opacity: 0.04, mixBlendMode: 'multiply' }} />

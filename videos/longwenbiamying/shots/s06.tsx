@@ -14,7 +14,7 @@ import { C, EASE, EL, FN } from '../motion-tokens';
  *
  * 分层：G03 空纸（底图）→ F01b 奔马（multiply，含 2 层残影）→ X 鞭影（0–14 crossfade 成光弧）
  *       → 光弧 draw（10–32）→ 四字轮廓「龙文鞭影」（40–68 逐字左→右描出）→ 亮度脉冲（26–44）。
- * 资产：G03-v1.jpg、F01b-v2.png 已定稿；光弧/轮廓字全代码。
+ * 资产：G03-v1.jpg、F01b-v3.png 已定稿；光弧/轮廓字全代码。
  * 转场：入 dipP 10 / 出 cut，遮罩归 ShotShell。
  * 纪律：拉镜 1.055→1.000（F 层上限 1.10）；光弧是金不是白；轮廓字只描边不发光（§7 禁止清单）。
  */
@@ -60,7 +60,7 @@ const S06: FC = () => {
           {run.trails.map((tr, i) => (
             <Plate
               key={i}
-              src="longwenbiamying/elements/F01b-v2.png"
+              src="longwenbiamying/elements/F01b-v3.png"
               blend="multiply"
               scale={0.8}
               x={tr.x}
@@ -68,7 +68,7 @@ const S06: FC = () => {
               opacity={tr.opacity * horseIn}
             />
           ))}
-          <Plate src="longwenbiamying/elements/F01b-v2.png" blend="multiply" scale={0.8} x={run.x} y={26} opacity={0.96} />
+          <Plate src="longwenbiamying/elements/F01b-v3.png" blend="multiply" scale={0.8} x={run.x} y={26} opacity={0.96} />
         </div>
 
         {/* 鞭影：0–14 微颤，8–14 化入光弧 */}
