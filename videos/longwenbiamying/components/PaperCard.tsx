@@ -70,6 +70,23 @@ export const PaperCard: FC<PaperCardProps> = ({
         ...style,
       }}
     >
+      {/* 纸纹 + 纸厚内影（2026-12-06 导演验收：纯白平板太像 UI，补回纤维/帘纹/边缘压暗） */}
+      {!reverse ? (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            opacity: 0.6,
+            backgroundImage: [
+              `repeating-linear-gradient(108deg, ${alpha(C.ink, 0.035)} 0px, ${alpha(C.ink, 0.035)} 1px, transparent 1px, transparent 7px)`,
+              `repeating-linear-gradient(18deg, ${alpha(C.ink, 0.028)} 0px, ${alpha(C.ink, 0.028)} 1px, transparent 1px, transparent 11px)`,
+              `radial-gradient(120% 120% at 12% 8%, ${alpha(C.paper, 0.35)} 0%, transparent 55%)`,
+            ].join(','),
+            boxShadow: `inset 0 0 0 1px ${alpha(C.ink, 0.04)}, inset 0 0 28px ${alpha(C.ink, 0.05)}`,
+          }}
+        />
+      ) : null}
       {chars ? (
         <div
           style={{

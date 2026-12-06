@@ -30,11 +30,8 @@ import { Plate } from '../components/Plate';
 import { alpha } from '../components/ink';
 import { C, EASE, EL, FN } from '../motion-tokens';
 
-/** G12 柔边 mask：只保留书与书下淡影，抹掉副本的矩形纸面边（mask 随 scale 0.72 一起缩） */
-const BOOK_MASK = `radial-gradient(ellipse 620px 880px at 50% 50%, ${C.ink} 55%, transparent 96%)`;
-
 /** 茶杯（1920 坐标） */
-const CUP = { cx: 1436, cy: 660, saucer: 184, body: 124, tea: 100 } as const;
+const CUP = { cx: 1520, cy: 660, saucer: 168, body: 112, tea: 90 } as const;
 
 const S20: FC = () => {
   const frame = useCurrentFrame();
@@ -50,14 +47,37 @@ const S20: FC = () => {
         <AbsoluteFill style={FN.breathe(frame)}>
           <Plate src="longwenbiamying/frames/G03-v1.jpg" />
 
-          {/* 新版书平放：G12 封面合拢 multiply 到纸面（柔边 mask，书与影留下） */}
-          <Plate
-            src="longwenbiamying/frames/G12-v1.jpg"
-            blend="multiply"
-            scale={0.72}
-            x={-70}
-            style={{ maskImage: BOOK_MASK, WebkitMaskImage: BOOK_MASK }}
+          {/* 书下接触阴影（先落影，再落书） */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 890,
+              top: 688,
+              width: 462,
+              height: 56,
+              borderRadius: '50%',
+              backgroundColor: C.ink,
+              opacity: 0.13,
+              filter: 'blur(20px)',
+            }}
           />
+          {/* 新版书平放：G12 封面抠底 v2，转 90° 平放在纸面（书脊/四眼线装朝上） */}
+          <Plate src="longwenbiamying/frames/G12-cutout-v2.png" scale={0.5} rotate={-90} x={160} y={-10} />
+          {/* 页口：书底沿 3 层纸页边（“不厚”要读得出） */}
+          {[0, 1, 2].map((i) => (
+            <div
+              key={`edge-${i}`}
+              style={{
+                position: 'absolute',
+                left: 898 + i * 2,
+                top: 678 + i * 5,
+                width: 444 - i * 4,
+                height: 2,
+                backgroundColor: i === 0 ? C.paperMuted : C.paperDeep,
+                opacity: 0.9 - i * 0.2,
+              }}
+            />
+          ))}
 
           {/* accent 暖光：uniform multiply 4%（≤6%，不做木纹/渐变） */}
           <AbsoluteFill style={{ backgroundColor: C.accent, opacity: 0.04, mixBlendMode: 'multiply' }} />
@@ -84,8 +104,9 @@ const S20: FC = () => {
               width: CUP.saucer,
               height: CUP.saucer,
               borderRadius: CUP.saucer,
-              backgroundColor: C.paperMuted,
-              boxShadow: `0 6px 18px ${alpha(C.ink, 0.1)}`,
+              backgroundColor: C.paperDeep,
+              border: `1px solid ${alpha(C.ink, 0.1)}`,
+              boxShadow: `0 8px 22px ${alpha(C.ink, 0.16)}`,
             }}
           />
           {/* 杯柄：右侧小耳（叠在杯身后面，仅露出外圈） */}
@@ -109,7 +130,7 @@ const S20: FC = () => {
               height: CUP.body,
               borderRadius: CUP.body,
               backgroundColor: C.paper,
-              border: `1px solid ${alpha(C.ink, 0.15)}`,
+              border: `1.5px solid ${alpha(C.ink, 0.22)}`,
               boxShadow: `inset 0 2px 6px ${alpha(C.ink, 0.08)}, 0 2px 6px ${alpha(C.ink, 0.09)}`,
             }}
           />
@@ -122,8 +143,8 @@ const S20: FC = () => {
               height: CUP.tea,
               borderRadius: CUP.tea,
               backgroundColor: C.accent,
-              opacity: 0.3,
-              boxShadow: `inset 0 0 10px ${alpha(C.ink, 0.1)}`,
+              opacity: 0.55,
+              boxShadow: `inset 0 0 12px ${alpha(C.ink, 0.22)}, inset 0 6px 8px ${alpha(C.paper, 0.5)}`,
             }}
           />
           {/* 茶面一道极淡高光 */}
@@ -148,12 +169,12 @@ const S20: FC = () => {
               key={`s20-steam-${i}`}
               style={{
                 position: 'absolute',
-                left: CUP.cx - 36 + i * 26,
-                top: CUP.cy - CUP.body / 2 - 60,
-                width: 14,
-                height: 60,
+                left: CUP.cx - 52 + i * 40,
+                top: CUP.cy - CUP.body / 2 - 86,
+                width: 22,
+                height: 86,
                 borderRadius: 8,
-                background: `linear-gradient(180deg, transparent 0%, ${alpha(C.ink, 0.18)} 55%, transparent 100%)`,
+                background: `linear-gradient(180deg, transparent 0%, ${alpha(C.ink, 0.34)} 60%, transparent 100%)`,
                 mixBlendMode: 'multiply',
                 ...EL.steam(frame, 0, i),
               }}

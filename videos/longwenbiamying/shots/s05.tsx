@@ -21,16 +21,16 @@ import { Plate } from '../components/Plate';
 import { WhipPath } from '../components/WhipPath';
 import { C, COMP, EASE, FN } from '../motion-tokens';
 
-/** 马：F01c 侧身、前蹄将抬未抬（P0′ 重出，实心墨蹄）；下移让出字幕区，0.84 缩放后马底≈858 */
-const HORSE = { dy: -110, scale: 0.84 } as const;
+/** 马：F01c 侧身、前蹄将抬未抬（P0′ 重出，实心墨蹄）；0.66 缩放 + 右移 90，马跨度≈484–1278、蹄底≈857 */
+const HORSE = { dx: 90, dy: -20, scale: 0.66 } as const;
 
 /** 鬃毛 2 层 ghost：只取颈部上方区域（F01c 实测 x950–1320 / y90–400 → 46–65% / 8–35%） */
 const MANE_CLIP = 'polygon(46% 8%, 65% 8%, 65% 35%, 46% 35%)';
 
 /** 鞭影 wrapper：绕 handle(1810,30) 做 ±0.8° 颤；tip 指向马吻前上方 */
 const Whip: FC<{ angle: number; opacity: number; width?: number }> = ({ angle, opacity, width = 1.15 }) => (
-  <div style={{ position: 'absolute', inset: 0, transformOrigin: '1810px 30px', transform: `rotate(${angle}deg)` }}>
-    <WhipPath seed="s05-whip-phase" progress={1} width={width} opacity={opacity} from={[1810, 30]} to={[1280, 300]} bow={0.5} dry={0.85} />
+  <div style={{ position: 'absolute', inset: 0, transformOrigin: '1830px 90px', transform: `rotate(${angle}deg)` }}>
+    <WhipPath seed="s05-whip-phase" progress={1} width={width} opacity={opacity} from={[1830, 90]} to={[1250, 330]} bow={0.42} dry={0.5} ghost={false} />
   </div>
 );
 
@@ -51,13 +51,13 @@ const S05: FC = () => {
           style={{
             position: 'absolute',
             inset: 0,
-            transform: `translateY(${HORSE.dy}px) scale(${HORSE.scale}) scaleY(${breath})`,
+            transform: `translate(${HORSE.dx}px, ${HORSE.dy}px) scale(${HORSE.scale}) scaleY(${breath})`,
           }}
         >
           {[0, 1].map((layer) => (
             <Img
               key={`mane-${layer}`}
-              src={staticFile('longwenbiamying/elements/F01c-v1.jpg')}
+              src={staticFile('longwenbiamying/elements/F01c-v2.png')}
               style={{
                 position: 'absolute',
                 inset: 0,
@@ -71,15 +71,15 @@ const S05: FC = () => {
             />
           ))}
           <Img
-            src={staticFile('longwenbiamying/elements/F01c-v1.jpg')}
+            src={staticFile('longwenbiamying/elements/F01c-v2.png')}
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', mixBlendMode: 'multiply' }}
           />
         </div>
 
         {/* 鞭影：拖尾 2 层 + 主层（全代码 SVG 锥形，绕 handle 颤） */}
-        <Whip angle={trail4} opacity={0.12} width={0.82} />
-        <Whip angle={trail2} opacity={0.25} width={0.95} />
-        <Whip angle={mainAngle} opacity={0.85} width={1.2} />
+        <Whip angle={trail4} opacity={0.12} width={0.72} />
+        <Whip angle={trail2} opacity={0.24} width={1.05} />
+        <Whip angle={mainAngle} opacity={0.85} width={1.5} />
       </div>
 
       {/* DUST-2：12 颗，纸面 multiply */}

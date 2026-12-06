@@ -437,7 +437,7 @@ export const EL = {
   steam: (f: number, start: number, index: number, period = 90): CSSProperties => {
     const q = ((f - start + index * 30) % period) / period;
     return {
-      opacity: (0.1 + 0.04 * q) * (1 - q * 0.6),
+      opacity: (0.32 + 0.1 * q) * (1 - q * 0.55),
       transform: `translate(${Math.sin((f / 40) * TAU + index) * 6}px, ${-58 * q}px)`,
       filter: 'blur(2px)',
     };

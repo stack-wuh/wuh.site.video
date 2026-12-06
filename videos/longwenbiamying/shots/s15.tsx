@@ -76,7 +76,7 @@ const S15: FC = () => {
       </div>
 
       {/* 手机：洗脑循环波形 */}
-      <div style={{ position: 'absolute', left: 1450, top: 600, ...phone }}>
+      <div style={{ position: 'absolute', left: 1530, top: 500, ...phone }}>
         <div
           style={{
             width: 240,
