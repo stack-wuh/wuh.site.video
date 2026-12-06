@@ -77,12 +77,13 @@ const S10: FC = () => {
       {COLS.map((col) => {
         const crack = EL.splitCrack(f, col.split, 9);
         const portrait = COMP.portraitFade(f, col.portrait + PORTRAIT_DELAY, 24);
-        const half = crack.half;
+        // 4 分钟版：裂口放大到 ~123px，让小像真正落在两半之间（原 56px 会让线稿压在字上）
+        const half = crack.half * 2.2;
         return (
           <div key={col.chars.join('')}>
             {/* 画像在字后 */}
             <div style={{ position: 'absolute', left: col.x, top: 520, transform: 'translate(-50%, -50%)' }}>
-              <PortraitSketch variant={col.variant} size={340} opacity={Number(portrait.opacity ?? 0)} style={portrait} />
+              <PortraitSketch variant={col.variant} size={300} opacity={Number(portrait.opacity ?? 0)} style={portrait} />
             </div>
 
             {/* 竖排四字：上半 −half、下半 +half；裂开时字压暗到 0.72 让线稿透出 */}
