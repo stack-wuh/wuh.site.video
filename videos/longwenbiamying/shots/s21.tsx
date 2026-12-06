@@ -89,7 +89,7 @@ const S21: FC = () => {
             width: 106,
             height: 30,
             borderRadius: 16,
-            backgroundColor: C.inkDeep,
+            backgroundColor: C.ink,
             opacity: uiIn,
           }}
         />

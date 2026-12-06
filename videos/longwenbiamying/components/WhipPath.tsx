@@ -29,6 +29,8 @@ export type WhipPathProps = {
   to?: [number, number];
   /** 弧的鼓出量（相对弦长；0 = 直线，正 = 往右下-左上法线鼓） */
   bow?: number;
+  /** 与 LightWash arc 同一条二次曲线（Q 控制点 = 弦中点向上偏移 chord*curve）；给了它就不走 bow */
+  curve?: number;
   /** 飞白强度（0 = 湿笔实线，1 = 枯笔） */
   dry?: number;
   /** 是否画速度墨弧 */
@@ -61,6 +63,7 @@ export const WhipPath: FC<WhipPathProps> = ({
   from,
   to,
   bow = 0.5,
+  curve,
   dry = 1,
   ghost = true,
 }) => {
@@ -80,8 +83,15 @@ export const WhipPath: FC<WhipPathProps> = ({
     const d: P = [p3[0] - p0[0], p3[1] - p0[1]];
     const L = Math.hypot(d[0], d[1]) || 1;
     const n: P = [-d[1] / L, d[0] / L];
-    c1 = [p0[0] + d[0] * 0.24 + n[0] * bow * L * 0.5 + n[0] * jitter * 0.35, p0[1] + d[1] * 0.24 + n[1] * bow * L * 0.5 + n[1] * jitter * 0.35];
-    c2 = [p0[0] + d[0] * 0.76 + n[0] * bow * L * 0.16, p0[1] + d[1] * 0.76 + n[1] * bow * L * 0.16];
+    if (typeof curve === 'number') {
+      // 二次曲线 Q(from, cp, to) 的三次等价控制点：c1 = p0 + 2/3(cp-p0)，c2 = p3 + 2/3(cp-p3)
+      const cp: P = [(p0[0] + p3[0]) / 2, (p0[1] + p3[1]) / 2 - L * curve];
+      c1 = [p0[0] + (cp[0] - p0[0]) * (2 / 3), p0[1] + (cp[1] - p0[1]) * (2 / 3)];
+      c2 = [p3[0] + (cp[0] - p3[0]) * (2 / 3), p3[1] + (cp[1] - p3[1]) * (2 / 3)];
+    } else {
+      c1 = [p0[0] + d[0] * 0.24 + n[0] * bow * L * 0.5 + n[0] * jitter * 0.35, p0[1] + d[1] * 0.24 + n[1] * bow * L * 0.5 + n[1] * jitter * 0.35];
+      c2 = [p0[0] + d[0] * 0.76 + n[0] * bow * L * 0.16, p0[1] + d[1] * 0.76 + n[1] * bow * L * 0.16];
+    }
   } else {
     p0 = [1560, 250];
     c1 = [1300 + jitter, 300];

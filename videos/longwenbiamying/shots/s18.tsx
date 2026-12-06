@@ -124,16 +124,15 @@ const S18: FC = () => {
                     WebkitBackfaceVisibility: 'hidden',
                     transform: 'rotateY(180deg)',
                     display: 'flex',
+                    flexDirection: 'column',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 18,
                   }}
                 >
-                  <InkFigure variant={card.fig} size={92} opacity={0.82} flip={i % 2 === 1} />
-                  <div style={{ fontFamily: fontFamilies.serif, fontSize: 20, color: alpha(C.ink, 0.6), lineHeight: 1.8 }}>
-                    典出
-                    <br />
-                    {card.src}
+                  <InkFigure variant={card.fig} size={54} opacity={0.5} flip={i % 2 === 1} />
+                  <div style={{ marginTop: 12, width: 132, height: 1, background: alpha(C.ink, 0.18) }} />
+                  <div style={{ marginTop: 9, fontFamily: fontFamilies.sans, fontSize: 12, letterSpacing: 0.5, color: alpha(C.ink, 0.62), lineHeight: 1.6, textAlign: 'center' }}>
+                    典出 · {card.src}
                   </div>
                 </div>
               </div>

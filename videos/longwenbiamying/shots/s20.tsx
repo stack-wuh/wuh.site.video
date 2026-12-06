@@ -31,7 +31,7 @@ import { alpha } from '../components/ink';
 import { C, EASE, EL, FN } from '../motion-tokens';
 
 /** G12 柔边 mask：只保留书与书下淡影，抹掉副本的矩形纸面边（mask 随 scale 0.72 一起缩） */
-const BOOK_MASK = `radial-gradient(ellipse 620px 880px at 50% 50%, ${C.ink} 55%, transparent 96%)`;
+const BOOK_MASK = `radial-gradient(ellipse 500px 710px at 50% 50%, ${C.ink} 55%, transparent 96%)`;
 
 /** 茶杯（1920 坐标） */
 const CUP = { cx: 1436, cy: 660, saucer: 184, body: 124, tea: 100 } as const;
@@ -54,7 +54,7 @@ const S20: FC = () => {
           <Plate
             src="longwenbiamying/frames/G12-v1.jpg"
             blend="multiply"
-            scale={0.72}
+            scale={0.58}
             x={-70}
             style={{ maskImage: BOOK_MASK, WebkitMaskImage: BOOK_MASK }}
           />
@@ -84,8 +84,8 @@ const S20: FC = () => {
               width: CUP.saucer,
               height: CUP.saucer,
               borderRadius: CUP.saucer,
-              backgroundColor: C.paperMuted,
-              boxShadow: `0 6px 18px ${alpha(C.ink, 0.1)}`,
+              backgroundColor: C.paperDeep,
+              boxShadow: `0 6px 18px ${alpha(C.ink, 0.13)}`,
             }}
           />
           {/* 杯柄：右侧小耳（叠在杯身后面，仅露出外圈） */}
@@ -97,7 +97,7 @@ const S20: FC = () => {
               width: 62,
               height: 72,
               borderRadius: '50%',
-              border: `11px solid ${C.paperMuted}`,
+              border: `11px solid ${C.paperDeep}`,
             }}
           />
           <div
@@ -122,7 +122,7 @@ const S20: FC = () => {
               height: CUP.tea,
               borderRadius: CUP.tea,
               backgroundColor: C.accent,
-              opacity: 0.3,
+              opacity: 0.42,
               boxShadow: `inset 0 0 10px ${alpha(C.ink, 0.1)}`,
             }}
           />
@@ -148,12 +148,12 @@ const S20: FC = () => {
               key={`s20-steam-${i}`}
               style={{
                 position: 'absolute',
-                left: CUP.cx - 36 + i * 26,
-                top: CUP.cy - CUP.body / 2 - 60,
-                width: 14,
-                height: 60,
+                left: CUP.cx - 44 + i * 32,
+                top: CUP.cy - CUP.body / 2 - 74,
+                width: 18,
+                height: 74,
                 borderRadius: 8,
-                background: `linear-gradient(180deg, transparent 0%, ${alpha(C.ink, 0.18)} 55%, transparent 100%)`,
+                background: `linear-gradient(180deg, transparent 0%, ${alpha(C.ink, 0.26)} 55%, transparent 100%)`,
                 mixBlendMode: 'multiply',
                 ...EL.steam(frame, 0, i),
               }}
