@@ -9,13 +9,19 @@ import { alpha } from '../components/ink';
 import { C, DATA, EASE, EL, FN } from '../motion-tokens';
 
 /**
- * s11 · 72f · 792–864「两千来条，经史子集、神话传说、名人轶事，全塞进四字格里」
+ * s15 · 210f · 2325–2535「两千来条。经史子集，神话传说，名人轶事，全塞进四字格里」
  *
  * 分层：G03 纸（底图）→ X 四字句网格（0.16 淡入铺满）→ 四个抽屉（经/史/子/集，14/24/34/44 依次弹出）
- *       → 中央「2000」（Sans 700 · 150px · tabular-nums，28–64 低位先停，56 落定 SLAM）。
+ *       → 中央「2000」（Sans 700 · 150px · tabular-nums）。
  * 运镜：CAM-CRANE 拉镜 1.22→1.00 + y +12→0（8–54）。
  * 资产：G03-v1.jpg、无缺口；抽屉/网格/数字全代码。
  * 转场：入 dipP 12 / 出 dipP 12，归 ShotShell。
+ *
+ * v2 时长重映射：旧 72f 内容压进 raw 18–192（f = (raw−18)×71/174），窗口外保持首/末帧；210f 不变。
+ * P1-D（导播复审：计数噪声）：旧实现 `numOdoDigits` 按位取模、每位独立滚动，中段会拼出 1912/2096
+ * 这类乱数，且到收尾才落 2000。现改为**单值单调计数**：1900→2000 只在 f 28–50（raw≈87–141，54f）
+ * 内滚完即定格，之后到镜尾恒为 2000（永不过冲）；SLAM 同步落在定格帧 f50。字幕窗（raw 24–186）
+ * 后段数字不再自跳。低位数串 1900（四位定宽 tabular-nums），不做按位轮转。
  */
 const DRAWERS = ['经', '史', '子', '集'];
 const PHRASES = [
@@ -43,10 +49,13 @@ const S11: FC = () => {
   const camScale = 1 + 0.22 * (1 - camQ);
   const camY = 12 * (1 - camQ);
 
-  // 2000：四位定宽数字（低位先停）
-  const digits = DATA.numOdoDigits(f, 28, 2000);
+  // 2000：单值单调计数 1900→2000（P1：收窄到 f 28–50 内滚完即定格，后段恒 2000，无 2096 过冲）
+  const COUNT = { from: 1900, to: 2000, start: 28, end: 50 } as const;
+  const countQ = FN.p(f, COUNT.start, COUNT.end, EASE.QUART);
+  const countValue = Math.round(COUNT.from + (COUNT.to - COUNT.from) * countQ);
+  const digits = String(countValue).padStart(4, '0').split('');
   const numIn = FN.p(f, 26, 32, EASE.INKOUT);
-  const slam = DATA.numSlam(f, 56);
+  const slam = DATA.numSlam(f, COUNT.end);
 
   const gridX = [320, 760, 1200, 1640];
   const gridY = [200, 560, 880];

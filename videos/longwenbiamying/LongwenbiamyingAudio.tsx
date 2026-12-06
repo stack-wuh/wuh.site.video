@@ -1,9 +1,11 @@
 import type { FC } from 'react';
-import { AbsoluteFill, Audio, staticFile } from 'remotion';
+import { AbsoluteFill, Audio, Sequence, staticFile } from 'remotion';
+import { INTRO } from '../../brand/ident/identity';
+import { manifest } from './shots/manifest';
 
 /**
- * 声音层：全片 BGM（`public/longwenbiamying/bgm/bgm-v1.wav`，60.000s / −18 LUFS 母带）。
- * 4 分钟版（7200f）：母带仍是 60s，先 `loop` 铺满 240s（v2 复审用）；后续换 240s 母带后去掉 loop。
+ * 声音层：全片 BGM（`public/longwenbiamying/bgm/bgm-v2.mp3`，240.000s / −18.0 LUFS / TP −1.3 dBFS 母带）。
+ * 4 分钟版：240s 母带正好覆盖正片 7200f，无需 loop；片头 120f / 片尾 180f 不铺 BGM。
  *
  * 2026-11-29 Lead 决定（CI 出片收口）：CI 的 assemble 会渲染 `LongwenbiamyingAudio` 成 wav 再 mux 进成片，
  * 因此把 BGM 挂进 composition，CI 出片即带音轨；**不要再外部 mux 一遍**（会叠两遍音频）。
@@ -11,8 +13,11 @@ import { AbsoluteFill, Audio, staticFile } from 'remotion';
  *
  * 旁白已按用户指示取消（无配音版本），SFX 未做；如后续加旁白，回到这里扩展即可。
  */
+/** 片头（120f）不铺 BGM；正片 7200f 起 BGM，片尾 180f 留白收尾 */
 export const LongwenbiamyingAudio: FC = () => (
   <AbsoluteFill>
-    <Audio src={staticFile('longwenbiamying/bgm/bgm-v1.wav')} volume={1} loop />
+    <Sequence from={INTRO} durationInFrames={manifest.totalFrames}>
+      <Audio src={staticFile('longwenbiamying/bgm/bgm-v2.mp3')} volume={1} />
+    </Sequence>
   </AbsoluteFill>
 );

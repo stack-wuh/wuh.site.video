@@ -2,18 +2,24 @@ import type { CSSProperties, FC, ReactNode } from 'react';
 import { AbsoluteFill, Sequence, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
-import { InkFigure } from '../components/InkFigure';
+import { LightWash } from '../components/LightWash';
+import { Plate } from '../components/Plate';
 import { alpha } from '../components/ink';
 import { C, COMP, EASE, FN } from '../motion-tokens';
 
 /**
- * s14 · 96f · 972–1068「成语 / 古装剧 / 历史科普 / 四字句——典故它早收完了」
+ * 镜 23 · 你挂在嘴边的成语 / 古装剧 / 历史科普 / 四字句 · 局部帧 [0,300) · 300f（全片 F3615–3915）
  *
- * 结构：4 组 × 24f，用 4 个 Sequence 在镜内快切（0/24/48/72 硬切、无遮罩、无跨镜图层）。
- * 每组：0–4 弹入（scale 0.94→1、x +18→0、BACK）→ 4–18 hold + 微推 1.03 → 18–24 退出（x −12、opacity→0）。
- * 组底一律亮纸（ink 字幕可读）；信息提示 chip 在每组 +6f 用 `COMP.cardPop` 弹出。
- * 资产：无 G/F 依赖，纯代码 UI（art-direction §6.3 s14 现代四组）。
- * 转场：入 cut / 出 dipP 10，归 ShotShell。
+ * 结构：4 组 × 67f，镜内 Sequence 快切（from 16 + g*67，duration 67；净窗口本地 16–284），
+ * 每组：pop 0–8（BACK，scale 0.94→1、x +18→0）→ hold 8–52（微推 1.03）→ out 55–67（x −12、opacity→0）。
+ * 组底一律亮纸（字幕 tone=ink 可读）：组①成语浮窗 / 组③手机刷历史科普 / 组④四字句纸卡，全代码。
+ * 组②古装剧重制（P1-A 修复）：G09 古装空房间（屏风/矮几/窗）做剧照底，叠代码层
+ * 烛火（暖金光点 + 确定性呼吸）/ 屏风边（右侧深褐屏风入画 + 折痕）/ 右下前景一角衣料
+ * （暗褐块 + 褶皱线）；**不用人形图标**（原人形剪影已移除）。
+ * 字幕：双 cue（本地 22–129 / 141–278），组切点 83 / 150 / 217 均不落在组内 55–67 退出窗，
+ * 字幕带 bottom 120 由 caption-cues 统一，不与剧照字幕条（画框内 y≈570）叠压。
+ * 资产：frames/G09-v1.jpg（仅组②）；其余纯代码。
+ * 转场：入 dipD 10 / 出 dipP 10，归 ShotShell。
  */
 
 const GroupFrame: FC<{ children: ReactNode; bg: string }> = ({ children, bg }) => {
@@ -107,63 +113,275 @@ const G1: FC = () => (
   </GroupFrame>
 );
 
-/** 组 2：古装剧（剧照画框 + 字幕条） */
-const G2: FC = () => (
-  <GroupFrame bg={C.paperMuted}>
-    <div style={{ position: 'absolute', left: 960, top: 470, transform: 'translate(-50%, -50%)' }}>
-      <div
-        style={{
-          position: 'relative',
-          width: 980,
-          height: 552,
-          background: `linear-gradient(160deg, ${C.paper} 0%, ${C.paperDeep} 100%)`,
-          boxShadow: `0 26px 46px ${alpha(C.ink, 0.16)}`,
-          overflow: 'hidden',
-        }}
-      >
-        {/* 光从左上斜切 */}
+/** 组 2：古装剧重制（剧照画框：G09 古装空房间压成烛光夜内景 + 代码烛火/屏风边/衣角，无人形图标） */
+const G2: FC = () => {
+  const f = useCurrentFrame();
+  const TAU = Math.PI * 2;
+  // 烛火呼吸：两条不同周期的 sin 叠加（确定性；不做频闪，只是烛焰的慢抖）
+  const flick = 0.86 + 0.1 * Math.sin((f / 4.3) * TAU) + 0.05 * Math.sin((f / 9.7) * TAU + 1.7);
+  const lit = FN.p(f, 0, 8, EASE.INKOUT);
+
+  return (
+    <GroupFrame bg={C.paperMuted}>
+      <div style={{ position: 'absolute', left: 960, top: 450, transform: 'translate(-50%, -50%) rotate(-1.2deg)' }}>
+        {/* 剧照画框（1180×664 = 16:9；G09 原图同比，Plate cover 无裁切） */}
         <div
           style={{
-            position: 'absolute',
-            left: -180,
-            top: -120,
-            width: 620,
-            height: 760,
-            background: `linear-gradient(104deg, ${alpha(C.paper, 0.7)}, transparent 70%)`,
-            transform: 'rotate(10deg)',
-          }}
-        />
-        {/* 两个人影 */}
-        <div style={{ position: 'absolute', left: 300, bottom: 78 }}>
-          <InkFigure variant="stand" size={300} opacity={0.62} />
-        </div>
-        <div style={{ position: 'absolute', left: 610, bottom: 82 }}>
-          <InkFigure variant="stand" size={286} opacity={0.5} flip />
-        </div>
-        {/* 字幕条 */}
-        <div
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            padding: '14px 24px',
-            background: alpha(C.paper, 0.86),
-            borderTop: `1px solid ${alpha(C.ink, 0.1)}`,
-            fontFamily: fontFamilies.serif,
-            fontSize: 30,
-            color: C.ink,
-            letterSpacing: 2,
-            textAlign: 'center',
+            position: 'relative',
+            width: 1180,
+            height: 664,
+            overflow: 'hidden',
+            boxShadow: `0 30px 52px ${alpha(C.ink, 0.22)}`,
           }}
         >
-          大人，这典故，臣妾熟。
+          {/* 底：G09 古装空房间（窗 / 矮几 / 空墙），压成烛光夜内景 */}
+          <Plate src="longwenbiamying/frames/G09-v1.jpg" />
+          <AbsoluteFill style={{ backgroundColor: alpha(C.bg, 0.48) }} />
+          <AbsoluteFill
+            style={{
+              pointerEvents: 'none',
+              background: `linear-gradient(180deg, ${alpha(C.bg, 0.42)} 0%, ${alpha(C.bg, 0.05)} 34%, ${alpha(C.bg, 0.02)} 62%, ${alpha(C.bg, 0.46)} 100%)`,
+            }}
+          />
+          {/* 窗是唯一的外部光：暖纸色 bloom 打亮窗棂与墙上的窗影 */}
+          <LightWash mode="bloom" color="paper" from={[150, 210]} width={350} opacity={0.17} blur={72} />
+          <LightWash mode="bloom" color="gold" from={[310, 260]} width={450} opacity={0.11} blur={92} />
+
+          {/* 屏风边：右侧深褐屏风入画（墙上的暗影 + 折痕 + 烛光擦边） */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 918,
+              top: 0,
+              width: 100,
+              height: 600,
+              background: `linear-gradient(90deg, transparent 0%, ${alpha(C.ink, 0.2)} 100%)`,
+              filter: 'blur(14px)',
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              left: 988,
+              top: -24,
+              width: 210,
+              height: 604,
+              transform: 'skewY(-1.6deg)',
+              transformOrigin: '100% 0',
+            }}
+          >
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background: `linear-gradient(90deg, ${alpha(C.ink, 0.97)} 0%, ${alpha(C.ink, 0.9)} 42%, ${alpha(C.ink, 0.95)} 100%)`,
+              }}
+            />
+            {/* 屏风框：上横档 + 下横档 */}
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                top: 34,
+                height: 7,
+                background: `linear-gradient(180deg, ${alpha(C.paper, 0.3)}, ${alpha(C.paper, 0.08)})`,
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                top: 548,
+                height: 12,
+                background: `linear-gradient(180deg, ${alpha(C.ink, 0.98)} 0%, ${alpha(C.ink, 0.86)} 40%, ${alpha(C.ink, 0.98)} 100%)`,
+                boxShadow: `inset 0 1px 0 ${alpha(C.paper, 0.14)}, 0 6px 16px ${alpha(C.bg, 0.7)}`,
+              }}
+            />
+            {/* 折痕（三道，深浅各一） */}
+            {[48, 112, 172].map((x) => (
+              <div
+                key={`screen-fold-${x}`}
+                style={{
+                  position: 'absolute',
+                  left: x,
+                  top: 40,
+                  width: 2,
+                  height: 508,
+                  background: `linear-gradient(180deg, ${alpha(C.paper, 0.12)}, ${alpha(C.paper, 0.02)})`,
+                }}
+              />
+            ))}
+            {/* 烛光擦在屏风左缘（竖条暖光，中间亮、两端收） */}
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 268,
+                width: 2,
+                height: 286,
+                background: `linear-gradient(180deg, transparent, ${alpha(C.gold, 0.42 * flick)}, transparent)`,
+              }}
+            />
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 300,
+                width: 60,
+                height: 220,
+                background: `linear-gradient(90deg, ${alpha(C.gold, 0.1 * flick)}, transparent)`,
+                filter: 'blur(8px)',
+              }}
+            />
+          </div>
+
+          {/* 一角衣料：右下前景衣角（暗褐块 + 褶皱线 + 烛光暖边，只占右下角） */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 936,
+              top: 512,
+              width: 258,
+              height: 56,
+              background: alpha(C.ink, 0.3),
+              filter: 'blur(18px)',
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              left: 862,
+              top: 530,
+              width: 336,
+              height: 150,
+              clipPath: 'polygon(100% 0%, 100% 100%, 0% 100%, 40% 24%)',
+            }}
+          >
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background: `linear-gradient(150deg, ${alpha(C.ink, 0.98)} 0%, ${alpha(C.ink, 0.88)} 54%, ${alpha(C.bg, 0.94)} 100%)`,
+              }}
+            />
+            {/* 受光边：上缘一道暖光（烛在左后方） */}
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background: `linear-gradient(150deg, ${alpha(C.gold, 0.42)} 0%, transparent 32%)`,
+              }}
+            />
+            {/* 褶皱：暗谷 + 纸色亮脊交替 */}
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div
+                key={`cloth-fold-${i}`}
+                style={{
+                  position: 'absolute',
+                  left: 24 + i * 54,
+                  top: -24,
+                  width: i % 2 === 0 ? 2.5 : 1.5,
+                  height: 210,
+                  transform: 'rotate(-20deg)',
+                  background:
+                    i % 2 === 0
+                      ? `linear-gradient(180deg, transparent, ${alpha(C.bg, 0.8)}, transparent)`
+                      : `linear-gradient(180deg, transparent, ${alpha(C.paper, 0.1)}, transparent)`,
+                }}
+              />
+            ))}
+          </div>
+
+          {/* 烛火：矮几右端蜡烛（暖金光点 + 呼吸 + 墙面暖光） */}
+          <div style={{ position: 'absolute', left: 628, top: 418, width: 20, height: 78 }}>
+            {/* 蜡烛体：受烛光，右缘偏暗 */}
+            <div
+              style={{
+                position: 'absolute',
+                left: 5,
+                top: 16,
+                width: 11,
+                height: 58,
+                borderRadius: 1,
+                background: `linear-gradient(90deg, ${alpha(C.paper, 1)} 0%, ${alpha(C.paperMuted, 1)} 62%, ${alpha(C.paperDeep, 0.95)} 100%)`,
+                boxShadow: `0 5px 12px ${alpha(C.bg, 0.55)}`,
+              }}
+            />
+            {/* 蜡面 + 烛芯 */}
+            <div style={{ position: 'absolute', left: 5, top: 14, width: 11, height: 4, borderRadius: 2, background: alpha(C.paper, 0.95) }} />
+            <div style={{ position: 'absolute', left: 9.4, top: 7, width: 2, height: 9, background: alpha(C.ink, 0.9) }} />
+            {/* 焰外晕 */}
+            <div
+              style={{
+                position: 'absolute',
+                left: -18,
+                top: -26,
+                width: 56,
+                height: 70,
+                borderRadius: '50%',
+                background: `radial-gradient(circle, ${alpha(C.gold, 0.5)} 0%, transparent 66%)`,
+                filter: 'blur(7px)',
+                opacity: lit * flick,
+              }}
+            />
+            {/* 火苗（accent 芯 + gold 边；scaleY 呼吸，origin 在底） */}
+            <div
+              style={{
+                position: 'absolute',
+                left: 6,
+                top: -4,
+                width: 10,
+                height: 18,
+                borderRadius: '50% 50% 46% 46% / 68% 68% 32% 32%',
+                background: `radial-gradient(ellipse at 50% 72%, ${C.accent} 0%, ${C.accent} 30%, ${C.gold} 66%, ${alpha(C.gold, 0)} 100%)`,
+                transform: `scaleY(${0.9 + 0.18 * flick})`,
+                transformOrigin: '50% 100%',
+                opacity: lit,
+              }}
+            />
+          </div>
+          {/* 烛光：焰心 / 墙面暖斑 / 桌面近光 */}
+          <LightWash mode="bloom" color="gold" from={[640, 430]} width={140} opacity={0.4 * flick * lit} blur={36} />
+          <LightWash mode="bloom" color="gold" from={[840, 420]} width={380} opacity={0.2 * flick * lit} blur={92} />
+          <LightWash mode="bloom" color="paper" from={[560, 470]} width={150} opacity={0.08 * flick * lit} blur={46} />
+
+          {/* 暗角：把纸色空房间收成「一帧烛光剧照」 */}
+          <AbsoluteFill
+            style={{
+              pointerEvents: 'none',
+              background: `radial-gradient(ellipse 62% 58% at 46% 44%, transparent 34%, ${alpha(C.bg, 0.5)} 100%)`,
+            }}
+          />
+
+          {/* 剧集字幕条（剧照画框内，假台词；与画外旁白字幕分属两层） */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 46,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: alpha(C.paper, 0.84),
+              borderTop: `1px solid ${alpha(C.ink, 0.1)}`,
+              fontFamily: fontFamilies.serif,
+              fontSize: 26,
+              color: C.ink,
+              letterSpacing: 2,
+            }}
+          >
+            大人，这典故，臣妾熟。
+          </div>
         </div>
       </div>
-    </div>
-    <Chip text="古装剧" style={{ left: 330, top: 180 }} />
-  </GroupFrame>
-);
+      <Chip text="古装剧" style={{ left: 1600, top: 150 }} />
+    </GroupFrame>
+  );
+};
 
 /** 组 3：手机刷历史科普 */
 const G3: FC = () => {
@@ -234,7 +452,7 @@ const G4: FC = () => (
   </GroupFrame>
 );
 
-const S14: FC = () => (
+const S23: FC = () => (
   <AbsoluteFill style={{ backgroundColor: C.paper }}>
     {[0, 1, 2, 3].map((g) => (
       <Sequence key={g} from={16 + g * 67} durationInFrames={67} name={`s23-g${g + 1}`}>
@@ -245,4 +463,4 @@ const S14: FC = () => (
   </AbsoluteFill>
 );
 
-export default S14;
+export default S23;

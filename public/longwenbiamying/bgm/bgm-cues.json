@@ -1,121 +1,427 @@
 {
   "film": "longwenbiamying",
+  "version": "v2 (240s / 7200f / five acts)",
   "bpm": 75,
   "beatFrames": 24.0,
+  "barFrames": 96.0,
   "key": "D 羽调式（D F G A C）",
-  "totalFrames": 1800,
+  "sampleRate": 48000,
+  "channels": 2,
+  "bitDepth": 16,
+  "totalFrames": 7200,
+  "durationSec": 240.0,
+  "acts": [
+    {
+      "act": 1,
+      "name": "Intro",
+      "title": "冷启",
+      "startFrame": 0,
+      "endFrame": 1199,
+      "startSec": 0.0,
+      "endSec": 40.0,
+      "theme": "疏离：书在最底层，没人翻（drone + 纸纹 + 古琴单音，无鼓）",
+      "rmsDbfs": -24.14,
+      "peakDbfs": -7.07
+    },
+    {
+      "act": 2,
+      "name": "Act2",
+      "title": "拆解",
+      "startFrame": 1200,
+      "endFrame": 3149,
+      "startSec": 40.0,
+      "endSec": 105.0,
+      "theme": "被点亮：书名、体例、密度（bass 脉冲 + 拨弦动机 + shaker + pad 三音 + 心跳 kick）",
+      "rmsDbfs": -20.26,
+      "peakDbfs": -2.2
+    },
+    {
+      "act": 3,
+      "name": "Act3",
+      "title": "典故",
+      "startFrame": 3150,
+      "endFrame": 5144,
+      "startSec": 105.0,
+      "endSec": 171.5,
+      "theme": "会心→峰值：典故就是你的日常（impact + 电子鼓组；s23 四组切点各一记 stab+cut kick；s28 impact）",
+      "rmsDbfs": -15.94,
+      "peakDbfs": -1.45
+    },
+    {
+      "act": 4,
+      "name": "Act4",
+      "title": "失语",
+      "startFrame": 5145,
+      "endFrame": 6494,
+      "startSec": 171.5,
+      "endSec": 216.5,
+      "theme": "刺痛：搜得到，读不到（骤简：pad Dm 长音 + soft impact + 古琴散音；s36 黑场撤鼓留空拍）",
+      "rmsDbfs": -23.54,
+      "peakDbfs": -5.86
+    },
+    {
+      "act": 5,
+      "name": "Act5",
+      "title": "收束",
+      "startFrame": 6495,
+      "endFrame": 7199,
+      "startSec": 216.5,
+      "endSec": 240.0,
+      "theme": "安静的余味：它一直在（s38 落版古琴+bell，232s 最后一记 D2，末 2.5s 收静音）",
+      "rmsDbfs": -24.64,
+      "peakDbfs": -3.81
+    }
+  ],
+  "measured": {
+    "integratedLufs": -18.0,
+    "truePeakDbfs": -1.5,
+    "samplePeakDbfs": -1.45,
+    "rms10sDbfs": [
+      -23.96,
+      -24.74,
+      -23.32,
+      -24.7,
+      -21.21,
+      -20.47,
+      -19.29,
+      -19.21,
+      -20.84,
+      -21.03,
+      -16.53,
+      -16.05,
+      -14.96,
+      -15.87,
+      -15.73,
+      -15.94,
+      -17.79,
+      -21.89,
+      -24.14,
+      -23.26,
+      -25.82,
+      -22.76,
+      -25.15,
+      -26.3
+    ]
+  },
+  "assets": {
+    "deliver": "public/longwenbiamying/bgm/bgm-v2.mp3",
+    "masterWav": "/tmp/bgm-longwenbiamying/bgm-v2.wav"
+  },
   "cues": [
     {
       "frame": 0,
       "sec": 0.0,
       "act": 1,
-      "what": "Act1 起：drone D1/D2 + 纸纹 + 古琴单音",
-      "detail": ""
+      "what": "Intro 起：drone D1/D2 + 纸纹 + 古琴单音",
+      "detail": "黑场淡入即有声，不从静默开始；本幕无鼓"
     },
     {
       "frame": 18,
       "sec": 0.6,
       "act": 1,
-      "what": "s01 起（黑场淡入后）古琴 D3",
+      "what": "s01 内古琴 D3",
+      "detail": "第一个「人味」落在首镜内"
+    },
+    {
+      "frame": 120,
+      "sec": 4.0,
+      "act": 1,
+      "what": "s02 起：古琴 A2（拆字/问号段）",
       "detail": ""
     },
     {
-      "frame": 360,
-      "sec": 12.0,
-      "act": 2,
-      "what": "Act2 起：bass 脉冲 + 拨弦动机 + shaker",
+      "frame": 270,
+      "sec": 9.0,
+      "act": 1,
+      "what": "s03 起：古琴 F3 + 泛音 C5",
+      "detail": "「它写在明代，流传了四百年」"
+    },
+    {
+      "frame": 420,
+      "sec": 14.0,
+      "act": 1,
+      "what": "s04 起：古琴 G3（书缩进暗格）",
       "detail": ""
     },
     {
-      "frame": 432,
-      "sec": 14.4,
-      "act": 2,
-      "what": "s06 起：pad Dm 三音进入",
+      "frame": 600,
+      "sec": 20.0,
+      "act": 1,
+      "what": "s05 起：古琴 D3（手掠书脊）",
       "detail": ""
     },
     {
-      "frame": 630,
-      "sec": 21.0,
-      "act": 2,
-      "what": "s10 起：心跳 kick 加入",
-      "detail": ""
-    },
-    {
-      "frame": 792,
-      "sec": 26.4,
-      "act": 2,
-      "what": "s11 起：riser 升向 900f 断崖",
+      "frame": 750,
+      "sec": 25.0,
+      "act": 1,
+      "what": "s06 起：古琴 A3（墨弧扫过）",
       "detail": ""
     },
     {
       "frame": 900,
       "sec": 30.0,
-      "act": 3,
-      "what": "Act3 起：纸→黑断崖 impact + 电子鼓组",
+      "act": 1,
+      "what": "s07 起：古琴 F3（刻本页）",
       "detail": ""
     },
     {
-      "frame": 972,
-      "sec": 32.4,
-      "act": 3,
-      "what": "s14 快切 1：stab D4/A4/D5",
-      "detail": "与 996/1020/1044 同型，每 24f 一刀"
-    },
-    {
-      "frame": 996,
-      "sec": 33.2,
-      "act": 3,
-      "what": "s14 快切 2",
+      "frame": 1050,
+      "sec": 35.0,
+      "act": 1,
+      "what": "s08 起：古琴 D4（黑场大字）",
       "detail": ""
     },
     {
-      "frame": 1020,
-      "sec": 34.0,
-      "act": 3,
-      "what": "s14 快切 3",
+      "frame": 1140,
+      "sec": 38.0,
+      "act": 1,
+      "what": "Intro 尾：古琴 C4 + 极轻空气 swell",
+      "detail": "38.0–40.0s，抬向 Act2 但不加鼓"
+    },
+    {
+      "frame": 1200,
+      "sec": 40.0,
+      "act": 2,
+      "what": "Act2 起：bass 脉冲 + 8 分 shaker + 拨弦动机（D4/A3/F4/G4）",
+      "detail": "与 s09 同帧，节奏开始「走」"
+    },
+    {
+      "frame": 1380,
+      "sec": 46.0,
+      "act": 2,
+      "what": "s10 起：pad Dm 三音（D3/F3/A3）进入",
       "detail": ""
     },
     {
-      "frame": 1044,
-      "sec": 34.8,
-      "act": 3,
-      "what": "s14 快切 4",
+      "frame": 1560,
+      "sec": 52.0,
+      "act": 2,
+      "what": "s11 起：心跳 kick 进入（小节头）",
       "detail": ""
     },
     {
-      "frame": 1104,
-      "sec": 36.8,
-      "act": 3,
-      "what": "36.8s：两拍断奏后砸回 + sub drop",
+      "frame": 1755,
+      "sec": 58.5,
+      "act": 2,
+      "what": "s12 起：2/4 拍软 kick（字块落位段）",
       "detail": ""
     },
     {
-      "frame": 1212,
-      "sec": 40.4,
-      "act": 3,
-      "what": "s17 起：impact + 五声和弦（「不是古董，是索引」重音）",
+      "frame": 2055,
+      "sec": 68.5,
+      "act": 2,
+      "what": "s14 起：裂字两击（68.7 / 69.5s）",
+      "detail": "「重华大孝」是舜，「武穆精忠」是岳飞"
+    },
+    {
+      "frame": 2325,
+      "sec": 77.5,
+      "act": 2,
+      "what": "s15 起：四抽屉木齿 + 「2000」落定低音",
+      "detail": "79.167s（2375f）一记 bass+kick slam"
+    },
+    {
+      "frame": 2535,
+      "sec": 84.5,
+      "act": 2,
+      "what": "s16 起：三书落桌三闷响",
       "detail": ""
     },
     {
-      "frame": 1356,
-      "sec": 45.2,
-      "act": 3,
-      "what": "s19 起：撤鼓、吊住，riser 升向 1440f",
+      "frame": 2655,
+      "sec": 88.5,
+      "act": 2,
+      "what": "s17 起：静一拍（88.5–89.3s 撤鼓留白）",
       "detail": ""
     },
     {
-      "frame": 1440,
-      "sec": 48.0,
+      "frame": 2820,
+      "sec": 94.0,
+      "act": 2,
+      "what": "s18 起：索引纸片四连翻 + 收一拍",
+      "detail": "94.0–94.8s 再留一拍"
+    },
+    {
+      "frame": 2970,
+      "sec": 99.0,
+      "act": 2,
+      "what": "s19 起：低音延音 + riser 升向 3150f",
+      "detail": "riser 99.0→105.0s，正好在 Act3 断崖炸开"
+    },
+    {
+      "frame": 3150,
+      "sec": 105.0,
+      "act": 3,
+      "what": "Act3 起：纸→黑断崖 impact + 电子鼓组全开（kick/bass8/arp16/snare/hat）",
+      "detail": "与 s20 同帧，全片最大动态跳变"
+    },
+    {
+      "frame": 3300,
+      "sec": 110.0,
+      "act": 3,
+      "what": "s21 起：裂纸 + 界面「叮」（bell D5）",
+      "detail": ""
+    },
+    {
+      "frame": 3450,
+      "sec": 115.0,
+      "act": 3,
+      "what": "s22 起：鼓点一记 + 幕布落下闷响",
+      "detail": ""
+    },
+    {
+      "frame": 3631,
+      "sec": 121.033,
+      "act": 3,
+      "what": "s23 组1 切点：stab D4/A4/D5 + cut kick",
+      "detail": "组起点 121.033s；四组 4×67f 快切"
+    },
+    {
+      "frame": 3698,
+      "sec": 123.267,
+      "act": 3,
+      "what": "s23 组2 切点：stab F4/C5/F5 + cut kick",
+      "detail": "组起点 123.267s；四组 4×67f 快切"
+    },
+    {
+      "frame": 3765,
+      "sec": 125.5,
+      "act": 3,
+      "what": "s23 组3 切点：stab A3/D4/A4 + cut kick",
+      "detail": "组起点 125.500s；四组 4×67f 快切"
+    },
+    {
+      "frame": 3832,
+      "sec": 127.733,
+      "act": 3,
+      "what": "s23 组4 切点：stab D4/F4/A4 + cut kick",
+      "detail": "组起点 127.733s；四组 4×67f 快切"
+    },
+    {
+      "frame": 3915,
+      "sec": 130.5,
+      "act": 3,
+      "what": "s24 起：积木扣合四连（130.6s 起 16 分）",
+      "detail": ""
+    },
+    {
+      "frame": 4095,
+      "sec": 136.5,
+      "act": 3,
+      "what": "s25 起：心跳低频 sub drop（1:2000 落定）",
+      "detail": ""
+    },
+    {
+      "frame": 4275,
+      "sec": 142.5,
+      "act": 3,
+      "what": "s26 起：impact + 五声和弦（「它不是古董，是一本中国典故索引」）",
+      "detail": "142.5s 一记重音，随后留一拍"
+    },
+    {
+      "frame": 4515,
+      "sec": 150.5,
+      "act": 3,
+      "what": "s27 起：索引卡 12 连翻 + 军鼓 16 分渐强",
+      "detail": "155.6–157.4s 冲到 s28 impact"
+    },
+    {
+      "frame": 4725,
+      "sec": 157.5,
+      "act": 3,
+      "what": "s28 起：impact（光桥）+ 暖 pad + bell C5/F5",
+      "detail": "157.5s 重音；157.5–161.5s 撤 arp/hat 留暖"
+    },
+    {
+      "frame": 4965,
+      "sec": 165.5,
+      "act": 3,
+      "what": "s29 起：撤鼓（169.0s 后）→ 只留 pad + riser 升向 171.5s",
+      "detail": ""
+    },
+    {
+      "frame": 5145,
+      "sec": 171.5,
       "act": 4,
-      "what": "Act4 起：骤简，pad Dm + 古琴散音",
+      "what": "Act4 起：骤简，soft impact + pad Dm 长音（撤掉鼓组）",
+      "detail": "断崖式减层，动态骤降"
+    },
+    {
+      "frame": 5340,
+      "sec": 178.0,
+      "act": 4,
+      "what": "古琴散音 A2（178.0s）",
       "detail": ""
     },
     {
-      "frame": 1728,
-      "sec": 57.6,
+      "frame": 5520,
+      "sec": 184.0,
       "act": 4,
-      "what": "s23 起：最后一记 D2 古琴 + 尾响",
-      "detail": "58.8s 起总衰减到 60.000s"
+      "what": "古琴散音 F3（184.0s）",
+      "detail": ""
+    },
+    {
+      "frame": 5700,
+      "sec": 190.0,
+      "act": 4,
+      "what": "古琴散音 D3（190.0s）",
+      "detail": ""
+    },
+    {
+      "frame": 5880,
+      "sec": 196.0,
+      "act": 4,
+      "what": "古琴散音 A2 + 微光 bell C5（196.0s / 199.7s）",
+      "detail": ""
+    },
+    {
+      "frame": 6105,
+      "sec": 203.5,
+      "act": 4,
+      "what": "s36 黑场起：撤鼓留空拍（只剩 pad/空间声）",
+      "detail": "203.5–208.5s，全片最深静默点"
+    },
+    {
+      "frame": 6255,
+      "sec": 208.5,
+      "act": 4,
+      "what": "s37 起：低音 drone 回场 + riser 升向 216.5s",
+      "detail": ""
+    },
+    {
+      "frame": 6495,
+      "sec": 216.5,
+      "act": 5,
+      "what": "s38 落版：一记古琴 D2 + bell D5",
+      "detail": "书名安静地留在黑里"
+    },
+    {
+      "frame": 6675,
+      "sec": 222.5,
+      "act": 5,
+      "what": "s39 起：稀疏古琴 A2 + bell C5",
+      "detail": ""
+    },
+    {
+      "frame": 6840,
+      "sec": 228.0,
+      "act": 5,
+      "what": "s40 起：古琴 F3 + 合书闷响",
+      "detail": ""
+    },
+    {
+      "frame": 6960,
+      "sec": 232.0,
+      "act": 5,
+      "what": "最后一记 D2 古琴（232.0s）",
+      "detail": "尾响开始"
+    },
+    {
+      "frame": 7125,
+      "sec": 237.5,
+      "act": 5,
+      "what": "末 2.5s：整体衰减到 240.000s 静音",
+      "detail": "237.5–240.0s，收干净，不留尾音"
     }
   ]
 }

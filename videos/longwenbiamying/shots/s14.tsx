@@ -9,19 +9,29 @@ import { alpha } from '../components/ink';
 import { C, COMP, EASE, EL, FN } from '../motion-tokens';
 
 /**
- * s10 · 72f · 720–792「重华大孝是舜，武穆精忠是岳飞」
+ * s14 · 270f · 2055–2325「“重华大孝”是舜，“武穆精忠”是岳飞 / 每一句背后，一个典故」（双 cue）
  *
  * 分层：G04a 版框页（底图）→ 左右两列竖排四字（刀刻墨字）→ 裂开露画像（PortraitSketch 线稿）
- *       → 中间竖分隔线 2px ruleInk（6–20 从中心向两端生长）。
+ *       → 中间竖分隔线 2px（6–20 从中心向两端生长）。
  * 版式：两列竖排如对联，左「重华大孝」右「武穆精忠」，中线 x=960。
- * 节奏：左列先裂（6–16）→ 舜像（10–34）；右列后裂（30–40）→ 岳飞像（34–58）。
+ * 节奏：左列先裂（6–16）→ 舜像；右列后裂（30–40）→ 岳飞像。
  * 资产：G04a-v1.jpg 已定稿；画像为代码线稿（art-direction §6.1 s10 无 AI 人像）。
  * 转场：入 cut / 出 dipP 12，归 ShotShell。纪律：裂开是平移不是爆炸；本镜无朱、无白闪。
+ *
+ * v2 时长重映射：旧 72f 内容压进 raw 6–252（f = (raw−6)×71/246），窗口外保持首/末帧；270f 不变。
+ * P1-D（导播复审，节奏/噪声）：
+ * - 双小像错峰揭示：两像各在旧内容口径上后移 20f（raw 口径 +20f），即左像 raw≈61 起、右像 raw≈144 起，
+ *   左像落定正好落在 cue1 尾（143）、右像在 cue2 窗（155–246）内完成，不再「两像同时在场」地挤开头。
+ * - 竖分隔线保留，但墨从 ruleInk 0.14 降到 0.08（减弱一档），不与双 cue 抢层级；几何不动（页面中线对称）。
+ * - 裂字语法（±28px 平移）、列位、270f 时长均未改。
  */
 const COLS = [
   { chars: ['重', '华', '大', '孝'], x: 520, split: 6, portrait: 10, variant: 'shun' as const },
   { chars: ['武', '穆', '精', '忠'], x: 1400, split: 30, portrait: 34, variant: 'yue' as const },
 ];
+
+/** P1：两像各后移 20f（raw 口径）；旧内容帧口径 +20×71/246 ≈ +5.77 内容帧 */
+const PORTRAIT_DELAY = 20 * (71 / 246);
 
 const CHAR_SIZE = 84;
 const CHAR_GAP = 16;
@@ -32,7 +42,7 @@ const S10: FC = () => {
   // v2 4 分钟版时长重映射：旧 72f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
   const f = Math.min(71, Math.max(0, ((rawFrame - 6) * 71) / 246));
 
-  // 竖分隔线：从中心向两端生长（2px ruleInk）
+  // 竖分隔线：从中心向两端生长（2px，P1 墨 0.08；保留分隔但降一档，不抢双 cue）
   const divQ = FN.p(f, 6, 20, EASE.INKOUT);
   const divLen = 370;
 
@@ -47,7 +57,7 @@ const S10: FC = () => {
           y1={540}
           x2={960}
           y2={540 - divLen}
-          stroke={alpha(C.ink, 0.14)}
+          stroke={alpha(C.ink, 0.08)}
           strokeWidth={2}
           strokeDasharray={divLen}
           strokeDashoffset={divLen * (1 - divQ)}
@@ -57,7 +67,7 @@ const S10: FC = () => {
           y1={540}
           x2={960}
           y2={540 + divLen}
-          stroke={alpha(C.ink, 0.14)}
+          stroke={alpha(C.ink, 0.08)}
           strokeWidth={2}
           strokeDasharray={divLen}
           strokeDashoffset={divLen * (1 - divQ)}
@@ -66,7 +76,7 @@ const S10: FC = () => {
 
       {COLS.map((col) => {
         const crack = EL.splitCrack(f, col.split, 9);
-        const portrait = COMP.portraitFade(f, col.portrait, 24);
+        const portrait = COMP.portraitFade(f, col.portrait + PORTRAIT_DELAY, 24);
         const half = crack.half;
         return (
           <div key={col.chars.join('')}>

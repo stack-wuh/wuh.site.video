@@ -7,12 +7,18 @@
  *
  * 关键帧：2–106 纸片连续掠过（起始 2+i*2.4f、行程 46+i*2.4f，逐片减速 = 时间上的速度衰减，
  * 相邻片首尾相接成一条索引带）；74–116 最后一片自右上翻落、减速落定 (1100,600)（EASE-INKOUT），
- * 116–130 落定微颤后静止；尾帧：最后一片停在纸面偏右，朱点朝下留在纸上。
- * seed：s18-strip-<i>-y / -rot / -rot0（每片固定一次，只用 random('seed')）。
+ * 116–130 落定微颤后静止；116–150 收势（P1 返工，解决末段空镜）：
+ *   ① 三张「余片」70/78/86f 起从左右两缘极缓滑入、134–150f 停住（64f EASE-SLOW，opacity 顶到
+ *      ~0.5、scale 0.94，停位 x=132 / 1792 / 196，都不进主体区、不盖落定片的朱点）；
+ *   ② 116–136f 一道极淡纸面余光（LightWash bloom paper 5%，20f 正弦包络）压在落定片上方。
+ * 尾帧：最后一片停在纸面偏右、朱点朝下，左右两缘各停一张虚位余片，纸上有一层未散的光。
+ * seed：s18-strip-<i>-y / -rot / -rot0（每片固定一次，只用 random('seed')）；
+ *       余片沿用同批 seed（s18-strip-<i>-y / -rot0）不引入新随机源。
  */
 import type { FC } from 'react';
 import { AbsoluteFill, random, useCurrentFrame } from 'remotion';
 import { CaptionInk } from '../components/CaptionInk';
+import { LightWash } from '../components/LightWash';
 import { PaperCard } from '../components/PaperCard';
 import { Plate } from '../components/Plate';
 import { C, EASE, FN } from '../motion-tokens';
@@ -41,6 +47,13 @@ const FLOW = { startX: 2100, endX: -400 } as const;
 /** 第 14 片（索引 13）落定位置/角度 */
 const LAND = { x: 1100, y: 600, rot: -3 } as const;
 
+/** 余片（116–150f 收势）：只在两缘极缓停住，不进主体区、不盖落定片的朱点 */
+const RESIDUAL = [
+  { phrase: '经史子集', x: 132, y: 252, rot: -7, from: -120, start: 70 },
+  { phrase: '尧眉八彩', x: 1792, y: 700, rot: 6.5, from: 2040, start: 78 },
+  { phrase: '韵脚相协', x: 196, y: 780, rot: 3.5, from: -140, start: 86 },
+] as const;
+
 /** 移动中的纸片：2px 位移模糊，落定后归零（只对运动段） */
 const motionBlur = (moving: boolean): string | undefined => (moving ? 'blur(2px)' : undefined);
 
@@ -50,6 +63,28 @@ const S18: FC = () => {
   return (
     <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
       <Plate src="longwenbiamying/frames/G03-v1.jpg" />
+
+      {/* 余片收势：左右两缘各一张极缓滑入、142f 停住（压在主索引带之下，不抢主体） */}
+      {RESIDUAL.map((r) => {
+        const q = FN.p(f, r.start, r.start + 64, EASE.SLOW);
+        const x = r.from + (r.x - r.from) * q;
+        const op = 0.5 * FN.p(f, r.start + 6, r.start + 40, EASE.SLOW);
+        return (
+          <div
+            key={`residual-${r.phrase}`}
+            style={{
+              position: 'absolute',
+              left: x,
+              top: r.y,
+              transform: `translate(-50%, -50%) rotate(${r.rot}deg) scale(0.94)`,
+              opacity: op,
+              filter: 'blur(0.4px)',
+            }}
+          >
+            <PaperCard width={CARD.w} height={CARD.h} chars={r.phrase} layout="column" charSize={CARD.charSize} />
+          </div>
+        );
+      })}
 
       {PHRASES.map((phrase, i) => {
         const isLast = i === PHRASES.length - 1;
@@ -115,6 +150,16 @@ const S18: FC = () => {
           </div>
         );
       })}
+
+      {/* 收势余光：116–136f 一道极淡纸面反光（paper 5%，20f 包络），只提亮、不盖朱点 */}
+      <LightWash
+        mode="bloom"
+        color="paper"
+        from={[LAND.x - 30, LAND.y - 10]}
+        width={560}
+        opacity={0.05 * Math.sin(Math.PI * FN.p(f, 116, 136, EASE.INKOUT))}
+        blur={96}
+      />
 
       <CaptionInk cue="s18" />
     </AbsoluteFill>

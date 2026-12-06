@@ -1,135 +1,230 @@
-/* 镜 28 · 新版来了，旧版还在 · 局部帧 [0,84) · 84f（全片 F1356–1440）
+/* 镜 28 · 有出版社重印了它，叫传统文化读本 · 局部帧 [0,240) · 240f
  *
- * 分层（§6.1 映射 26 镜 X24 的 23 镜口径）：
- *   G08 版本封面叠层（四本线装书 25° 斜排：深墨褐 / 赭褐 / 旧黄残破 / 灰褐较新）
- *   新封面 = G08 的裁切副本（柔边 mask 圈住最右「较新」那本，独立 slide 40→0 入场）
- *   X = 金桥（旧书题签 → 新书题签）+ 8 颗 spark + 六字「传统文化读本」+ 光晕
+ * 分层：C.bg 暖黑舞台
+ *       → 右上角纸色角光（局部静态 radial，托住墨字；不铺全屏）+ 金色 bloom（金只当光）
+ *       → G01-v1.jpg 旧封（左，水平镜像让题签朝内；径向 mask 把自带暗底融进暖黑）
+ *       → G12-cutout-v2.png 新封（右，透明底；题签是透明洞 → 后垫纸色空白签纸）
+ *       → 金桥（二次贝塞尔，连接两书题签，apex 拱起 ≈90px）
+ *       → 六字「传统文化读本」逐字打出（Serif 400 / 48px / 墨 0.9）
+ *       → DustField 浮尘。
  *
- * 入场 dipP 12f / 出镜 fade 12f 由 ShotShell 负责（§2.6 / §3.2 B19-B20），本文件不自叠转场遮罩。
+ * 版式（1920×1080，源图 2048×1152 实测坐标见 FILE-GEO）：
+ *   旧封书心 (700,460)，书 398×597；题签中心 (820.8,394.5)
+ *   新封书心 (1220,460)，书 398×597；题签中心 (1103.9,401.8)
+ *   两书内缘 gap 121.9px；金桥 P0(820.8,394.5) → P2(1103.9,401.8)，ctrl(962.4,218.2)，apex≈308
+ *   六字中心 (1702,112)（右缘 1848），落在右上角光里（墨字需要亮底：本镜为暖黑，故用角光承托）
  *
- * 偏差登记（Lead 2026-11-29 裁定）：
- * - 资产无「两本并排」的合成件，故用 G08 全幅 + 同图裁切副本表现「新版来了」；坐标按实测
- *   （1920 坐标）：旧书题签中心 (1045,398)、新书题签中心 (1533,398)、书 4 封面中心 (1560,560)。
- * - 六字位置按实测亮度选在书 4 上方亮区（中心 (1550,88)，实测 mean 200 / p10 199），
- *   墨字浮在光里而不贴封面（§5 陷阱）；Serif 400 / 48px / 字距 0.02em / 横排（Lead 裁定）。
- * - 光桥 16–40f 用自绘 SVG（6px 金线 + blur8 screen 0.3 辉光层），8 颗 spark 用 seed
- *   s19-spark-0..7 沿二次贝塞尔落点（§6.2），不用 LightWash.bridge 的等距版。
+ * 入场 dipP 12f / 出镜 fade 12f 由 ShotShell 负责，本文件不自叠转场遮罩。
  *
- * 关键帧：0–12 dip 交由 ShotShell；12–60 相机 TRACK-LR x 0→−70（EASE-SLOW，scale 1.09 见下）；
- * 20–44 新封面 translateX 40→0 + opacity 0→1（EASE-SLOW）；16–40 光桥 draw；18–32 八颗 spark；
- * 40–64 六字逐字写入（4f/字、错峰 3f、ink 0.9）；72–84 fade（ShotShell）。
- * 覆盖余量说明：x 0→−70 在 scale 1.04 下会让右缘露出约 34px 黑边（G 层实测），故本镜固定
- * scale 1.09 = 平移覆盖系数（仅此一镜；G 推拉上限 1.06 约束的是推拉，本镜无推拉），
- * 等效素材上采样 2.2%（2048→2093，模组合成 1920 画幅），远低于 s04 的起拉 1.30。若审核要求严格 1.06，可把
- * 横移降到 −55px（1.06 下可覆盖）——动效参数一处改动即可。
- *
- * seed：s19-spark-0..7（§6.2）。
+ * 关键帧：4–30 两书落定（opacity 0→1、y +10→0，EASE-INKOUT）；8–36 右上角光淡入；
+ * 16–40 金桥 draw（EASE-INKOUT，辉光层同步）；18–34 八颗 spark（seed 落点）；
+ * 34–48 两题签端点光核亮起；42–66 六字逐字（4f/字、错峰 3f）；50–216 桥心游走光点（84f 周期，
+ * 每周期 sin 包络淡入淡出）；16–216 3% 慢推（光桥亮起时起推）；228–239 fade（ShotShell）。
+ * seed：s28-dust / s28-spark-<i> / s28-travel。
  */
 import type { FC } from 'react';
 import { AbsoluteFill, random, useCurrentFrame } from 'remotion';
-import { CameraRig } from '../../../brand/film-kit/CameraRig';
 import { fontFamilies } from '../../../brand/tokens';
+import { CameraRig } from '../../../brand/film-kit/CameraRig';
 import { CaptionInk } from '../components/CaptionInk';
+import { DustField } from '../components/DustField';
 import { LightWash } from '../components/LightWash';
 import { Plate } from '../components/Plate';
+import { alpha } from '../components/ink';
 import { C, EASE, FN } from '../motion-tokens';
 
-/** 新封面裁切副本：柔边 mask 圈住书 4（中心 81.2% / 51.8%），只盖封面区，不做全屏 blur */
-const NEW_COVER_MASK = `radial-gradient(ellipse 400px 520px at 81.2% 51.8%, ${C.ink} 55%, transparent 88%)`;
+/** 素材实测（2048×1152 源图坐标） */
+const FILE_GEO = {
+  old: { book: { x0: 748, y0: 132, x1: 1338, y1: 1016 }, slip: { cx: 864, cy: 477 } },
+  new: { book: { x0: 703, y0: 103, x1: 1335, y1: 1051 }, slip: { cx: 834.5, cy: 484.5, w: 116, h: 660 } },
+} as const;
 
-/** 光桥：旧书题签 → 新书题签，向上拱 92px（二次贝塞尔） */
-const BRIDGE_FROM: [number, number] = [1045, 398];
-const BRIDGE_TO: [number, number] = [1533, 398];
-const BRIDGE_CTRL: [number, number] = [1290, 306];
-const BRIDGE_D = `M ${BRIDGE_FROM[0]} ${BRIDGE_FROM[1]} Q ${BRIDGE_CTRL[0]} ${BRIDGE_CTRL[1]} ${BRIDGE_TO[0]} ${BRIDGE_TO[1]}`;
-/** 路径长度（二次贝塞尔近似：|P0C|+|CP1| 的中点修正），仅用于 dash 生长 */
-const BRIDGE_LEN = 560;
+/** 源图 → 1920×1080：Plate 以 cover 铺满（同比例），映射系数 1920/2048 */
+const K = 1920 / 2048;
 
-/** 六字：Serif 400 / 48px / 字距 0.02em / 横排，中心 (1550,88) */
-const TEXT = '传统文化读本';
-const TEXT_SIZE = 48;
-const TEXT_CENTER: [number, number] = [1550, 88];
+/** 两书版位：书心 / 缩放到同一书高（597px 画面高） */
+const OLD = { cx: 700, cy: 460, s: 0.72, dx: -247.2, dy: -78.7 } as const;
+const NEW = { cx: 1220, cy: 460, s: 0.6714, dx: 263.1, dy: -80.6 } as const;
+
+/** 题签中心（画面坐标，用于金桥端点/端点光核/签纸位置） */
+const SLIP_OLD: [number, number] = [820.8, 394.5];
+const SLIP_NEW: [number, number] = [1103.9, 401.8];
+
+/** 新封透明题签洞 → 后垫纸色空白签纸（尺寸 = 洞 + 3px 出血，藏进 G12 自带米色印框下） */
+const LABEL = { w: 80, h: 423 } as const;
+
+/** 金桥：二次贝塞尔，ctrl 上提 180 → 视觉 apex 高出弦 ≈90px */
+const BRIDGE = { p0: SLIP_OLD, ctrl: [962.4, 218.2] as [number, number], p2: SLIP_NEW } as const;
 
 const bezierAt = (t: number): [number, number] => {
   const u = 1 - t;
   return [
-    u * u * BRIDGE_FROM[0] + 2 * u * t * BRIDGE_CTRL[0] + t * t * BRIDGE_TO[0],
-    u * u * BRIDGE_FROM[1] + 2 * u * t * BRIDGE_CTRL[1] + t * t * BRIDGE_TO[1],
+    u * u * BRIDGE.p0[0] + 2 * u * t * BRIDGE.ctrl[0] + t * t * BRIDGE.p2[0],
+    u * u * BRIDGE.p0[1] + 2 * u * t * BRIDGE.ctrl[1] + t * t * BRIDGE.p2[1],
   ];
 };
 
-const S19: FC = () => {
-  const rawFrame = useCurrentFrame();
-  // v2 4 分钟版时长重映射：旧 72f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
-  const frame = Math.min(71, Math.max(0, ((rawFrame - 18) * 71) / 204));
+/** 路径长度（80 段采样求和，确定性） */
+const BRIDGE_LEN = (() => {
+  let len = 0;
+  let prev = bezierAt(0);
+  for (let i = 1; i <= 80; i += 1) {
+    const p = bezierAt(i / 80);
+    len += Math.hypot(p[0] - prev[0], p[1] - prev[1]);
+    prev = p;
+  }
+  return len;
+})();
 
-  // 12–60 横移 −70px（EASE-SLOW，§5）；scale 1.09 为 −70px 平移覆盖余量（见头注）
-  const track = FN.p(frame, 12, 60, EASE.SLOW);
-  const cam = { scale: 1.09, x: -70 * track, y: 0, rot: 0 };
+const BRIDGE_D = `M ${BRIDGE.p0[0]} ${BRIDGE.p0[1]} Q ${BRIDGE.ctrl[0]} ${BRIDGE.ctrl[1]} ${BRIDGE.p2[0]} ${BRIDGE.p2[1]}`;
 
-  // 20–44 新封面入场（LW-COVER-SLIDE）
-  const coverQ = FN.p(frame, 20, 44, EASE.SLOW);
+/** 六字（Serif 400 / 48px，右缘 1848） */
+const TEXT = { chars: '传统文化读本', size: 48, center: [1702, 112] as [number, number], start: 42 } as const;
 
-  // 16–40 光桥 draw（24f，EASE-INKOUT）
-  const bridgeQ = FN.p(frame, 16, 40, EASE.INKOUT);
+/** 旧封径向 mask：只留书体（书心在元素内坐标 = 1024×576 系），背景暖光柔边融进暖黑 */
+const OLD_MASK = `radial-gradient(ellipse 390px 600px at ${(FILE_GEO.old.book.x0 + FILE_GEO.old.book.x1) / 2 * K}px ${
+  (FILE_GEO.old.book.y0 + FILE_GEO.old.book.y1) / 2 * K
+}px, ${C.ink} 75%, transparent 100%)`;
 
-  // 40–64 六字逐字写入（4f/字、错峰 3f，ink 0.9）
-  const charStyle = (i: number) => {
-    const q = FN.charOpacity(frame, 40, i, 3, 4);
-    return { opacity: 0.9 * q, transform: `translateY(${(1 - q) * 3}px)` };
-  };
+const S28: FC = () => {
+  const f = useCurrentFrame();
+
+  // 4–30 两书落定；16–216 3% 慢推（光桥亮起时起推）
+  const arrive = FN.p(f, 4, 30, EASE.INKOUT);
+  const bookOpacity = arrive;
+  const rise = 10 * (1 - arrive);
+  const push = FN.p(f, 16, 216, EASE.SLOW);
+  const cam = { scale: 1 + 0.03 * push, x: 0, y: 0, rot: 0 };
+
+  // 8–36 右上角光淡入
+  const cornerLight = FN.p(f, 8, 36, EASE.INKOUT);
+
+  // 16–40 金桥 draw
+  const bridgeQ = FN.p(f, 16, 40, EASE.INKOUT);
+  const dash = BRIDGE_LEN * (1 - bridgeQ);
+
+  // 34–48 两题签端点光核（呼吸）
+  const glowEnv = FN.p(f, 34, 48, EASE.INKOUT);
+  const pulse = 0.78 + 0.22 * Math.sin((f / 44) * Math.PI * 2 + FN.seedPhase('s28-travel'));
+
+  // 50–216 桥心游走光点（84f 周期）
+  const travelT = f >= 50 ? ((f - 50) % 84) / 84 : 0;
+  const travelOn = f >= 50 ? Math.sin(Math.PI * travelT) : 0;
+  const travelP = bezierAt(travelT);
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.bg, overflow: 'hidden' }}>
       <CameraRig cam={cam}>
-        <Plate src="longwenbiamying/frames/G08-v1.jpg" />
-
-        {/* 新版封面：G08 裁切副本，只盖书 4（20–44f 落位） */}
-        <Plate
-          src="longwenbiamying/frames/G08-v1.jpg"
-          opacity={coverQ}
+        {/* 右上角纸色光晕：承托六字（本镜暖黑底，墨字 0.9 需要亮底；gold 只作暖调） */}
+        <AbsoluteFill
           style={{
-            transform: `translateX(${(1 - coverQ) * 40}px)`,
-            maskImage: NEW_COVER_MASK,
-            WebkitMaskImage: NEW_COVER_MASK,
+            pointerEvents: 'none',
+            opacity: cornerLight,
+            background: `radial-gradient(circle 600px at 1702px 60px, ${alpha(C.paper, 0.55)} 0%, ${alpha(
+              C.paper,
+              0.24,
+            )} 40%, transparent 72%)`,
+          }}
+        />
+        <LightWash mode="bloom" color="gold" from={[1702, 96]} width={330} opacity={0.26 * cornerLight} blur={44} />
+
+        {/* 旧封：G01 水平镜像（题签朝内）+ 径向 mask 融底 */}
+        <Plate
+          src="longwenbiamying/frames/G01-v1.jpg"
+          opacity={bookOpacity}
+          style={{
+            transform: `translate(${OLD.dx}px, ${OLD.dy + rise}px) scaleX(-1) scale(${OLD.s})`,
+            maskImage: OLD_MASK,
+            WebkitMaskImage: OLD_MASK,
           }}
         />
 
-        {/* X 光桥：6px 金线 + blur8 screen 0.3 辉光层（§5，金不是白） */}
+        {/* 新封题签：G12 的题签是透明洞 → 后垫纸色空白签纸（留白待字） */}
+        <div
+          style={{
+            position: 'absolute',
+            left: SLIP_NEW[0] - LABEL.w / 2,
+            top: SLIP_NEW[1] - LABEL.h / 2 + rise,
+            width: LABEL.w,
+            height: LABEL.h,
+            background: `linear-gradient(180deg, ${C.paper} 0%, ${C.paperDeep} 100%)`,
+            boxShadow: `inset 0 0 22px ${alpha(C.ink, 0.1)}, inset 0 1px 2px ${alpha(C.ink, 0.12)}`,
+            opacity: bookOpacity,
+          }}
+        />
+
+        {/* 新封：G12 透明底 */}
+        <Plate
+          src="longwenbiamying/frames/G12-cutout-v2.png"
+          opacity={bookOpacity}
+          style={{ transform: `translate(${NEW.dx}px, ${NEW.dy + rise}px) scale(${NEW.s})` }}
+        />
+
+        {/* 金桥：辉光层 + 主线（自绘二次贝塞尔；金只当光） */}
         <AbsoluteFill style={{ pointerEvents: 'none' }}>
           <svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{ position: 'absolute', inset: 0 }}>
             <path
               d={BRIDGE_D}
               fill="none"
               stroke={C.gold}
-              strokeWidth={18}
+              strokeWidth={22}
               strokeLinecap="round"
-              opacity={0.3 * bridgeQ}
-              filter="blur(8px)"
+              strokeDasharray={BRIDGE_LEN}
+              strokeDashoffset={dash}
+              opacity={0.42 * bridgeQ}
+              filter="blur(12px)"
               style={{ mixBlendMode: 'screen' }}
             />
             <path
               d={BRIDGE_D}
               fill="none"
               stroke={C.gold}
-              strokeWidth={6}
+              strokeWidth={8}
               strokeLinecap="round"
               strokeDasharray={BRIDGE_LEN}
-              strokeDashoffset={BRIDGE_LEN * (1 - bridgeQ)}
-              opacity={0.9}
+              strokeDashoffset={dash}
+              opacity={0.5 * bridgeQ}
+              filter="blur(3px)"
+              style={{ mixBlendMode: 'screen' }}
             />
+            <path
+              d={BRIDGE_D}
+              fill="none"
+              stroke={C.gold}
+              strokeWidth={4.2}
+              strokeLinecap="round"
+              strokeDasharray={BRIDGE_LEN}
+              strokeDashoffset={dash}
+              opacity={0.95 * Math.min(1, bridgeQ * 1.4)}
+            />
+
+            {/* 两题签端点光核：桥落笔后亮起，呼吸 */}
+            {[SLIP_OLD, SLIP_NEW].map(([x, y], i) => (
+              <g key={`glint-${i}`} style={{ mixBlendMode: 'screen' }}>
+                <circle cx={x} cy={y} r={13} fill={C.gold} opacity={0.16 * glowEnv * pulse} filter="blur(6px)" />
+                <circle cx={x} cy={y} r={4.5} fill={C.gold} opacity={0.85 * glowEnv * pulse} />
+              </g>
+            ))}
+
+            {/* 桥心游走光点：每 84f 从旧题签移到新题签（sin 包络，不闪） */}
+            {travelOn > 0.02 ? (
+              <g style={{ mixBlendMode: 'screen' }}>
+                <circle cx={travelP[0]} cy={travelP[1]} r={11} fill={C.gold} opacity={0.22 * travelOn} filter="blur(5px)" />
+                <circle cx={travelP[0]} cy={travelP[1]} r={3.6} fill={C.gold} opacity={0.8 * travelOn} />
+              </g>
+            ) : null}
           </svg>
 
-          {/* 8 颗 spark：seed 落点（18–32f，沿桥面亮起后轻微上浮） */}
+          {/* 8 颗 spark：seed 落点，沿桥面亮起后轻微上浮 */}
           {Array.from({ length: 8 }).map((_, i) => {
-            const t = 0.06 + random(`s19-spark-${i}`) * 0.88;
+            const t = 0.06 + random(`s28-spark-${i}`) * 0.88;
             const [x, y] = bezierAt(t);
             const start = 18 + i * 2;
-            const q = FN.p(frame, start, start + 14, EASE.INKOUT);
-            const size = 3 + random(`s19-spark-${i}-size`) * 2.5;
+            const q = FN.p(f, start, start + 16, EASE.INKOUT);
+            const size = 2.5 + random(`s28-spark-${i}-size`) * 2.5;
             return (
               <div
-                key={`s19-spark-${i}`}
+                key={`spark-${i}`}
                 style={{
                   position: 'absolute',
                   left: x - size / 2,
@@ -138,7 +233,7 @@ const S19: FC = () => {
                   height: size,
                   borderRadius: size,
                   backgroundColor: C.gold,
-                  opacity: 0.65 * Math.sin(Math.PI * q),
+                  opacity: 0.6 * Math.sin(Math.PI * q),
                   transform: `translateY(${-8 * q}px)`,
                   mixBlendMode: 'screen',
                 }}
@@ -146,40 +241,51 @@ const S19: FC = () => {
             );
           })}
         </AbsoluteFill>
+
+        {/* 六字「传统文化读本」：逐字打出（墨 0.9，落在右上角光里） */}
+        <div
+          style={{
+            position: 'absolute',
+            left: TEXT.center[0],
+            top: TEXT.center[1],
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            transform: 'translate(-50%, -50%)',
+            fontFamily: fontFamilies.serif,
+            fontWeight: 400,
+            fontSize: TEXT.size,
+            lineHeight: 1,
+            letterSpacing: '0.02em',
+            color: alpha(C.ink, 0.9),
+            whiteSpace: 'pre',
+          }}
+        >
+          {TEXT.chars.split('').map((ch, i) => {
+            const q = FN.charOpacity(f, TEXT.start, i, 3, 4);
+            return (
+              <span key={`${ch}-${i}`} style={{ display: 'inline-block', opacity: q, transform: `translateY(${(1 - q) * 4}px)` }}>
+                {ch}
+              </span>
+            );
+          })}
+        </div>
       </CameraRig>
 
-      {/* 六字背后的光（局部静态 radial，GLOW；20–44f 起） */}
-      <LightWash mode="bloom" color="gold" from={TEXT_CENTER} width={240} opacity={0.14 * coverQ} blur={30} />
-
-      {/* X 六字「传统文化读本」：浮在光里，不贴封面 */}
-      <div
+      {/* 静止纸纹：暖黑不是 #000 */}
+      <AbsoluteFill
         style={{
-          position: 'absolute',
-          left: TEXT_CENTER[0],
-          top: TEXT_CENTER[1],
-          display: 'flex',
-          flexDirection: 'row',
-          alignItems: 'center',
-          transform: 'translate(-50%, -50%)',
-          fontFamily: fontFamilies.serif,
-          fontWeight: 400,
-          fontSize: TEXT_SIZE,
-          lineHeight: 1,
-          letterSpacing: '0.02em',
-          color: C.ink,
-          whiteSpace: 'pre',
+          pointerEvents: 'none',
+          opacity: 0.025,
+          mixBlendMode: 'overlay',
+          background: `repeating-linear-gradient(90deg, ${C.paper} 0 1px, transparent 1px 5px)`,
         }}
-      >
-        {TEXT.split('').map((ch, i) => (
-          <span key={`${ch}-${i}`} style={{ display: 'inline-block', ...charStyle(i) }}>
-            {ch}
-          </span>
-        ))}
-      </div>
+      />
 
+      <DustField seed="s28-dust" count={12} goldRatio={0.3} wind={0.6} blend="screen" opacity={0.55} />
       <CaptionInk cue="s28" />
     </AbsoluteFill>
   );
 };
 
-export default S19;
+export default S28;

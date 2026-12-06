@@ -2,14 +2,20 @@
  *
  * 分层（全代码，素材缺口 G06「闭架书库门缝」按规范用代码画）：
  *   C.bg 暖黑底 → 两扇门板（左板 / 右板，暗场明度梯度 + 板缝细线）→ 门缝窄光
- *   （核心 8px 亮线 + LightWash sweep 90/260 两层柔光）→ 地面光楔 → 一册书脊
- *   （窄长深墨块 + 题签细条 + 四眼线装，位于光带里但 blur/低亮 → 仍不清晰）
+ *   （核心 8→34px 亮线 + LightWash sweep 150/360 两层柔光，外层比 v1 加宽 ~+60px、opacity +0.05）
+ *   → 地面光楔 → 一册书脊（窄长深墨块 + 题签细条 + 四眼线装：本体/题签/线装孔抬一档，
+ *   右缘被门缝光擦亮一道；仍是暗场里的暗物，不做成被照亮的实物）
  *   → 浮尘（DustField screen 掩在光带内 + 14 颗自定义浮尘 60–120 旋停）。
+ *
+ * 亮度口径（P1 返工，1920 画幅 8bit 逐点采样、同一位置 v1 → v2）：书脊本体 24→36、顶沿 40→45、
+ * 右缘擦光 29→52、题签 70→79、门缝核心 169→174；门板/暗场 21 / 15 未变 —— 只抬书脊本身、
+ * 不点亮画面，「大面积暖黑、只有一道光」不变。书脊下垫一层不透明 C.bg 底，避免被 screen 余光
+ * 反提亮（不垫底时本体亮度由余光主导，调 alpha 不生效）。
  * 入场 cut / 出镜 dipD 12f（ShotShell，manifest s07），本文件不自叠转场。
  *
  * 关键帧：0–150 相机固定微推 scale 1→1.02（EASE-SLOW）；10–60 门缝光渗出 0→满
- * （核心线 8→34px、三层光同步起）；60–120 浮尘旋停（自定义尘的漂移包络 1→0）；
- * 120–150 光柱与书脊保持（尾帧：光带浮尘旋停，书脊在光里仍不清晰）。
+ * （核心线 8→34px、外层柔光 150/360 同步起）；60–120 浮尘旋停（自定义尘的漂移包络 1→0）；
+ * 120–150 光柱与书脊保持（尾帧：光带浮尘旋停，书脊在光里读得出书脊/题签轮廓）。
  * seed：s07-dust（DustField）/ s07-mote-*（14 颗自定义浮尘，只读 random 定初始位）。
  */
 import type { FC } from 'react';
@@ -111,14 +117,14 @@ const S07: FC = () => {
           />
         ))}
 
-        {/* 门缝光的两层柔光（窄 90 / 宽 260，screen） */}
+        {/* 门缝光的两层柔光（内 150 / 外 360，screen；P1 返工加宽 ~+60px、opacity +0.05） */}
         <LightWash
           mode="sweep"
           color="paper"
           from={[SLIT.x + 2, SLIT.top]}
           to={[SLIT.x - 10, SLIT.bottom]}
-          width={120}
-          opacity={0.3 * seep}
+          width={150}
+          opacity={0.35 * seep}
           blur={30}
         />
         <LightWash
@@ -126,8 +132,8 @@ const S07: FC = () => {
           color="paper"
           from={[SLIT.x + 4, SLIT.top]}
           to={[SLIT.x - 16, SLIT.bottom]}
-          width={300}
-          opacity={0.12 * seep}
+          width={360}
+          opacity={0.17 * seep}
           blur={70}
         />
 
@@ -175,29 +181,54 @@ const S07: FC = () => {
             width: SPINE.w,
             height: SPINE.h,
             transform: `rotate(${SPINE.rot}deg)`,
-            opacity: 0.88,
-            filter: 'blur(0.7px)',
+            opacity: 0.94,
+            filter: 'blur(0.55px)',
           }}
         >
-          {/* 书脊主体（上深下更暗，不清晰） */}
+          {/* 书脊不透明底：先把门缝余光挡掉，本体亮度才可控（否则被 screen 余光提亮） */}
           <div
             style={{
               position: 'absolute',
               inset: 0,
               borderRadius: '1px 1px 0 0',
-              background: `linear-gradient(180deg, ${alpha(C.ink, 0.95)} 0%, ${alpha(C.bg, 1)} 58%, ${alpha(C.bg, 1)} 100%)`,
-              boxShadow: `inset 1px 0 0 ${alpha(C.paper, 0.06)}, 0 16px 26px ${alpha(C.bg, 0.8)}`,
+              backgroundColor: alpha(C.bg, 1),
             }}
           />
-          {/* 右缘受光：一条极淡的纸色边（书脊在光里仍不清晰，只亮一道边） */}
+          {/* 书脊主体：深墨棕本体（≈8–10% 可见），顶沿一线纸色、下段压回暖黑 */}
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: '1px 1px 0 0',
+              background:
+                `linear-gradient(180deg, ${alpha(C.paperMuted, 0.16)} 0%, ${alpha(C.ink, 0.78)} 14%, ` +
+                  `${alpha(C.ink, 0.7)} 46%, ${alpha(C.bg, 0.95)} 82%, ${alpha(C.bg, 1)} 100%)`,
+              boxShadow: `inset 1px 0 0 ${alpha(C.paper, 0.08)}, 0 16px 26px ${alpha(C.bg, 0.8)}`,
+            }}
+          />
+          {/* 右缘受光：3px 纸色擦光（门缝在右，书脊右缘最亮的一道） */}
           <div
             style={{
               position: 'absolute',
               right: 0,
               top: 0,
-              width: 2,
+              width: 3,
               height: SPINE.h,
-              background: `linear-gradient(180deg, ${alpha(C.paperMuted, 0.46 * seep)}, ${alpha(C.paperMuted, 0.12 * seep)})`,
+              background:
+                `linear-gradient(180deg, ${alpha(C.paperMuted, 0.34 * seep)}, ` +
+                `${alpha(C.paperMuted, 0.1 * seep)})`,
+            }}
+          />
+          {/* 右缘内侧的斜擦光（10px 渐隐，screen）：只擦边，不把书脊点亮 */}
+          <div
+            style={{
+              position: 'absolute',
+              right: 3,
+              top: 0,
+              width: 12,
+              height: SPINE.h,
+              background: `linear-gradient(90deg, transparent 0%, ${alpha(C.paperMuted, 0.11 * seep)} 100%)`,
+              mixBlendMode: 'screen',
             }}
           />
           {/* 空白题签（竖条，褪色） */}
@@ -208,8 +239,8 @@ const S07: FC = () => {
               top: 96,
               width: 24,
               height: 236,
-              background: `linear-gradient(180deg, ${alpha(C.paperMuted, 0.34)}, ${alpha(C.paperMuted, 0.16)})`,
-              border: `1px solid ${alpha(C.paper, 0.08)}`,
+              background: `linear-gradient(180deg, ${alpha(C.paperMuted, 0.3)}, ${alpha(C.paperMuted, 0.17)})`,
+              border: `1px solid ${alpha(C.paper, 0.13)}`,
             }}
           />
           {/* 四眼线装 */}
@@ -223,7 +254,7 @@ const S07: FC = () => {
                 width: 4,
                 height: 4,
                 borderRadius: 2,
-                backgroundColor: alpha(C.paperMuted, 0.34),
+                backgroundColor: alpha(C.paperMuted, 0.28),
               }}
             />
           ))}
@@ -250,7 +281,7 @@ const S07: FC = () => {
             top: SPINE.y + SPINE.h + 4,
             width: 990,
             height: 2,
-            background: `linear-gradient(90deg, transparent, ${alpha(C.paper, 0.05)}, transparent)`,
+            background: `linear-gradient(90deg, transparent, ${alpha(C.paper, 0.08)}, transparent)`,
           }}
         />
       </CameraRig>
