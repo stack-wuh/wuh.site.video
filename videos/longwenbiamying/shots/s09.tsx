@@ -1,124 +1,95 @@
-/* 镜 09 · “粗成四字，诲尔童蒙” · 局部帧 [0,72) · 72f
+/* 镜 09 · “龙文”，是好马 · 局部帧 [0,180) · 180f（v2 4 分钟版）
  *
- * 分层：G04a 刻本页（满幅）+ X 八字（Serif 700 / 104px / 两行 4+4，代码字）+ 浮尘。
- * 入场 dipP 12f 由 ShotShell 负责；出镜 cut（末字 56 定、62–72 硬切前保持静止）。
+ * 分层：G03 纸底（满幅）+ F01c 水墨马（1920×1080 元素，multiply）+ X04 鞭影（全代码，WhipPath）。
+ * 0f 硬切（与 s04 黑场形成 17:1 断崖，交接由 ShotShell 的 cut 负责）；出镜 dipP 12f 由 ShotShell 负责。
+ * 本镜无字幕区遮挡（§5 s05）：马底抬到 y≈867，字幕区（bottom 120）保持干净。
  *
- * 关键帧：10–62 PUSH-SLOW 1.000→1.050（origin 50% 43.5%）；12+i×4（i=0..7）八字依次浮起
- * （每字 16f：y 14→0、scale .96→1、opacity 0→.95、投影 2→7px）；落定后 10f INK-BLEED（scale 1→1.02、
- * 墨迹微晕 blur .35px）；56 末字定（锚点 704）；62–72 硬切。
- * 确定性：浮起/墨晕全部来自 EL.charFloat / EL.inkBleed；墨晕用 mask + 静态 blur（不走 turbulence 类滤镜）。
- * seed：s09-char-0..7。
+ * 关键帧：6 鞭哨一颤（±0.8°，周期 14f，3 层拖尾 op .25/.12）；36 张力峰值（锚点 396）；
+ * 马鬃 2 层错位 ±2px（周期 36f）、身呼吸 scaleY 1.004（48f）、头 1px；60–72 dipP。
+ * seed：s05-whip-phase / s05-mane-*（§6.2）。
+ *
+ * 鞭影几何（v2 导演 P0′）：不再镜像——显式给 WhipPath from(1810,30)→to(1280,300)，弧向上鼓；
+ * tip 落在马吻前上方（马朝右，鼻端≈1186,300），切过马头视线，不悬在画面高处空抽。
+ * 绕 handle(1810,30) 旋转 ±0.8° 颤。
+ * 底子仍是墨（非金），三股锥度 + 飞白由组件负责。
  */
 import type { FC } from 'react';
-import { AbsoluteFill, useCurrentFrame } from 'remotion';
-import { fontFamilies } from '../../../brand/tokens';
+import { AbsoluteFill, Img, staticFile, useCurrentFrame } from 'remotion';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
 import { Plate } from '../components/Plate';
-import { C, EASE, EL, FN } from '../motion-tokens';
+import { WhipPath } from '../components/WhipPath';
+import { C, COMP, EASE, FN } from '../motion-tokens';
 
-/** 八字：两行 4+4，字 104px、字距 120、行 y 430/570 */
-const CHARS = ['粗', '成', '四', '字', '诲', '尔', '童', '蒙'] as const;
-const CHAR_SIZE = 104;
-const PITCH = 120;
-const CHAR_ROW_Y = [430, 570] as const;
-const CHAR_X0 = 780;
+/** 马：F01c 侧身、前蹄将抬未抬（P0′ 重出，实心墨蹄）；0.66 缩放 + 右移 90，马跨度≈484–1278、蹄底≈857 */
+const HORSE = { dx: 90, dy: -20, scale: 0.66 } as const;
 
-const S09: FC = () => {
-  const frame = useCurrentFrame();
-  const push = 1 + 0.055 * FN.p(frame, 10, 62, EASE.SLOW);
+/** 鬃毛 2 层 ghost：只取颈部上方区域（F01c 实测 x950–1320 / y90–400 → 46–65% / 8–35%） */
+const MANE_CLIP = 'polygon(46% 8%, 65% 8%, 65% 35%, 46% 35%)';
+
+/** 鞭影 wrapper：绕 handle(1810,30) 做 ±0.8° 颤；tip 指向马吻前上方 */
+const Whip: FC<{ angle: number; opacity: number; width?: number }> = ({ angle, opacity, width = 1.15 }) => (
+  <div style={{ position: 'absolute', inset: 0, transformOrigin: '1830px 90px', transform: `rotate(${angle}deg)` }}>
+    <WhipPath seed="s05-whip-phase" progress={1} width={width} opacity={opacity} from={[1830, 90]} to={[1250, 330]} bow={0.42} dry={0.5} ghost={false} />
+  </div>
+);
+
+const S05: FC = () => {
+  const rawFrame = useCurrentFrame();
+  // v2 4 分钟版时长重映射：旧 72f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
+  const frame = Math.min(71, Math.max(0, ((rawFrame - 20) * 71) / 144));
+  const mainAngle = COMP.whipTremble(frame) * FN.p(frame, 6, 10, EASE.INKOUT);
+  const trail2 = COMP.whipTremble(frame - 2) * FN.p(frame - 2, 6, 10, EASE.INKOUT);
+  const trail4 = COMP.whipTremble(frame - 4) * FN.p(frame - 4, 6, 10, EASE.INKOUT);
+  const breath = 1 + 0.004 * Math.sin((frame / 48) * Math.PI * 2);
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', inset: 0, transform: `scale(${push})`, transformOrigin: '50% 43.5%' }}>
-        <Plate src="longwenbiamying/frames/G04a-v1.jpg" />
+      <div style={{ position: 'absolute', inset: 0, ...FN.breathe(frame) }}>
+        <Plate src="longwenbiamying/frames/G03-v1.jpg" />
 
-        {CHARS.map((ch, i) => {
-          const row = Math.floor(i / 4);
-          const col = i % 4;
-          const start = 12 + i * 4;
-          const q = FN.p(frame, start, start + 16, EASE.INKOUT);
-          const bleed = FN.p(frame, start + 16, start + 26, EASE.SLOW);
-          return (
-            <div
-              key={ch}
-              style={{ position: 'absolute', left: CHAR_X0 + col * PITCH, top: CHAR_ROW_Y[row], transform: 'translate(-50%, -50%)' }}
-            >
-              {/* ink-bleed 只作用外层（落定后 10f 外扩 + 微晕），避免覆盖 charFloat 的 opacity/transform */}
-              <div
-                style={{
-                  position: 'relative',
-                  width: CHAR_SIZE,
-                  height: CHAR_SIZE,
-                  transform: `scale(${1 + 0.02 * bleed})`,
-                  filter: `blur(${0.35 * bleed}px)`,
-                }}
-              >
-                {/* 静态墨晕：mask + 静态 blur（不用 turbulence 类滤镜 / 逐帧噪声） */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: -8,
-                    top: -8,
-                    width: CHAR_SIZE + 16,
-                    height: CHAR_SIZE + 16,
-                    borderRadius: '50%',
-                    background: C.ink,
-                    opacity: 0.04 * bleed,
-                    filter: 'blur(6px)',
-                  }}
-                />
-                {/* 投影副本：offset 2→7px，随浮起加深 */}
-                <span
-                  aria-hidden
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: 0,
-                    display: 'block',
-                    width: CHAR_SIZE,
-                    height: CHAR_SIZE,
-                    fontFamily: fontFamilies.serif,
-                    fontWeight: 700,
-                    fontSize: CHAR_SIZE,
-                    lineHeight: 1,
-                    textAlign: 'center',
-                    color: C.ink,
-                    opacity: 0.12 * q,
-                    transform: `translate(${1 + 2 * q}px, ${2 + 5 * q}px)`,
-                  }}
-                >
-                  {ch}
-                </span>
-                <span
-                  style={{
-                    display: 'block',
-                    width: CHAR_SIZE,
-                    height: CHAR_SIZE,
-                    fontFamily: fontFamilies.serif,
-                    fontWeight: 700,
-                    fontSize: CHAR_SIZE,
-                    lineHeight: 1,
-                    textAlign: 'center',
-                    color: C.ink,
-                    textShadow: `0 ${2 + 5 * q}px ${4 + 8 * q}px ${C.ink}33`,
-                    ...EL.charFloat(frame, start, 16),
-                  }}
-                >
-                  {ch}
-                </span>
-              </div>
-            </div>
-          );
-        })}
+        {/* 马：F01c 全幅元素 + 呼吸；鬃毛 2 层 ±2px 错位（乘纸底） */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            transform: `translate(${HORSE.dx}px, ${HORSE.dy}px) scale(${HORSE.scale}) scaleY(${breath})`,
+          }}
+        >
+          {[0, 1].map((layer) => (
+            <Img
+              key={`mane-${layer}`}
+              src={staticFile('longwenbiamying/elements/F01c-v2.png')}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                mixBlendMode: 'multiply',
+                clipPath: MANE_CLIP,
+                transform: `translateX(${COMP.maneDrift(frame, layer)}px)`,
+                opacity: 0.32,
+              }}
+            />
+          ))}
+          <Img
+            src={staticFile('longwenbiamying/elements/F01c-v2.png')}
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', mixBlendMode: 'multiply' }}
+          />
+        </div>
+
+        {/* 鞭影：拖尾 2 层 + 主层（全代码 SVG 锥形，绕 handle 颤） */}
+        <Whip angle={trail4} opacity={0.12} width={0.72} />
+        <Whip angle={trail2} opacity={0.24} width={1.05} />
+        <Whip angle={mainAngle} opacity={0.85} width={1.5} />
       </div>
 
       {/* DUST-2：12 颗，纸面 multiply */}
-      <DustField seed="s09-dust" count={12} goldRatio={0.15} wind={0.8} blend="multiply" opacity={0.55} />
+      <DustField seed="s05-dust" count={12} goldRatio={0.15} wind={0.9} blend="multiply" opacity={0.6} />
 
       <CaptionInk cue="s09" />
     </AbsoluteFill>
   );
 };
 
-export default S09;
+export default S05;

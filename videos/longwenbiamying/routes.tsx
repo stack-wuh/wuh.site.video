@@ -20,7 +20,7 @@ const shotRoute = (id: string): VideoRoute => {
 };
 
 export const longwenbiamyingRoutes: VideoRoute[] = [
-  { id: 'Longwenbiamying', component: Longwenbiamying, durationInFrames: 1800 },
-  { id: 'LongwenbiamyingAudio', component: LongwenbiamyingAudio, durationInFrames: 1800 },
+  { id: 'Longwenbiamying', component: Longwenbiamying, durationInFrames: 7200 },
+  { id: 'LongwenbiamyingAudio', component: LongwenbiamyingAudio, durationInFrames: 7200 },
   ...manifest.shots.map((s) => shotRoute(s.id)),
 ];

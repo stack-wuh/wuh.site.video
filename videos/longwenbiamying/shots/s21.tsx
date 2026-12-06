@@ -1,206 +1,290 @@
-/* 镜 21 · 手指犹豫了一下，伸向书 · 局部帧 [0,90) · 90f（全片 F1530–1620）
+/* 镜 21 · 四字背后，是一个人的一生 · 局部帧 [0,150) · 150f
  *
- * 分层（§6.1 映射 30 镜 X28 的 23 镜口径）：
- *   G11 暗场手与手机（暖黑底、右手握深灰屏手机，满幅 cover）
- *   X 手机屏 UI（暖纸色典故提问，局部静态 radial 屏光）+ 右缘代码书页叠（书页边缘 68–78 上翘 2px）
+ * 分层：G04a 刻本页（满幅底图）+ 缓慢推（1→1.025）
+ *       → PortraitSketch 舜（线稿，居中 960,540，size 380，藏在四字后）
+ *       → 四字「重华大孝」2×2 纸卡（右列「重华」/ 左列「大孝」，Serif 700 / 120px，中缝 x=960）
+ *       → 30–60 中缝裂开（左右各 ±90px、±2°）露出小像
+ *       → 70–110 叠右 1/3 暖纸现代 UI 卡（短视频标题「孝」+ 播放条 + 点赞数字，全代码、无 logo）
+ *       → 112–146 现代层淡出，只剩裂开的两半字与舜像。
+ * 0f 硬切（入 cut）；出镜 cut 由 ShotShell 负责，本文件不画转场遮罩。
  *
- * 入场 dipP 12f / 出镜 dipP 12f 由 ShotShell 负责（§3.2 B21-B22），本文件不自叠转场遮罩。
- *
- * 资产替代登记（Lead 2026-11-29 批准）：
- * - **真实手部图层缺 F 资产**（art-direction §1.2 无「伸向书的手」），故「手指犹豫」以镜位两段式
- *   漂移表现：26–38f x 0→−10px（12f）→ 38–50f 停住 ±0.5px 颤（8f 周期）→ 50–68f x −10→−34px
- *   （18f，EASE-INKOUT，落定 f68 = 锚 1598）；镜头向右侧的书靠近（负 x = 取景右移），不启用未登记的 F05a。
- * - 「手边的书」用右缘代码书页叠替代（书本以 s20 的旧暖纸读本语汇：深墨封面板 + 3 层纸页边），
- *   68–78f 顶页上翘 2px（COMP.pageLift）。不引入品牌之外的实物素材。
- * - 手机屏 UI 用代码画（§6.3 偏差登记 30：App 真界面→全代码 UI 暖纸色），屏光 4300K 暖白
- *   （paper + gold，不用蓝/冷白），无屏幕反光（§5 陷阱）。
- *
- * 关键帧：6–66 相机 PULL-BACK scale 1.26→1.04，origin 手机屏中心 (960,420)（§5 写 1.00，
- * 本镜收到 1.04：68f 后仍有 −34px 右移，1.00 时左缘会露 34px 黑边；1.04 余量 = 34px 平移覆盖，
- * 收尾取景差 4% 需风格门确认）；
- * 8–22 屏 UI 淡入；20 手入画（由拉镜自然揭示）；26–68 两段式犹豫（见上）；
- * 68–78 书页边缘上翘 2px + shadow；78–90 dipP（ShotShell）。
- * seed：s21-tremble-phase（§6.2，只用于相位偏移，不引入随机时间）。
+ * 关键帧：12–30 中缝线自上而下生长；30–60 裂开；36–64 小像自中缝淡入（COMP.portraitFade）；
+ * 70–110 现代 UI 升起；112–146 UI 淡出；150 尾帧：裂字 + 小像，现代层已无。
+ * seed：s21-dust（DustField）；小像/裂字无随机。
  */
 import type { FC } from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
-import { CameraRig } from '../../../brand/film-kit/CameraRig';
 import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
-import { alpha } from '../components/ink';
+import { DustField } from '../components/DustField';
 import { LightWash } from '../components/LightWash';
+import { PaperCard } from '../components/PaperCard';
 import { Plate } from '../components/Plate';
+import { PortraitSketch } from '../components/PortraitSketch';
+import { alpha } from '../components/ink';
 import { C, COMP, EASE, FN } from '../motion-tokens';
 
-/** 手机屏实测（1920 坐标）：左上 (759,141)，357×778；屏中心 (937,430)；iPhone 圆角 44 */
-const SCREEN = { x: 759, y: 141, w: 357, h: 778, cx: 937, cy: 430 } as const;
-
-/** 右缘书页叠（1920 坐标）：露出画框右/下缘，微转 −2° */
-const BOOK = { x: 1520, y: 800, w: 440, h: 360, rot: -6 } as const;
+/** 四字纸卡：两列竖排，列宽 200、高 320、Serif 700 / 120px；中缝恰在 x=960 */
+const CARD = { w: 200, h: 320, charSize: 120, y: 540, off: 100 } as const;
+/** 中缝线：起止 y，2px */
+const SEAM = { x: 960, top: 384, bottom: 696 } as const;
+/** 现代 UI 卡：右 1/3（x 1320..1880），暖纸色 */
+const UI = { x: 1320, y: 140, w: 560, h: 800 } as const;
 
 const S21: FC = () => {
-  const frame = useCurrentFrame();
+  const f = useCurrentFrame();
 
-  // 6–66 拉镜 1.26→1.04（收到 1.04 以承载 68f 后 34px 右移，见头注），origin 手机屏中心（§5）
-  const pull = FN.p(frame, 6, 66, EASE.SLOW);
-  const scale = 1.26 - 0.22 * pull;
+  // 整镜慢推（origin 画面中心，裂字对称轴不漂）
+  const push = FN.p(f, 0, 150, EASE.SLOW);
+  const scale = 1 + 0.025 * push;
 
-  // 两段式犹豫：26–38 x 0→10（12f）；50–68 x 10→34（18f，EASE-INKOUT）
-  const seg1 = FN.p(frame, 26, 38, EASE.INKOUT);
-  const seg2 = FN.p(frame, 50, 68, EASE.INKOUT);
-  // 38–50 停住：±0.5px 颤（8f 周期），两端 2f 包络避免切点跳变
-  const holdEnv = FN.p(frame, 38, 40, EASE.INKOUT) * (1 - FN.p(frame, 48, 50, EASE.INKOUT));
-  const wobble = Math.sin((frame / 8) * Math.PI * 2 + FN.seedPhase('s21-tremble-phase')) * 0.5 * holdEnv;
-  const cam = { scale, x: -(10 * seg1 + 24 * seg2) + wobble, y: 0, rot: 0, origin: '50% 38.9%' };
+  // 30–60 裂开；36–64 小像自中缝淡入
+  const splitQ = FN.p(f, 30, 60, EASE.SLOW);
+  const portrait = COMP.portraitFade(f, 36, 28);
 
-  // 8–22 屏 UI 淡入
-  const uiIn = FN.p(frame, 8, 22, EASE.INKOUT);
-  // 68–78 书页边缘上翘 2px
-  const lift = COMP.pageLift(frame, 68, 10);
+  // 中缝线：12–30 自上而下生长，裂开后隐去
+  const seamQ = FN.p(f, 12, 30, EASE.INKOUT);
+  const seamLen = SEAM.bottom - SEAM.top;
+
+  // 现代层：70 升起、112–146 淡出
+  const uiIn = COMP.uiSlide(f, 70);
+  const uiOut = FN.p(f, 112, 146, EASE.IN);
+  const uiOpacity = Number(uiIn.opacity ?? 0) * (1 - uiOut);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: C.bg, overflow: 'hidden' }}>
-      <CameraRig cam={cam}>
-        <Plate src="longwenbiamying/frames/G11-v1.jpg" />
+    <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', inset: 0, transform: `scale(${scale})`, transformOrigin: '50% 50%' }}>
+        <Plate src="longwenbiamying/frames/G04a-v1.jpg" />
 
-        {/* 局部暖白屏光（GLOW amp0.4 / 60f；小面积静态 radial，不铺全屏） */}
-        <LightWash mode="bloom" color="paper" from={[SCREEN.cx, SCREEN.cy]} width={240} opacity={0.16 * FN.glow(frame, 60).opacity} blur={34} />
+        {/* 小像后的极淡纸光（gold 只当光） */}
+        <LightWash
+          mode="bloom"
+          color="gold"
+          from={[960, 540]}
+          width={250}
+          opacity={0.1 * Number(portrait.opacity ?? 0)}
+          blur={34}
+        />
 
-        {/* 机身：深色边框环（衬出屏幕，读成设备而不是白卡） */}
+        {/* 舜：线稿，藏在四字后，从中缝透出 */}
+        <div style={{ position: 'absolute', left: 960, top: 540, transform: 'translate(-50%, -50%)' }}>
+          <PortraitSketch variant="shun" size={380} opacity={Number(portrait.opacity ?? 0)} style={portrait} />
+        </div>
+
+        {/* 四字 2×2：右列「重华」、左列「大孝」，列距 200（中缝 x=960） */}
         <div
           style={{
             position: 'absolute',
-            left: SCREEN.x - 13,
-            top: SCREEN.y - 13,
-            width: SCREEN.w + 26,
-            height: SCREEN.h + 26,
-            borderRadius: 56,
-            backgroundColor: C.ink,
-            boxShadow: `0 26px 48px ${alpha(C.ink, 0.32)}, inset 0 0 0 1px ${alpha(C.paper, 0.06)}`,
-            opacity: uiIn,
-          }}
-        />
-        {/* X 手机屏 UI：典故提问（暖纸色，无蓝/无冷白/无反光） */}
-        <div
-          style={{
-            position: 'absolute',
-            left: SCREEN.x,
-            top: SCREEN.y,
-            width: SCREEN.w,
-            height: SCREEN.h,
-            opacity: uiIn,
-            borderRadius: 44,
-            background: `linear-gradient(180deg, ${C.paper} 0%, ${C.paper} 74%, ${C.paperDeep} 100%)`,
-            boxShadow: `inset 0 0 0 1px ${alpha(C.ink, 0.08)}, inset 0 0 60px ${alpha(C.ink, 0.06)}`,
-          }}
-        />
-        {/* iPhone 识别符号：灵动岛 + 状态栏（全代码，墨色；不引入冷白/蓝光） */}
-        <div
-          style={{
-            position: 'absolute',
-            left: SCREEN.cx - 53,
-            top: SCREEN.y + 16,
-            width: 106,
-            height: 30,
-            borderRadius: 16,
-            backgroundColor: C.ink,
-            opacity: uiIn,
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            left: SCREEN.x + 30,
-            top: SCREEN.y + 24,
-            fontSize: 15,
-            letterSpacing: '0.04em',
-            fontFamily: fontFamilies.sans,
-            fontWeight: 600,
-            color: alpha(C.ink, 0.72),
-            opacity: uiIn,
+            left: 960 + CARD.off,
+            top: CARD.y,
+            transform: `translateX(${90 * splitQ}px) rotate(${2 * splitQ}deg)`,
           }}
         >
-          9:41
+          <PaperCard width={CARD.w} height={CARD.h} chars="重华" layout="column" charSize={CARD.charSize} />
         </div>
         <div
           style={{
             position: 'absolute',
-            left: SCREEN.x + SCREEN.w - 92,
-            top: SCREEN.y + 26,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 5,
-            opacity: uiIn,
+            left: 960 - CARD.off,
+            top: CARD.y,
+            transform: `translateX(${-90 * splitQ}px) rotate(${-2 * splitQ}deg)`,
           }}
         >
-          {[6, 9, 12, 15].map((h, i) => (
-            <div key={i} style={{ width: 3, height: h, borderRadius: 1, backgroundColor: alpha(C.ink, 0.62) }} />
-          ))}
-          <div style={{ width: 22, height: 10, border: `1.5px solid ${alpha(C.ink, 0.62)}`, borderRadius: 2.5, marginLeft: 4 }} />
+          <PaperCard width={CARD.w} height={CARD.h} chars="大孝" layout="column" charSize={CARD.charSize} />
         </div>
+
+        {/* 中缝：2px 竖线，生长后随裂开隐去（裂缝的“预告”） */}
         <div
           style={{
             position: 'absolute',
-            left: SCREEN.x,
-            top: SCREEN.y,
-            width: SCREEN.w,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            height: SCREEN.h,
-            opacity: 0.85 * uiIn,
-            fontFamily: fontFamilies.sans,
-            fontWeight: 400,
-            color: alpha(C.ink, 0.86),
-            textAlign: 'center',
-            lineHeight: 1.55,
+            left: SEAM.x - 1,
+            top: SEAM.top,
+            width: 2,
+            height: seamLen * seamQ,
+            background: alpha(C.ink, 0.16),
+            opacity: 1 - splitQ,
+          }}
+        />
+
+        {/* 现代界面：右 1/3 暖纸 UI 卡（全代码、无 logo、无头像） */}
+        <div
+          style={{
+            position: 'absolute',
+            left: UI.x,
+            top: UI.y,
+            width: UI.w,
+            height: UI.h,
+            borderRadius: 12,
+            background: `linear-gradient(180deg, ${C.paper} 0%, ${C.paper} 72%, ${C.paperDeep} 100%)`,
+            border: `1px solid ${alpha(C.ink, 0.1)}`,
+            boxShadow: `0 26px 46px ${alpha(C.ink, 0.18)}`,
+            overflow: 'hidden',
+            opacity: uiOpacity,
+            transform: uiIn.transform,
           }}
         >
-          <div style={{ fontSize: 22, letterSpacing: '0.02em' }}>这一句，出自哪本书？</div>
-          <div style={{ height: 18 }} />
-          <div style={{ fontSize: 18, opacity: 0.55 }}>《龙文鞭影》</div>
-          <div style={{ height: 6 }} />
-          <div style={{ fontSize: 18, opacity: 0.4 }}>《幼学琼林》</div>
-        </div>
+          {/* 顶栏：平台说明 + 三个墨点 */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 44,
+              top: 32,
+              fontFamily: fontFamilies.sans,
+              fontWeight: 400,
+              fontSize: 15,
+              letterSpacing: 1,
+              color: alpha(C.ink, 0.48),
+            }}
+          >
+            短视频
+          </div>
+          <div style={{ position: 'absolute', right: 44, top: 40, display: 'flex', gap: 8 }}>
+            {[0, 1, 2].map((i) => (
+              <div key={i} style={{ width: 6, height: 6, borderRadius: 3, background: alpha(C.ink, 0.3) }} />
+            ))}
+          </div>
 
-        {/* 手边的书：右下角平放的书（书页厚度 + 深墨封面 + 竖题签），只露一角，不做画框 */}
-        <div style={{ position: 'absolute', left: BOOK.x, top: BOOK.y, transform: `rotate(${BOOK.rot}deg)` }}>
-          {/* 纸页块：右/下各露 3 层纸边 */}
-          {[0, 1, 2].map((i) => (
-            <div
-              key={`page-${i}`}
-              style={{
-                position: 'absolute',
-                left: 6 + i * 3,
-                top: 8 + i * 4,
-                width: BOOK.w,
-                height: BOOK.h,
-                borderRadius: 3,
-                backgroundColor: i === 2 ? C.paperDeep : C.paperMuted,
-                ...(i === 0 ? { boxShadow: `0 22px 38px ${alpha(C.ink, 0.24)}` } : {}),
-                ...lift,
-              }}
-            />
-          ))}
-          {/* 封面 */}
-          <div style={{ position: 'absolute', left: 0, top: 0, width: BOOK.w, height: BOOK.h, borderRadius: 3, backgroundColor: C.ink, boxShadow: `0 14px 28px ${alpha(C.ink, 0.26)}` }} />
-          {/* 题签：竖排、细边、纸上压一道浅影（与 s20 的读本同一语汇） */}
+          {/* 标题「孝」 */}
           <div
             style={{
               position: 'absolute',
               left: 40,
-              top: 58,
-              width: 52,
-              height: 146,
-              border: `1px solid ${alpha(C.paper, 0.3)}`,
-              backgroundColor: C.paperDeep,
-              opacity: 0.92,
+              top: 96,
+              fontFamily: fontFamilies.serif,
+              fontWeight: 700,
+              fontSize: 104,
+              lineHeight: 1,
+              letterSpacing: 4,
+              color: alpha(C.ink, 0.86),
             }}
-          />
-        </div>
-      </CameraRig>
+          >
+            孝
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              left: 46,
+              top: 226,
+              fontFamily: fontFamilies.sans,
+              fontWeight: 400,
+              fontSize: 15,
+              letterSpacing: 0.5,
+              color: alpha(C.ink, 0.46),
+            }}
+          >
+            重华大孝 · 第 04 条
+          </div>
+          <div style={{ position: 'absolute', left: 44, right: 44, top: 286, height: 1, background: alpha(C.ink, 0.08) }} />
 
+          {/* 视频画面占位：抽象圆 + 两条底线，不画人物、不放 logo */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 44,
+              top: 310,
+              width: 472,
+              height: 250,
+              borderRadius: 6,
+              background: alpha(C.paperDeep, 0.35),
+              border: `1px solid ${alpha(C.ink, 0.06)}`,
+            }}
+          >
+            <div
+              style={{
+                position: 'absolute',
+                left: '50%',
+                top: 96,
+                width: 64,
+                height: 64,
+                marginLeft: -32,
+                borderRadius: 32,
+                border: `1px solid ${alpha(C.ink, 0.12)}`,
+              }}
+            />
+            <div style={{ position: 'absolute', left: 60, right: 60, top: 196, height: 1, background: alpha(C.ink, 0.07) }} />
+            <div style={{ position: 'absolute', left: 120, right: 120, top: 214, height: 1, background: alpha(C.ink, 0.05) }} />
+          </div>
+
+          {/* 播放条：底轨 + 已播段 + 把头 */}
+          <div style={{ position: 'absolute', left: 44, right: 44, top: 640, height: 3, borderRadius: 2, background: alpha(C.ink, 0.14) }}>
+            <div style={{ position: 'absolute', left: 0, top: 0, width: '42%', height: '100%', borderRadius: 2, background: alpha(C.ink, 0.55) }} />
+            <div
+              style={{
+                position: 'absolute',
+                left: '42%',
+                top: 3 / 2,
+                width: 11,
+                height: 11,
+                marginLeft: -5.5,
+                marginTop: -5.5,
+                borderRadius: 6,
+                background: alpha(C.ink, 0.78),
+              }}
+            />
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              left: 44,
+              top: 656,
+              fontFamily: fontFamilies.sans,
+              fontSize: 12,
+              color: alpha(C.ink, 0.4),
+            }}
+          >
+            00:08
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              right: 44,
+              top: 656,
+              fontFamily: fontFamilies.sans,
+              fontSize: 12,
+              color: alpha(C.ink, 0.4),
+            }}
+          >
+            00:21
+          </div>
+
+          {/* 点赞：代码画的墨色小心 + 数字（无图标库、无 logo） */}
+          <svg width={18} height={16} viewBox="0 0 18 16" style={{ position: 'absolute', left: 44, top: 722 }} aria-hidden>
+            <path
+              d="M9 15 C 4 11 2 8.5 2 6 C 2 3.6 4 2 6 2 C 7.4 2 8.5 2.9 9 4 C 9.5 2.9 10.6 2 12 2 C 14 2 16 3.6 16 6 C 16 8.5 14 11 9 15 Z"
+              fill={alpha(C.ink, 0.55)}
+            />
+          </svg>
+          <div
+            style={{
+              position: 'absolute',
+              left: 72,
+              top: 720,
+              fontFamily: fontFamilies.sans,
+              fontWeight: 400,
+              fontSize: 13,
+              color: alpha(C.ink, 0.45),
+            }}
+          >
+            点赞
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              left: 108,
+              top: 716,
+              fontFamily: fontFamilies.sans,
+              fontWeight: 700,
+              fontSize: 19,
+              letterSpacing: 0.5,
+              color: alpha(C.ink, 0.72),
+            }}
+          >
+            2.4 万
+          </div>
+        </div>
+      </div>
+
+      <DustField seed="s21-dust" count={8} goldRatio={0.12} wind={0.5} blend="multiply" opacity={0.55} />
       <CaptionInk cue="s21" />
     </AbsoluteFill>
   );

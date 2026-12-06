@@ -3,122 +3,120 @@ import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
+import { LightWash } from '../components/LightWash';
 import { Plate } from '../components/Plate';
-import { PortraitSketch } from '../components/PortraitSketch';
+import { WhipPath } from '../components/WhipPath';
 import { alpha } from '../components/ink';
-import { C, COMP, EASE, EL, FN } from '../motion-tokens';
+import { C, EASE, EL, FN } from '../motion-tokens';
 
 /**
- * s10 · 72f · 720–792「重华大孝是舜，武穆精忠是岳飞」
+ * s06 · 72f · 432–504「好马看见鞭影，不用打，自己就跑」
  *
- * 分层：G04a 版框页（底图）→ 左右两列竖排四字（刀刻墨字）→ 裂开露画像（PortraitSketch 线稿）
- *       → 中间竖分隔线 2px ruleInk（6–20 从中心向两端生长）。
- * 版式：两列竖排如对联，左「重华大孝」右「武穆精忠」，中线 x=960。
- * 节奏：左列先裂（6–16）→ 舜像（10–34）；右列后裂（30–40）→ 岳飞像（34–58）。
- * 资产：G04a-v1.jpg 已定稿；画像为代码线稿（art-direction §6.1 s10 无 AI 人像）。
- * 转场：入 cut / 出 dipP 12，归 ShotShell。纪律：裂开是平移不是爆炸；本镜无朱、无白闪。
+ * 分层：G03 空纸（底图）→ F01b 奔马（multiply，含 2 层残影）→ X 鞭影（0–14 crossfade 成光弧）
+ *       → 光弧 draw（10–32）→ 四字轮廓「龙文鞭影」（40–68 逐字左→右描出）→ 亮度脉冲（26–44）。
+ * 资产：G03-v1.jpg、F01b-v3.png 已定稿；光弧/轮廓字全代码。
+ * 转场：入 dipP 10 / 出 cut，遮罩归 ShotShell。
+ * 纪律：拉镜 1.055→1.000（F 层上限 1.10）；光弧是金不是白；轮廓字只描边不发光（§7 禁止清单）。
  */
-const COLS = [
-  { chars: ['重', '华', '大', '孝'], x: 520, split: 6, portrait: 10, variant: 'shun' as const },
-  { chars: ['武', '穆', '精', '忠'], x: 1400, split: 30, portrait: 34, variant: 'yue' as const },
-];
+const S06: FC = () => {
+  const rawFrame = useCurrentFrame();
+  // v2 4 分钟版时长重映射：旧 72f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
+  const f = Math.min(71, Math.max(0, ((rawFrame - 16) * 71) / 148));
 
-const CHAR_SIZE = 84;
-const CHAR_GAP = 16;
-const COL_TOP = 308;
+  // 慢拉：1.055 → 1.000
+  const camScale = 1.055 - 0.055 * FN.p(f, 0, 72, EASE.SLOW);
 
-const S10: FC = () => {
-  const f = useCurrentFrame();
+  // 马：入场淡入 + LW-HORSE-RUN（x −70→+80，EASE-IN，残影 −6f / −12f）
+  const horseIn = FN.p(f, 6, 18, EASE.INKOUT);
+  const run = EL.horseRun(f, 26, 36);
 
-  // 竖分隔线：从中心向两端生长（2px ruleInk）
-  const divQ = FN.p(f, 6, 20, EASE.INKOUT);
-  const divLen = 370;
+  // 鞭影 → 光弧：8–14 crossfade；光弧 10–32 draw
+  const whipOpacity = 0.85 * (1 - FN.p(f, 8, 14, EASE.SLOW));
+  const arcProgress = FN.p(f, 10, 32, EASE.INKOUT);
+  const arcOpacity = 0.9 * FN.p(f, 8, 12, EASE.INKOUT);
+
+  // 亮度 1.00 → 1.10 → 1.03（用 paper screen 叠加近似）
+  const brighten = 0.1 * Math.sin(Math.PI * FN.p(f, 26, 44, EASE.SLOW));
+
+  const outline = ['龙', '文', '鞭', '影'];
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.paper }}>
-      <Plate src="longwenbiamying/frames/G04a-v1.jpg" opacity={0.92} />
+      <div style={{ position: 'absolute', inset: 0, transform: `scale(${camScale})`, transformOrigin: '50% 50%' }}>
+        <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
 
-      {/* 中线：两段 line，各从 (960,540) 向外生长 */}
-      <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0 }} aria-hidden>
-        <line
-          x1={960}
-          y1={540}
-          x2={960}
-          y2={540 - divLen}
-          stroke={alpha(C.ink, 0.14)}
-          strokeWidth={2}
-          strokeDasharray={divLen}
-          strokeDashoffset={divLen * (1 - divQ)}
+        {/* 光弧（金）：LightWash 自带 strokeW×4 的 blur 辉光层，只画一层主线 */}
+        <LightWash
+          mode="arc"
+          color="gold"
+          from={[300, 880]}
+          to={[1500, 300]}
+          curve={0.34}
+          width={2.4}
+          opacity={arcOpacity}
+          progress={arcProgress}
         />
-        <line
-          x1={960}
-          y1={540}
-          x2={960}
-          y2={540 + divLen}
-          stroke={alpha(C.ink, 0.14)}
-          strokeWidth={2}
-          strokeDasharray={divLen}
-          strokeDashoffset={divLen * (1 - divQ)}
-        />
-      </svg>
 
-      {COLS.map((col) => {
-        const crack = EL.splitCrack(f, col.split, 9);
-        const portrait = COMP.portraitFade(f, col.portrait, 24);
-        const half = crack.half;
-        return (
-          <div key={col.chars.join('')}>
-            {/* 画像在字后 */}
-            <div style={{ position: 'absolute', left: col.x, top: 520, transform: 'translate(-50%, -50%)' }}>
-              <PortraitSketch variant={col.variant} size={340} opacity={Number(portrait.opacity ?? 0)} style={portrait} />
-            </div>
-
-            {/* 竖排四字：上半 −half、下半 +half；裂开时字压暗到 0.72 让线稿透出 */}
-            <div
-              style={{
-                position: 'absolute',
-                left: col.x,
-                top: COL_TOP,
-                transform: 'translateX(-50%)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: CHAR_GAP,
-                fontFamily: fontFamilies.serif,
-                fontWeight: 700,
-                fontSize: CHAR_SIZE,
-                lineHeight: 1,
-                color: C.ink,
-                opacity: 1 - 0.28 * crack.seam,
-              }}
-            >
-              {col.chars.map((ch, i) => (
-                <span key={ch} style={{ transform: `translateY(${i < 2 ? -half : half}px)` }}>
-                  {ch}
-                </span>
-              ))}
-            </div>
-
-            {/* 裂缝：1px shadowInk 横线 */}
-            <div
-              style={{
-                position: 'absolute',
-                left: col.x - CHAR_SIZE * 0.62,
-                top: COL_TOP + CHAR_SIZE * 2 + CHAR_GAP - 1,
-                width: CHAR_SIZE * 1.24,
-                height: 1,
-                background: alpha(C.ink, 0.18),
-                opacity: crack.seam,
-              }}
+        {/* 马 + 双层残影（F 层一律 multiply） */}
+        <div style={{ position: 'absolute', inset: 0, opacity: horseIn }}>
+          {run.trails.map((tr, i) => (
+            <Plate
+              key={i}
+              src="longwenbiamying/elements/F01b-v3.png"
+              blend="multiply"
+              scale={0.8}
+              x={tr.x}
+              y={26}
+              opacity={tr.opacity * horseIn}
             />
-          </div>
-        );
-      })}
+          ))}
+          <Plate src="longwenbiamying/elements/F01b-v3.png" blend="multiply" scale={0.8} x={run.x} y={26} opacity={0.96} />
+        </div>
 
-      <DustField seed="s10-dust" count={8} goldRatio={0.1} wind={0.6} blend="multiply" />
+        {/* 鞭影：0–14 微颤，8–14 化入光弧 */}
+        <WhipPath seed="s06-arc" progress={1} color={C.ink} opacity={whipOpacity} width={1.1} />
+
+        {/* 书名轮廓：逐字左→右描出（clip 揭示，2px ink 0.55） */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 960,
+            top: 300,
+            transform: 'translate(-50%, -50%)',
+            display: 'flex',
+            fontFamily: fontFamilies.serif,
+            fontWeight: 700,
+            fontSize: 112,
+            lineHeight: 1,
+            letterSpacing: 24,
+            color: 'transparent',
+            WebkitTextStroke: `2px ${alpha(C.ink, 0.55)}`,
+          }}
+        >
+          {outline.map((ch, i) => {
+            const q = FN.p(f, 40 + i * 3, 58 + i * 3, EASE.INKOUT);
+            return (
+              <span
+                key={ch}
+                style={{
+                  clipPath: `inset(0 ${(1 - q) * 100}% 0 0)`,
+                  opacity: q > 0 ? 1 : 0,
+                }}
+              >
+                {ch}
+              </span>
+            );
+          })}
+        </div>
+
+        {/* 亮度脉冲（screen 纸白，峰值 10%） */}
+        <AbsoluteFill style={{ backgroundColor: C.paper, opacity: brighten, mixBlendMode: 'screen' }} />
+
+        <DustField seed="s06-dust" count={12} goldRatio={0.15} wind={1} blend="multiply" />
+      </div>
       <CaptionInk cue="s10" />
     </AbsoluteFill>
   );
 };
 
-export default S10;
+export default S06;

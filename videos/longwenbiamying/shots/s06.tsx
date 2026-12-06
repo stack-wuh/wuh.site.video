@@ -1,117 +1,254 @@
+/* 镜 06 · 它被归过档，然后没人再借 · 局部帧 [0,150) · 150f（全片 F750–900）
+ *
+ * 分层：G03 宣纸桌面（Plate 满幅，亮底均匀漫射）→ 书下柔影 → G12 封面平放
+ *      （cutout，90° 正俯，scale 0.76 / rotate −4°）→ 馆藏卡 PaperCard（320×220 / tone paper /
+ *      knife=false）内含 3 条格线（alpha(ink,.12)）+ 两行褪色「手写体」年份（serif italic / ink 45%）。
+ *      20–60 卡自右下轻推入位；60–90 右下卡角被光抬起（+2° 绕左上角 + 右下影子加长 + 角上纸白高光 /
+ *      角外侧落影），左上 LightWash sweep 60–90 抬光。尾帧：卡角抬起、阴影在右下（落在桌面纸上）。
+ * 入场 cut / 出镜 cut（manifest s06，字幕 tone=ink = 亮底），本文件不自叠转场。
+ *
+ * 关键帧：0–150 全局 BREATHE（amp 0.5，纸面不静止）；20–60 卡推入（translate 170/140 → 0，
+ * rotate −13→−7，opacity 0→1）；60–90 抬角（lift 0→1：rotate −7→−5、右下影 26→40px、
+ * 右下角高光与角外落影现形）；58–92 自左上来的 sweep 光（sin 包络）；90–150 抬光保持。
+ * seed：s06-dust（纸面浮尘，multiply）。
+ */
 import type { FC } from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
 import { LightWash } from '../components/LightWash';
+import { PaperCard } from '../components/PaperCard';
 import { Plate } from '../components/Plate';
-import { WhipPath } from '../components/WhipPath';
 import { alpha } from '../components/ink';
-import { C, EASE, EL, FN } from '../motion-tokens';
+import { C, EASE, FN } from '../motion-tokens';
 
-/**
- * s06 · 72f · 432–504「好马看见鞭影，不用打，自己就跑」
- *
- * 分层：G03 空纸（底图）→ F01b 奔马（multiply，含 2 层残影）→ X 鞭影（0–14 crossfade 成光弧）
- *       → 光弧 draw（10–32）→ 四字轮廓「龙文鞭影」（40–68 逐字左→右描出）→ 亮度脉冲（26–44）。
- * 资产：G03-v1.jpg、F01b-v3.png 已定稿；光弧/轮廓字全代码。
- * 转场：入 dipP 10 / 出 cut，遮罩归 ShotShell。
- * 纪律：拉镜 1.055→1.000（F 层上限 1.10）；光弧是金不是白；轮廓字只描边不发光（§7 禁止清单）。
- */
+/** 书（G12 cutout）：图内书体 x701..1337 / y101..1053（2048×1152），scale 0.76 → 453×678 */
+const BOOK = { cx: 940, cy: 505, scale: 0.76, rot: -4 } as const;
+const BOOK_W = 453;
+const BOOK_H = 678;
+
+/** 馆藏卡：320×220，压在书封右下角（右下角悬出书口，影子才能落到桌面纸上） */
+const CARD = { cx: 1050, cy: 700, w: 320, h: 220 } as const;
+
+/** 卡面 3 条格线（相对卡左上）：y 66/112/158，左右各留 26 */
+const CARD_LINES = [66, 112, 158] as const;
+
+/** 两行褪色手写年份（serif italic，微斜，读成钢笔字而非排版字） */
+const CARD_YEARS = [
+  { text: '一九八七', top: 72, rot: -1.2 },
+  { text: '一九八九', top: 118, rot: 0.8 },
+] as const;
+
 const S06: FC = () => {
-  const f = useCurrentFrame();
+  const frame = useCurrentFrame();
 
-  // 慢拉：1.055 → 1.000
-  const camScale = 1.055 - 0.055 * FN.p(f, 0, 72, EASE.SLOW);
+  // 20–60 卡从右下轻推入位
+  const push = FN.p(frame, 20, 60, EASE.SLOW);
+  // 60–90 卡角被光抬起（0→1）
+  const lift = FN.p(frame, 60, 90, EASE.INKOUT);
+  const cardIn = FN.p(frame, 20, 36, EASE.INKOUT);
 
-  // 马：入场淡入 + LW-HORSE-RUN（x −70→+80，EASE-IN，残影 −6f / −12f）
-  const horseIn = FN.p(f, 6, 18, EASE.INKOUT);
-  const run = EL.horseRun(f, 26, 36);
+  // 抬角：绕左上角 +2°，右下角离桌；影子向右下加长加虚
+  const cardRot = -13 + 6 * push + 3 * lift;
+  const cardShiftX = 170 * (1 - push);
+  const cardShiftY = 140 * (1 - push);
+  const shadowY = 22 + 22 * lift;
+  const shadowBlur = 26 + 18 * lift;
 
-  // 鞭影 → 光弧：8–14 crossfade；光弧 10–32 draw
-  const whipOpacity = 0.85 * (1 - FN.p(f, 8, 14, EASE.SLOW));
-  const arcProgress = FN.p(f, 10, 32, EASE.INKOUT);
-  const arcOpacity = 0.9 * FN.p(f, 8, 12, EASE.INKOUT);
-
-  // 亮度 1.00 → 1.10 → 1.03（用 paper screen 叠加近似）
-  const brighten = 0.1 * Math.sin(Math.PI * FN.p(f, 26, 44, EASE.SLOW));
-
-  const outline = ['龙', '文', '鞭', '影'];
+  // 58–92 自左上来的 sweep 光（sin 包络，抬过即收；90 后只留角上一点余光）
+  const sweepQ = FN.p(frame, 58, 92, EASE.SLOW);
+  const sweepEnv = Math.sin(Math.PI * FN.p(frame, 58, 92, EASE.LINEAR));
+  const cornerGlow = 0.45 + 0.55 * FN.p(frame, 88, 106, EASE.INKOUT);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: C.paper }}>
-      <div style={{ position: 'absolute', inset: 0, transform: `scale(${camScale})`, transformOrigin: '50% 50%' }}>
-        <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
+    <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
+      <AbsoluteFill style={FN.breathe(frame)}>
+        {/* 亮底宣纸桌面（均匀漫射；G03 无硬边，四周纸色一致） */}
+        <Plate src="longwenbiamying/frames/G03-v1.jpg" scale={1.05} />
 
-        {/* 光弧（金）：LightWash 自带 strokeW×4 的 blur 辉光层，只画一层主线 */}
-        <LightWash
-          mode="arc"
-          color="gold"
-          from={[300, 880]}
-          to={[1500, 300]}
-          curve={0.34}
-          width={2.4}
-          opacity={arcOpacity}
-          progress={arcProgress}
+        {/* 纸面受光关系：左上亮、右下轻微落暗（均匀漫射里保留一点方向，光才「有来处」） */}
+        <AbsoluteFill
+          style={{
+            pointerEvents: 'none',
+            background: `radial-gradient(ellipse 1500px 950px at 16% 6%, transparent 0%, ${alpha(C.ink, 0.05)} 64%, ${alpha(C.ink, 0.1)} 100%)`,
+          }}
         />
 
-        {/* 马 + 双层残影（F 层一律 multiply） */}
-        <div style={{ position: 'absolute', inset: 0, opacity: horseIn }}>
-          {run.trails.map((tr, i) => (
-            <Plate
-              key={i}
-              src="longwenbiamying/elements/F01b-v3.png"
-              blend="multiply"
-              scale={0.8}
-              x={tr.x}
-              y={26}
-              opacity={tr.opacity * horseIn}
-            />
-          ))}
-          <Plate src="longwenbiamying/elements/F01b-v3.png" blend="multiply" scale={0.8} x={run.x} y={26} opacity={0.96} />
-        </div>
-
-        {/* 鞭影：0–14 微颤，8–14 化入光弧 */}
-        <WhipPath seed="s06-arc" progress={1} color={C.ink} opacity={whipOpacity} width={1.1} />
-
-        {/* 书名轮廓：逐字左→右描出（clip 揭示，2px ink 0.55） */}
+        {/* 书下柔影：右下偏移（纸面 shadowInk 暖墨影，不用黑） */}
         <div
           style={{
             position: 'absolute',
-            left: 960,
-            top: 300,
-            transform: 'translate(-50%, -50%)',
-            display: 'flex',
-            fontFamily: fontFamilies.serif,
-            fontWeight: 700,
-            fontSize: 112,
-            lineHeight: 1,
-            letterSpacing: 24,
-            color: 'transparent',
-            WebkitTextStroke: `2px ${alpha(C.ink, 0.55)}`,
+            left: BOOK.cx - BOOK_W / 2 + 14,
+            top: BOOK.cy - BOOK_H / 2 + 22,
+            width: BOOK_W,
+            height: BOOK_H,
+            borderRadius: 10,
+            backgroundColor: alpha(C.ink, 0.16),
+            filter: 'blur(30px)',
+          }}
+        />
+
+        {/* G12 封面平放（90° 正俯）：书体自带透明通道 */}
+        <Plate
+          src="longwenbiamying/frames/G12-cutout-v2.png"
+          scale={BOOK.scale}
+          rotate={BOOK.rot}
+          x={BOOK.cx - 960}
+          y={BOOK.cy - 540}
+        />
+
+        {/* 馆藏卡：绕左上角旋转（抬角时右下角离开书封、影子落向右下桌面） */}
+        <div
+          style={{
+            position: 'absolute',
+            left: CARD.cx - CARD.w / 2,
+            top: CARD.cy - CARD.h / 2,
+            width: CARD.w,
+            height: CARD.h,
+            transform: `translate(${cardShiftX}px, ${cardShiftY}px) rotate(${cardRot}deg)`,
+            transformOrigin: '0 0',
+            opacity: cardIn,
           }}
         >
-          {outline.map((ch, i) => {
-            const q = FN.p(f, 40 + i * 3, 58 + i * 3, EASE.INKOUT);
-            return (
-              <span
-                key={ch}
+          <PaperCard
+            width={CARD.w}
+            height={CARD.h}
+            tone="paper"
+            knife={false}
+            style={{
+              left: 0,
+              top: 0,
+              boxShadow: `5px 5px 0 0 ${C.paperDeep}, ${6 + 8 * lift}px ${shadowY}px ${shadowBlur}px ${alpha(C.ink, 0.2)}`,
+            }}
+          >
+            {/* 3 条格线（细线，墨 12%） */}
+            {CARD_LINES.map((y) => (
+              <div
+                key={`rule-${y}`}
                 style={{
-                  clipPath: `inset(0 ${(1 - q) * 100}% 0 0)`,
-                  opacity: q > 0 ? 1 : 0,
+                  position: 'absolute',
+                  left: 26,
+                  right: 26,
+                  top: y,
+                  height: 1,
+                  backgroundColor: alpha(C.ink, 0.12),
+                }}
+              />
+            ))}
+            {/* 两行褪色手写年份（serif italic / ink 45%）：贴着格线写 */}
+            {CARD_YEARS.map((line) => (
+              <div
+                key={line.text}
+                style={{
+                  position: 'absolute',
+                  left: 34,
+                  top: line.top,
+                  fontFamily: fontFamilies.serif,
+                  fontWeight: 400,
+                  fontStyle: 'italic',
+                  fontSize: 26,
+                  lineHeight: 1,
+                  letterSpacing: '0.12em',
+                  color: alpha(C.ink, 0.45),
+                  transform: `rotate(${line.rot}deg)`,
                 }}
               >
-                {ch}
-              </span>
-            );
-          })}
+                {line.text}
+              </div>
+            ))}
+            {/* 抬角：右下角翻起的高光三角（被光抬起的一角是纸白） */}
+            <div
+              style={{
+                position: 'absolute',
+                right: 0,
+                bottom: 0,
+                width: 36,
+                height: 36,
+                clipPath: 'polygon(100% 0, 100% 100%, 0 100%)',
+                background: `linear-gradient(315deg, ${alpha(C.paper, 0.9)} 0%, ${alpha(C.paperDeep, 0.55)} 70%)`,
+                opacity: 0.92 * lift,
+              }}
+            />
+            {/* 折角的折痕（内侧一条淡墨） */}
+            <div
+              style={{
+                position: 'absolute',
+                right: 0,
+                bottom: 0,
+                width: 36,
+                height: 36,
+                clipPath: 'polygon(100% 0, 100% 100%, 0 100%)',
+                background: `linear-gradient(315deg, transparent 52%, ${alpha(C.ink, 0.1)} 54%, transparent 58%)`,
+                opacity: lift,
+              }}
+            />
+            {/* 折角在卡面投下的淡影（光从左上，影向右下） */}
+            <div
+              style={{
+                position: 'absolute',
+                right: 22,
+                bottom: 20,
+                width: 52,
+                height: 12,
+                background: `linear-gradient(270deg, ${alpha(C.ink, 0.14)}, transparent)`,
+                filter: 'blur(5px)',
+                transform: 'rotate(-45deg)',
+                opacity: lift,
+              }}
+            />
+          </PaperCard>
+
+          {/* 右下角离开封面后的落影（在卡外，落在书封/桌面纸上） */}
+          <div
+            style={{
+              position: 'absolute',
+              right: -26,
+              bottom: -30,
+              width: 118,
+              height: 66,
+              borderRadius: 10,
+              backgroundColor: alpha(C.ink, 0.28),
+              filter: 'blur(14px)',
+              opacity: 0.95 * lift,
+            }}
+          />
         </div>
 
-        {/* 亮度脉冲（screen 纸白，峰值 10%） */}
-        <AbsoluteFill style={{ backgroundColor: C.paper, opacity: brighten, mixBlendMode: 'screen' }} />
+        {/* 抬角光：sweep 自左上来，擦过卡面右下角（58–92，sin 包络） */}
+        <LightWash
+          mode="sweep"
+          color="gold"
+          from={[260, 90]}
+          to={[CARD.cx + CARD.w / 2, CARD.cy + CARD.h / 2]}
+          width={210}
+          opacity={0.18 * sweepEnv}
+          progress={sweepQ}
+          blur={34}
+        />
+        {/* 受光时纸面提亮 3%（与 sweep 同步，亮底上金光是加法不是曝光） */}
+        <AbsoluteFill
+          style={{
+            pointerEvents: 'none',
+            mixBlendMode: 'screen',
+            background: C.paper,
+            opacity: 0.03 * sweepEnv,
+          }}
+        />
+        {/* 角上余光（被光抬起的右下角保持一点暖亮） */}
+        <LightWash
+          mode="bloom"
+          color="paper"
+          from={[CARD.cx + CARD.w / 2 - 10, CARD.cy + CARD.h / 2 - 12]}
+          width={130}
+          opacity={0.12 * cornerGlow * lift}
+          blur={34}
+        />
+      </AbsoluteFill>
 
-        <DustField seed="s06-dust" count={12} goldRatio={0.15} wind={1} blend="multiply" />
-      </div>
+      {/* 纸面浮尘：multiply（亮底用乘底，不发光） */}
+      <DustField seed="s06-dust" count={10} goldRatio={0.2} wind={0.5} blend="multiply" opacity={0.55} />
+
       <CaptionInk cue="s06" />
     </AbsoluteFill>
   );

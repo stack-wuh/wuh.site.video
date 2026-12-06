@@ -27,7 +27,10 @@ const CLAMP = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
 export const CaptionInk: FC<Props> = ({ cue, goldDot = false }) => {
   const frame = useCurrentFrame();
-  const record = CAPTION_CUES[cue];
+  const list = CAPTION_CUES[cue];
+  if (!list || list.length === 0) return null;
+  // 同镜最多 2 条 cue：取当前帧命中的那一条（淡入/淡出各留 6f 余量，两条之间不叠字）
+  const record = list.find((c) => frame >= c.start - 6 && frame <= c.end + 6);
   if (!record) return null;
   const { text, start, end, bottom, tone } = record;
   if (frame < start || frame > end) return null;

@@ -17,7 +17,9 @@ import { C, CLAMP, EASE, FN } from '../motion-tokens';
  * 朱面积：问号 240px、seal 填充 + paper 描边，全画面占比 < 0.4%（art-direction §2.2 朱三动机①）。
  */
 const S02: FC = () => {
-  const f = useCurrentFrame();
+  const rawFrame = useCurrentFrame();
+  // v2 4 分钟版时长重映射：旧 90f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
+  const f = Math.min(89, Math.max(0, ((rawFrame - 18) * 89) / 114));
 
   const camScale = 1 + 0.055 * FN.p(f, 0, 78, EASE.SLOW);
 

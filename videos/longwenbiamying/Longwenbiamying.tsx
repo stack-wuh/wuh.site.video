@@ -7,10 +7,10 @@ import { manifest } from './shots/manifest';
 import { shotRegistry } from './shots/registry';
 
 /**
- * 《龙文鞭影》正片装配层：23 镜 / 1800f / 30fps / 四幕。
+ * 《龙文鞭影》正片装配层：41 镜 / 7200f / 30fps / 五幕（4 分钟版）。
  *
  * 本片**不套 FilmShell**、无 intro / outro（`film.config.json` shell 0/0），
- * 所以 Composition 时长 = `manifest.totalFrames` = 1800。
+ * 所以 Composition 时长 = `manifest.totalFrames` = 7200。
  * 转场是双端显式的：每镜的 in/out 各自读 manifest，由 ShotShell 在镜内首/尾窗口画遮罩，
  * 逐镜渲染 + concat，无跨镜图层、无 next 推导。
  */

@@ -1,4 +1,4 @@
-/* 镜 03 · 它写在明代，流传了四百年 · 局部帧 [0,90) · 90f
+/* 镜 03 · 它写在明代，流传了四百年 · 局部帧 [0,150) · 150f（v2 4 分钟版）
  *
  * 分层：G03 宣纸（满幅底）+ G04a 刻本页（page edge 页边层，带纸边投影）+ X 代码字「明」64px。
  * 入场 dipP 12f / 出镜 dipD 12f 由 ShotShell 负责；本文件不自叠转场遮罩。
@@ -30,7 +30,9 @@ const SWEEP_DEG = 104;
 const SWEEP_LEN = 2200;
 
 const S03: FC = () => {
-  const frame = useCurrentFrame();
+  const rawFrame = useCurrentFrame();
+  // v2 4 分钟版时长重映射：旧 90f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
+  const frame = Math.min(89, Math.max(0, ((rawFrame - 18) * 89) / 114));
   const pan = FN.p(frame, 10, 82, EASE.SLOW);
   const sweepQ = FN.p(frame, 12, 58, EASE.SLOW);
 

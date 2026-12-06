@@ -1,141 +1,126 @@
+/* 镜 13 · “粗成四字，诲尔童蒙” · 局部帧 [0,150) · 150f（v2 4 分钟版）
+ *
+ * 分层：G04a 刻本页（满幅）+ X 八字（Serif 700 / 104px / 两行 4+4，代码字）+ 浮尘。
+ * 入场 dipP 12f 由 ShotShell 负责；出镜 cut（末字 56 定、62–72 硬切前保持静止）。
+ *
+ * 关键帧：10–62 PUSH-SLOW 1.000→1.050（origin 50% 43.5%）；12+i×4（i=0..7）八字依次浮起
+ * （每字 16f：y 14→0、scale .96→1、opacity 0→.95、投影 2→7px）；落定后 10f INK-BLEED（scale 1→1.02、
+ * 墨迹微晕 blur .35px）；56 末字定（锚点 704）；62–72 硬切。
+ * 确定性：浮起/墨晕全部来自 EL.charFloat / EL.inkBleed；墨晕用 mask + 静态 blur（不走 turbulence 类滤镜）。
+ * seed：s09-char-0..7。
+ */
 import type { FC } from 'react';
-import { AbsoluteFill, random, spring, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
-import { PaperCard } from '../components/PaperCard';
 import { Plate } from '../components/Plate';
-import { C, CAM, COMP, EASE, EL, FN, SP } from '../motion-tokens';
+import { C, EASE, EL, FN } from '../motion-tokens';
 
-/**
- * s13 · 72f · 900–972「这跟我有什么关系？」
- *
- * 分层：G02 暖黑空场（底图）→ X 大字弹幕（0–24 漂移）→ 四字方块撞碎大字（30）
- *       → 30 片纸屑（`EL.fragBurst`）→ 44–60 同位 crossfade 成典故标签。
- * 资产：G02-v1.jpg 已定稿；字/方块/碎片/标签全代码（art-direction §6.3：黑场禁朱、禁白闪）。
- * 转场：入 cut / 出 cut；镜内 30–38 一记 SHAKE-IMPACT（全片仅 s13 / s22 两处）。
- * 朱：本镜 0，纸屑与标签只用 paper / paperDeep。
- */
-const BIG = '这跟我有什么关系？';
-const TAGS = ['重华大孝', '武穆精忠', '尧眉八彩', '舜目重瞳', '精卫填海', '愚公移山', '完璧归赵', '伯乐相马'];
+/** 八字：两行 4+4，字 104px、字距 120、行 y 430/570 */
+const CHARS = ['粗', '成', '四', '字', '诲', '尔', '童', '蒙'] as const;
+const CHAR_SIZE = 104;
+const PITCH = 120;
+const CHAR_ROW_Y = [430, 570] as const;
+const CHAR_X0 = 780;
 
-const S13: FC = () => {
-  const f = useCurrentFrame();
-
-  const drift = COMP.danmakuDrift(f, 0, 30);
-  const textOut = FN.p(f, 30, 34, EASE.IN);
-
-  // LW-BLOCK-SLAM：从 (+260,+180) 撞入，scale 1.6→1.0，IMPACT 8f
-  const slam = spring({ frame: f - 30, fps: 30, config: SP.IMPACT });
-  const blockX = 960 + 260 * (1 - slam);
-  const blockY = 540 + 180 * (1 - slam);
-
-  const shake = CAM.shakeImpact(f, 30);
-
-  // 碎片 → 标签：44–56 同位 crossfade；52–60 只收纸屑，标签保持到镜尾
-  const fragOut = FN.p(f, 52, 60, EASE.IN);
+const S09: FC = () => {
+  const rawFrame = useCurrentFrame();
+  // v2 4 分钟版时长重映射：旧 72f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
+  const frame = Math.min(71, Math.max(0, ((rawFrame - 6) * 71) / 138));
+  const push = 1 + 0.055 * FN.p(frame, 10, 62, EASE.SLOW);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: C.bg }}>
-      <div style={{ position: 'absolute', inset: 0, transform: `translate(${shake.x}px, ${shake.y}px)` }}>
-        <Plate src="longwenbiamying/frames/G02-v1.jpg" opacity={0.92} scale={1.02} />
+    <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', inset: 0, transform: `scale(${push})`, transformOrigin: '50% 43.5%' }}>
+        <Plate src="longwenbiamying/frames/G04a-v1.jpg" />
 
-        {/* 大字弹幕 */}
-        <div
-          style={{
-            position: 'absolute',
-            left: 960,
-            top: 420,
-            opacity: 0.92 * (1 - textOut),
-            transform: `translate(-50%, -50%) scale(${1 + 0.02 * FN.p(f, 0, 24, EASE.DRIFT)}) ${drift.transform ?? ''}`,
-            fontFamily: fontFamilies.serif,
-            fontWeight: 700,
-            fontSize: 92,
-            lineHeight: 1,
-            letterSpacing: 6,
-            color: C.paper,
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {BIG}
-        </div>
-
-        {/* 四字方块：纸面色，撞入画面中心 */}
-        <div
-          style={{
-            position: 'absolute',
-            left: blockX,
-            top: blockY,
-            transformOrigin: '50% 50%',
-            transform: `translate(-50%, -50%) scale(${1.6 - 0.6 * slam})`,
-            opacity: Math.min(1, Math.max(0, slam * 2)),
-          }}
-        >
-          <PaperCard width={280} height={280} chars="龙文鞭影" layout="grid" charSize={104} />
-        </div>
-
-        {/* 30 片纸屑 → 典故标签（同位） */}
-        {EL.fragBurst(f, 32, 's13-frag', 30).map((fr, i) => {
-          const tagOp = Number(EL.fragToTag(f, 44, 12).opacity ?? 0);
-          const size = 10 + random(`s13-frag-size-${i}`) * 10;
-          const tag = TAGS[i % TAGS.length];
+        {CHARS.map((ch, i) => {
+          const row = Math.floor(i / 4);
+          const col = i % 4;
+          const start = 12 + i * 4;
+          const q = FN.p(frame, start, start + 16, EASE.INKOUT);
+          const bleed = FN.p(frame, start + 16, start + 26, EASE.SLOW);
           return (
             <div
-              key={i}
-              style={{
-                position: 'absolute',
-                left: 960 + fr.x - 66,
-                top: 420 + fr.y - 19,
-                width: 132,
-                height: 38,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                transform: `rotate(${fr.rot}deg)`,
-                opacity: fr.opacity,
-              }}
+              key={ch}
+              style={{ position: 'absolute', left: CHAR_X0 + col * PITCH, top: CHAR_ROW_Y[row], transform: 'translate(-50%, -50%)' }}
             >
-              {/* 纸屑 */}
+              {/* ink-bleed 只作用外层（落定后 10f 外扩 + 微晕），避免覆盖 charFloat 的 opacity/transform */}
               <div
                 style={{
-                  position: 'absolute',
-                  left: 66 - size / 2,
-                  top: 19 - size / 2,
-                  width: size,
-                  height: size,
-                  background: C.paper,
-                  opacity: (1 - tagOp) * 0.92 * (1 - fragOut),
-                }}
-              />
-              {/* 典故标签 */}
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background: C.paper,
-                  boxShadow: `2px 2px 0 0 ${C.paperDeep}`,
-                  opacity: tagOp,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontFamily: fontFamilies.serif,
-                  fontWeight: 700,
-                  fontSize: 19,
-                  color: C.ink,
-                  letterSpacing: 1,
+                  position: 'relative',
+                  width: CHAR_SIZE,
+                  height: CHAR_SIZE,
+                  transform: `scale(${1 + 0.02 * bleed})`,
+                  filter: `blur(${0.35 * bleed}px)`,
                 }}
               >
-                {tag}
+                {/* 静态墨晕：mask + 静态 blur（不用 turbulence 类滤镜 / 逐帧噪声） */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: -8,
+                    top: -8,
+                    width: CHAR_SIZE + 16,
+                    height: CHAR_SIZE + 16,
+                    borderRadius: '50%',
+                    background: C.ink,
+                    opacity: 0.04 * bleed,
+                    filter: 'blur(6px)',
+                  }}
+                />
+                {/* 投影副本：offset 2→7px，随浮起加深 */}
+                <span
+                  aria-hidden
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    display: 'block',
+                    width: CHAR_SIZE,
+                    height: CHAR_SIZE,
+                    fontFamily: fontFamilies.serif,
+                    fontWeight: 700,
+                    fontSize: CHAR_SIZE,
+                    lineHeight: 1,
+                    textAlign: 'center',
+                    color: C.ink,
+                    opacity: 0.12 * q,
+                    transform: `translate(${1 + 2 * q}px, ${2 + 5 * q}px)`,
+                  }}
+                >
+                  {ch}
+                </span>
+                <span
+                  style={{
+                    display: 'block',
+                    width: CHAR_SIZE,
+                    height: CHAR_SIZE,
+                    fontFamily: fontFamilies.serif,
+                    fontWeight: 700,
+                    fontSize: CHAR_SIZE,
+                    lineHeight: 1,
+                    textAlign: 'center',
+                    color: C.ink,
+                    textShadow: `0 ${2 + 5 * q}px ${4 + 8 * q}px ${C.ink}33`,
+                    ...EL.charFloat(frame, start, 16),
+                  }}
+                >
+                  {ch}
+                </span>
               </div>
             </div>
           );
         })}
-
-        <DustField seed="s13-dust" count={18} goldRatio={0.35} wind={1.2} blend="screen" opacity={0.8} />
       </div>
+
+      {/* DUST-2：12 颗，纸面 multiply */}
+      <DustField seed="s09-dust" count={12} goldRatio={0.15} wind={0.8} blend="multiply" opacity={0.55} />
+
       <CaptionInk cue="s13" />
     </AbsoluteFill>
   );
 };
 
-export default S13;
+export default S09;

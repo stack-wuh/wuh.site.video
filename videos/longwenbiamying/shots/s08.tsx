@@ -1,138 +1,96 @@
-/* 镜 08 · 押韵编排，读起来像顺口溜 · 局部帧 [0,72) · 72f
+/* 镜 08 · 一本没人翻的书 · 局部帧 [0,150) · 150f（全片 F1050–1200）
  *
- * 分层：G04a 刻本单页（同页延续）+ X 四列四字（同 s07 末帧状态、全部点亮）+ 16 条页底波形。
- * 0f 硬切（入 cut）；出镜 dipP 12f 由 ShotShell 负责。页位继承 s07 末帧：本镜内容层写死
- * translateY(−34px) scale(1.10)（与 s07 收尾 transform 完全一致），不跨文件共享状态。
+ * 分层：暖黑 C.bg + 静态纸纹 3%（黑场不是纯黑）+ 竖排七字「一本没人翻的书」
+ *      （Serif 700 / 144px / 单列 / C.paper）+ 左上极淡 paper bloom 光。
+ * 入场 dipD 12f / 出镜 fade 14f 由 ShotShell 负责（manifest s08：dipD·12f → fade·14f），
+ * 本文件不自叠转场遮罩；首 12f 是入镜窗口，不放大字信息。
+ * 无字幕：大字即信息（storyboard-v2.import「文案」列为空），**不写 CaptionInk**。
  *
- * 关键帧：24/48 两记鼓点（锚点 600/624）→ 整块弹 + SHAKE-MICRO ±1px/6f 衰减；字块 y 振幅 ≤6px
- * 不破行距；60–72 dipP。
- * seed：s08-bars-phase。
+ * 关键帧：30+i*6（i=0..6）七字逐字亮起（每字 20f，EASE-INKOUT）；86 全亮；
+ * 86–100 停一拍（14f ≈ 0.47s）；100–125 整组隐（EASE-IN）；
+ * 125–150 纯黑呼吸 25f（150f 镜长下为 25f，规范写 30f 是 180f 口径）。
+ * 光：左上 bloom paper 6%（60f 呼吸），不铺全屏、不闪。
+ * seed：无随机（纯时序）；呼吸只读确定性 sin。
  */
 import type { FC } from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
-import { CaptionInk } from '../components/CaptionInk';
-import { Plate } from '../components/Plate';
+import { LightWash } from '../components/LightWash';
 import { C, EASE, FN } from '../motion-tokens';
 
-/** 同 s07 末帧：页位继承（y=−34、scale 1.10） */
-const PAGE = { dy: -34, scale: 1.1 } as const;
-
-const GRID = { charSize: 64, pitch: 86.4, blockTop: 327, centerX: 960 } as const;
-
-const COLUMNS = [
-  { text: '粗成四字', x: GRID.centerX + 1.5 * GRID.pitch },
-  { text: '诲尔童蒙', x: GRID.centerX + 0.5 * GRID.pitch },
-  { text: '重华大孝', x: GRID.centerX - 0.5 * GRID.pitch },
-  { text: '武穆精忠', x: GRID.centerX - 1.5 * GRID.pitch },
-] as const;
-
-const COL_H = GRID.pitch * 4;
-
-/** 页底波形：16 条，高 18–64px、周期 24f、相位 i×0.55、ink 0.3 */
-const BARS = 16;
-const BAR_BASE = 855;
-const BAR_X0 = 240;
-const BAR_STEP = 96;
-
-/** 24/48 两拍 SHAKE-MICRO：±1px、6f 衰减 */
-const beatShake = (frame: number, beat: number): number => {
-  if (frame < beat) return 0;
-  const decay = 1 - FN.p(frame, beat, beat + 6, EASE.LINEAR);
-  return decay * Math.sin((frame - beat) * Math.PI);
-};
+/** 竖排七字：144px、字间 4px、单列居中（总高 7*144+6*4 = 1032，上下各留 24） */
+const TITLE = '一本没人翻的书';
+const CHARS = TITLE.split('');
+const SIZE = 144;
+const GAP = 4;
+const BLOCK_H = SIZE * CHARS.length + GAP * (CHARS.length - 1);
 
 const S08: FC = () => {
   const frame = useCurrentFrame();
-  const amp = FN.p(frame, 8, 16, EASE.INKOUT);
-  const shakeX = beatShake(frame, 24) + beatShake(frame, 48);
+
+  // 100–125 整组隐（后半段纯黑呼吸由时序自然留出）
+  const out = 1 - FN.p(frame, 100, 125, EASE.IN);
+  // 左上余光：6% 上下的慢呼吸（不闪烁）
+  const glow = 0.8 + 0.2 * Math.sin((frame / 90) * Math.PI * 2);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
+    <AbsoluteFill style={{ backgroundColor: C.bg, overflow: 'hidden' }}>
+      {/* 左上极淡 paper 余光（局部 bloom，不铺满） */}
+      <LightWash
+        mode="bloom"
+        color="paper"
+        from={[180, 110]}
+        width={520}
+        opacity={0.06 * glow}
+        blur={80}
+      />
+
+      {/* 竖排七字：逐字亮起（30+i*6 起，20f 一字），整组隐在 100–125 */}
       <div
         style={{
           position: 'absolute',
-          inset: 0,
-          transform: `translate(${shakeX}px, ${PAGE.dy}px) scale(${PAGE.scale})`,
+          left: '50%',
+          top: (1080 - BLOCK_H) / 2,
+          transform: 'translateX(-50%)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: GAP,
         }}
       >
-        <Plate src="longwenbiamying/frames/G04a-v1.jpg" />
-
-        {COLUMNS.map((col, i) => {
-          const phase = (frame / 24) * Math.PI * 2 + i * 0.8;
-          const dy = Math.sin(phase) * 6 * amp;
-          const sy = 1 + 0.012 * Math.sin(phase);
+        {CHARS.map((ch, i) => {
+          const appear = FN.p(frame, 30 + i * 6, 30 + i * 6 + 20, EASE.INKOUT);
           return (
-            <div key={col.text}>
-              {/* 金 underlay 8%（延续 s07 全亮状态） */}
-              <div
-                style={{
-                  position: 'absolute',
-                  left: col.x - GRID.charSize / 2,
-                  top: GRID.blockTop,
-                  width: GRID.charSize,
-                  height: COL_H,
-                  background: C.gold,
-                  opacity: 0.08,
-                }}
-              />
-              <div
-                style={{
-                  position: 'absolute',
-                  left: col.x - GRID.pitch / 2,
-                  top: GRID.blockTop,
-                  width: GRID.pitch,
-                  height: COL_H,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  transform: `translateY(${dy}px) scaleY(${sy})`,
-                  transformOrigin: '50% 100%',
-                }}
-              >
-                {col.text.split('').map((ch) => (
-                  <span
-                    key={ch}
-                    style={{
-                      width: GRID.pitch,
-                      height: GRID.pitch,
-                      fontFamily: fontFamilies.serif,
-                      fontWeight: 700,
-                      fontSize: GRID.charSize,
-                      lineHeight: `${GRID.pitch}px`,
-                      textAlign: 'center',
-                      color: C.ink,
-                    }}
-                  >
-                    {ch}
-                  </span>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-
-        {/* 16 条页底波形：一条线，不是全屏频谱 */}
-        {Array.from({ length: BARS }, (_, i) => {
-          const h = 18 + 46 * Math.abs(Math.sin((frame / 24) * Math.PI * 2 + i * 0.55));
-          return (
-            <div
-              key={`bar-${i}`}
+            <span
+              key={`${ch}-${i}`}
               style={{
-                position: 'absolute',
-                left: BAR_X0 + i * BAR_STEP,
-                top: BAR_BASE - h,
-                width: 10,
-                height: h,
-                background: C.ink,
-                opacity: 0.3,
+                width: SIZE,
+                height: SIZE,
+                fontFamily: fontFamilies.serif,
+                fontWeight: 700,
+                fontSize: SIZE,
+                lineHeight: 1,
+                letterSpacing: 0,
+                textAlign: 'center',
+                color: C.paper,
+                opacity: appear * out,
               }}
-            />
+            >
+              {ch}
+            </span>
           );
         })}
       </div>
 
-      <CaptionInk cue="s08" />
+      {/* 静态纸纹：黑场 2–4%（不改 bg 色、非 #000；ShotShell 的 Grain 之外再压一层细纹） */}
+      <AbsoluteFill
+        style={{
+          pointerEvents: 'none',
+          opacity: 0.03,
+          mixBlendMode: 'overlay',
+          background: `repeating-linear-gradient(90deg, ${C.paper} 0 1px, transparent 1px 5px)`,
+        }}
+      />
     </AbsoluteFill>
   );
 };

@@ -1,168 +1,156 @@
+/* 镜 17 · 另两本退场，只留《龙文鞭影》 · 局部帧 [0,165) · 165f
+ *
+ * 分层：G03 纸面（满幅底图）→ 三本书并排（PaperCard 竖封 + 空白题签 + 封面内框 + 书根细线）
+ *       → 左右两本向画框外滑出（40–90）→ 单书居中慢推（90–165）+ 空白题签上一道扫光。
+ * 0f 硬切（入 cut）；出镜 cut 由 ShotShell 负责，本文件不画任何转场遮罩。
+ *
+ * 版式：正俯，三本中心同 y=540；左 210×560 / 中 260×640 / 右 230×600，书间 52px；
+ * 题签一律空白（s16 起题签待字，本镜为「留白如待填」）。
+ *
+ * 关键帧：0–30 中本落定（scale 1.008→1，EASE-INKOUT）；0–40 三本并排；
+ * 40–90 左右两本向两侧滑出（±830px、±7°，EASE-IN，滑出画框即止）；
+ * 90–165 单书居中慢推 scale 1→1.04（EASE-SLOW，origin 50% 50%）；
+ * 96–150 一道金色扫光掠过空白题签（gold 只当光，峰 13%）。
+ * seed：s17-dust（DustField）；书无随机。
+ */
 import type { FC } from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
-import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
+import { DustField } from '../components/DustField';
+import { LightWash } from '../components/LightWash';
+import { PaperCard } from '../components/PaperCard';
 import { Plate } from '../components/Plate';
 import { alpha } from '../components/ink';
-import { C, COMP, EASE, EL, FN } from '../motion-tokens';
+import { C, EASE, FN } from '../motion-tokens';
 
-/**
- * s17 · 72f · 1284–1356「我用手机搜『重华大孝』——搜索引擎答的和古书一模一样」
- *
- * 分层：G04a 古书页（4–28 LW-PAGE-DISSOLVE 溶解）→ 手机搜索界面 12–32 升起（COMP.uiRise）
- *       → 搜索框逐字写入「重华大孝」36–48（4f/字，COMP.textWrite）→ 结果卡 52 弹出（cardPop）
- *       → 卡片内容 56 起淡入；古页 12f 起 30% multiply 常驻，做「古今融合」底。
- * 资产：G04a-v1.jpg；手机 UI 纯代码（storyboard 未给 G/F 图，登记为代码替代）。
- * 转场：入 dipP 12 / 出 cut，归 ShotShell。
- * 纪律：搜索框 4 字逐字写入、不整句滑入；结果卡只弹一次；古页只留 30% 不叠满。
- */
-const SEARCH = ['重', '华', '大', '孝'];
+type BookSpec = { w: number; h: number; x: number; exit: number; rot: number; opacity: number };
+
+/** 三本书：左 / 中（留下）/ 右；exit = 滑出位移，rot = 滑出时微旋 */
+const BOOKS: BookSpec[] = [
+  { w: 210, h: 560, x: 673, exit: -830, rot: -7, opacity: 0.96 },
+  { w: 260, h: 640, x: 960, exit: 0, rot: 0, opacity: 1 },
+  { w: 230, h: 600, x: 1257, exit: 830, rot: 7, opacity: 0.96 },
+];
+
+/** 空白题签：宽 ≈ 封面 0.28、高 ≈ 封面 0.30，贴在上部（封面 0.15 处） */
+const slipOf = (b: BookSpec) => ({
+  w: Math.round(b.w * 0.28),
+  h: Math.round(b.h * 0.3),
+  top: Math.round(b.h * 0.15),
+});
+
+const Book: FC<{ spec: BookSpec; scale?: number }> = ({ spec, scale = 1 }) => {
+  const slip = slipOf(spec);
+  return (
+    <div style={{ position: 'absolute', transform: `scale(${scale})` }}>
+      {/* 纸页块：封面右 / 下露出书厚（正俯也能读成「一本书」而不是一张卡） */}
+      <div
+        style={{
+          position: 'absolute',
+          left: -spec.w / 2 + 12,
+          top: -spec.h / 2 + 14,
+          width: spec.w,
+          height: spec.h,
+          borderRadius: 2,
+          background: C.paperMuted,
+        }}
+      />
+      <PaperCard width={spec.w} height={spec.h} opacity={spec.opacity}>
+        {/* 封面内框：1px 淡墨，刻本封面语汇 */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 14,
+            border: `1px solid ${alpha(C.ink, 0.1)}`,
+            pointerEvents: 'none',
+          }}
+        />
+        {/* 空白题签：细框 + 微内影，留白待字 */}
+        <div
+          style={{
+            position: 'absolute',
+            left: (spec.w - slip.w) / 2,
+            top: slip.top,
+            width: slip.w,
+            height: slip.h,
+            border: `1px solid ${alpha(C.ink, 0.22)}`,
+            background: alpha(C.paperDeep, 0.6),
+            boxShadow: `inset 0 0 0 1px ${alpha(C.ink, 0.04)}, inset 0 1px 3px ${alpha(C.ink, 0.06)}`,
+            pointerEvents: 'none',
+          }}
+        />
+        {/* 书根细线（封面下缘装订位） */}
+        <div
+          style={{
+            position: 'absolute',
+            left: spec.w * 0.3,
+            width: spec.w * 0.4,
+            bottom: 24,
+            height: 1,
+            background: alpha(C.ink, 0.12),
+            pointerEvents: 'none',
+          }}
+        />
+      </PaperCard>
+    </div>
+  );
+};
 
 const S17: FC = () => {
   const f = useCurrentFrame();
-  const shown = COMP.textWrite(f, 36, 4);
-  const caret = COMP.caretBlink(f, 16);
-  const card = COMP.cardPop(f, 52);
-  const body = FN.p(f, 44, 56, EASE.SLOW);
+
+  // 0–30 中本落定；90–165 单书慢推
+  const settleQ = FN.p(f, 0, 30, EASE.INKOUT);
+  const pushQ = FN.p(f, 90, 165, EASE.SLOW);
+  const centerScale = (1.008 - 0.008 * settleQ) * (1 + 0.04 * pushQ);
+
+  // 40–90 左右两本滑出（加速离场）
+  const exitQ = FN.p(f, 40, 90, EASE.IN);
+
+  // 96–150 空白题签上一道扫光（gold 只当光）
+  const sweepQ = FN.p(f, 96, 150, EASE.SLOW);
+  const sweepOpacity = 0.13 * Math.sin(Math.PI * sweepQ);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: C.paper }}>
-      {/* 古书页：溶解 + 残留幽灵 */}
-      <div style={{ position: 'absolute', inset: 0, ...EL.pageDissolve(f, 4, 22) }}>
-        <Plate src="longwenbiamying/frames/G04a-v1.jpg" opacity={1} />
-      </div>
-      <Plate src="longwenbiamying/frames/G04a-v1.jpg" opacity={0.18 * FN.p(f, 12, 24)} blend="multiply" />
+    <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
+      <Plate src="longwenbiamying/frames/G03-v1.jpg" />
 
-      {/* 手机搜索界面 */}
-      <div style={{ position: 'absolute', left: 540, top: 92, width: 840, height: 752, ...COMP.uiRise(f, 12, 20) }}>
-        <div
-          style={{
-            width: '100%',
-            height: '100%',
-            background: C.paper,
-            borderRadius: 44,
-            border: `1px solid ${alpha(C.ink, 0.16)}`,
-            boxShadow: `0 30px 60px ${alpha(C.ink, 0.16)}`,
-            overflow: 'hidden',
-          }}
-        >
-          {/* 状态栏 */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              padding: '18px 34px 6px',
-              fontFamily: fontFamilies.sans,
-              fontSize: 18,
-              color: C.muted,
-            }}
-          >
-            <span>9:41</span>
-            <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              <span style={{ width: 18, height: 10, border: `1px solid ${alpha(C.ink, 0.35)}`, borderRadius: 2 }} />
-              <span style={{ width: 22, height: 12, border: `1px solid ${alpha(C.ink, 0.35)}`, borderRadius: 2 }} />
-            </span>
-          </div>
-
-          {/* 搜索框 */}
-          <div
-            style={{
-              margin: '18px 30px 0',
-              height: 76,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 14,
-              padding: '0 22px',
-              background: C.paperDeep,
-              borderRadius: 20,
-              border: `1px solid ${alpha(C.ink, 0.1)}`,
-            }}
-          >
-            {/* 放大镜 */}
-            <svg width="26" height="26" viewBox="0 0 26 26" style={{ flexShrink: 0 }}>
-              <circle cx="11" cy="11" r="7.5" fill="none" stroke={alpha(C.ink, 0.5)} strokeWidth="2" />
-              <line x1="16.5" y1="16.5" x2="23" y2="23" stroke={alpha(C.ink, 0.5)} strokeWidth="2" strokeLinecap="round" />
-            </svg>
-            <div style={{ display: 'flex', alignItems: 'center', fontFamily: fontFamilies.sans, fontSize: 38, color: C.ink }}>
-              {SEARCH.map((ch, i) => (
-                <span key={ch} style={{ opacity: shown > i ? 1 : 0 }}>
-                  {ch}
-                </span>
-              ))}
-              <span
-                style={{
-                  display: 'inline-block',
-                  width: 3,
-                  height: 40,
-                  marginLeft: 2,
-                  background: C.ink,
-                  opacity: 0.75 * caret,
-                }}
-              />
-            </div>
-          </div>
-
-          {/* 分类行 */}
-          <div
-            style={{
-              display: 'flex',
-              gap: 30,
-              padding: '16px 34px 0',
-              fontFamily: fontFamilies.sans,
-              fontSize: 20,
-              letterSpacing: 1,
-            }}
-          >
-            <span style={{ color: C.ink, borderBottom: `2px solid ${C.ink}`, paddingBottom: 6 }}>全部</span>
-            <span style={{ color: C.muted }}>百科</span>
-            <span style={{ color: C.muted }}>图片</span>
-            <span style={{ color: C.muted }}>古籍</span>
-          </div>
-
-          {/* 结果卡 */}
-          <div style={{ margin: '18px 30px 0', ...card }}>
+      {/* 三本书：0/2 两本随 exitQ 滑出，中间一本留下 */}
+      <div style={{ position: 'absolute', inset: 0 }}>
+        {BOOKS.map((book, i) => {
+          const isCenter = i === 1;
+          const dx = isCenter ? 0 : book.exit * exitQ;
+          const rot = isCenter ? 0 : book.rot * exitQ;
+          const dy = isCenter ? 0 : (i === 0 ? -6 : 6) * exitQ;
+          return (
             <div
+              key={`book-${book.w}`}
               style={{
-                border: `1px solid ${alpha(C.ink, 0.12)}`,
-                background: C.paper,
-                padding: '26px 28px',
-                boxShadow: `0 14px 26px ${alpha(C.ink, 0.08)}`,
+                position: 'absolute',
+                left: book.x,
+                top: 540,
+                transform: `translate(${dx}px, ${dy}px) rotate(${rot}deg)`,
               }}
             >
-              <div style={{ opacity: body }}>
-                <div style={{ fontFamily: fontFamilies.sans, fontSize: 18, color: C.muted, letterSpacing: 2 }}>
-                  百科 · 蒙学
-                </div>
-                <div style={{ marginTop: 10, fontFamily: fontFamilies.serif, fontWeight: 700, fontSize: 46, color: C.ink, letterSpacing: 4 }}>
-                  重华大孝
-                </div>
-                <div style={{ marginTop: 12, fontFamily: fontFamilies.serif, fontSize: 24, lineHeight: 1.7, color: alpha(C.ink, 0.8) }}>
-                  「重华」即虞舜之名，舜父顽母嚚，仍以孝闻。后世以「重华大孝」为蒙学典例，与「武穆精忠」对举。
-                </div>
-                <div style={{ marginTop: 14, fontFamily: fontFamilies.sans, fontSize: 19, color: C.muted, letterSpacing: 1 }}>
-                  《史记·五帝本纪》· 舜
-                </div>
-              </div>
+              <Book spec={book} scale={isCenter ? centerScale : 1} />
             </div>
-          </div>
-
-          {/* 底部搜索建议 */}
-          <div
-            style={{
-              margin: '18px 34px 0',
-              fontFamily: fontFamilies.sans,
-              fontSize: 19,
-              color: C.muted,
-              opacity: body * 0.9,
-              lineHeight: 2,
-            }}
-          >
-            相关搜索：武穆精忠 · 龙文鞭影 · 蒙学四字
-          </div>
-        </div>
+          );
+        })}
       </div>
 
+      {/* 扫光：掠过中央书封的空白题签 */}
+      <LightWash
+        mode="sweep"
+        color="gold"
+        from={[600, 360]}
+        to={[1380, 450]}
+        width={170}
+        opacity={sweepOpacity}
+        progress={sweepQ}
+        blur={30}
+      />
+
+      <DustField seed="s17-dust" count={10} goldRatio={0.15} wind={0.5} blend="multiply" opacity={0.6} />
       <CaptionInk cue="s17" />
     </AbsoluteFill>
   );

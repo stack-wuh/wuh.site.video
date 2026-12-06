@@ -1,4 +1,4 @@
-/* 镜 04 · 可今天，几乎没人翻它 · 局部帧 [0,90) · 90f
+/* 镜 04 · 可今天，几乎没人翻它 · 局部帧 [0,180) · 180f（v2 4 分钟版）
  *
  * 分层：G02 暖黑空场（满幅）+ 代码书架（4 排暗剪影书脊，G-LIB 缺口替代）+ 孤旧书（代码绘制，192×280）
  * + X 光柱 / 浮尘。入场 dipD 12f / 出镜 fade 14f 由 ShotShell 负责。
@@ -185,7 +185,9 @@ const OldBook: FC<{ scale?: number; opacity?: number }> = ({ scale = 1, opacity 
 const BEAM_MASK = `linear-gradient(118deg, transparent 16%, ${C.ink} 36%, ${C.ink} 62%, transparent 82%)`;
 
 const S04: FC = () => {
-  const frame = useCurrentFrame();
+  const rawFrame = useCurrentFrame();
+  // v2 4 分钟版时长重映射：旧 90f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
+  const frame = Math.min(89, Math.max(0, ((rawFrame - 18) * 89) / 156));
   const camQ = FN.p(frame, 12, 72, EASE.SLOW);
   const heroScale = 2.93 - 1.93 * FN.p(frame, 12, 66, EASE.SLOW);
   const heroOpacity = 1 - FN.p(frame, 58, 70, EASE.SLOW);

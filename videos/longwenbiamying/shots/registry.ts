@@ -23,6 +23,24 @@ import S20 from './s20';
 import S21 from './s21';
 import S22 from './s22';
 import S23 from './s23';
+import S24 from './s24';
+import S25 from './s25';
+import S26 from './s26';
+import S27 from './s27';
+import S28 from './s28';
+import S29 from './s29';
+import S30 from './s30';
+import S31 from './s31';
+import S32 from './s32';
+import S33 from './s33';
+import S34 from './s34';
+import S35 from './s35';
+import S36 from './s36';
+import S37 from './s37';
+import S38 from './s38';
+import S39 from './s39';
+import S40 from './s40';
+import S41 from './s41';
 
 export const shotRegistry: Record<string, FC> = {
   s01: S01,
@@ -48,4 +66,22 @@ export const shotRegistry: Record<string, FC> = {
   s21: S21,
   s22: S22,
   s23: S23,
+  s24: S24,
+  s25: S25,
+  s26: S26,
+  s27: S27,
+  s28: S28,
+  s29: S29,
+  s30: S30,
+  s31: S31,
+  s32: S32,
+  s33: S33,
+  s34: S34,
+  s35: S35,
+  s36: S36,
+  s37: S37,
+  s38: S38,
+  s39: S39,
+  s40: S40,
+  s41: S41,
 };

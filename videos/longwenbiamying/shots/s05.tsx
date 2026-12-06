@@ -1,89 +1,139 @@
-/* 镜 05 · “龙文”，是好马 · 局部帧 [0,72) · 72f
+/* 镜 05 · 一本没人翻的书，凭什么值得讲 · 局部帧 [0,150) · 150f（全片 F600–750）
  *
- * 分层：G03 纸底（满幅）+ F01c 水墨马（1920×1080 元素，multiply）+ X04 鞭影（全代码，WhipPath）。
- * 0f 硬切（与 s04 黑场形成 17:1 断崖，交接由 ShotShell 的 cut 负责）；出镜 dipP 12f 由 ShotShell 负责。
- * 本镜无字幕区遮挡（§5 s05）：马底抬到 y≈867，字幕区（bottom 120）保持干净。
+ * 分层：G08 一排旧书（Plate 1.064 = 2048/1920 原生满幅，不额外上采样）
+ *      → 暖黑压角（顶/底/右缘渐隐 + 22% 暖黑 multiply，把旧书收成暗书架里的一排）
+ *      → 左上 paper bloom 光（打亮书脊顶部与手背）+ 一道斜向薄光带
+ *      → F05a 白描手（rotate ≈18°，指尖从右下入画、掠过书脊、停在最底层那本上沿，没拿）
+ *      → 指尖微光（gold 只当光，按下时 7%）+ DUST-2。
+ * 入场 cut / 出镜 cut（manifest s05），本文件不自叠转场。
  *
- * 关键帧：6 鞭哨一颤（±0.8°，周期 14f，3 层拖尾 op .25/.12）；36 张力峰值（锚点 396）；
- * 马鬃 2 层错位 ±2px（周期 36f）、身呼吸 scaleY 1.004（48f）、头 1px；60–72 dipP。
- * seed：s05-whip-phase / s05-mane-*（§6.2）。
- *
- * 鞭影几何（v2 导演 P0′）：不再镜像——显式给 WhipPath from(1810,30)→to(1280,300)，弧向上鼓；
- * tip 落在马吻前上方（马朝右，鼻端≈1186,300），切过马头视线，不悬在画面高处空抽。
- * 绕 handle(1810,30) 旋转 ±0.8° 颤。
- * 底子仍是墨（非金），三股锥度 + 飞白由组件负责。
+ * 关键帧：0–10 手淡入（此时指尖还在画外右下）；6–42 指尖入画到 (704,524)（EASE-INKOUT）；
+ * 42–90 指尖沿书脊上沿缓滑 −36px（EASE-SLOW，悬停掠过）；92–100 下压 2.2px + 手 scale 1→0.994；
+ * 100–112 收回；112–150 指尖停在书脊上沿（缓落定 −3px）。
+ * 镜头：x +20→−40（EASE-SLOW，跟手横移 0.4% 画面），G 层 1.064 原生，无推拉。
+ * seed：s05-dust（浮尘）；手/光纯时序。
  */
 import type { FC } from 'react';
 import { AbsoluteFill, Img, staticFile, useCurrentFrame } from 'remotion';
+import { CameraRig } from '../../../brand/film-kit/CameraRig';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
+import { LightWash } from '../components/LightWash';
 import { Plate } from '../components/Plate';
-import { WhipPath } from '../components/WhipPath';
-import { C, COMP, EASE, FN } from '../motion-tokens';
+import { alpha } from '../components/ink';
+import { C, EASE, FN } from '../motion-tokens';
 
-/** 马：F01c 侧身、前蹄将抬未抬（P0′ 重出，实心墨蹄）；0.66 缩放 + 右移 90，马跨度≈484–1278、蹄底≈857 */
-const HORSE = { dx: 90, dy: -20, scale: 0.66 } as const;
+/** F05a 原生 2048×1152 映射到 1920×1080 后，食指指尖位置（像素） */
+const TIP = { x: 534.4, y: 383.4 } as const;
+/** 手层基准缩放与入场旋转 */
+const HAND = { scale: 0.58, rot: 24 } as const;
 
-/** 鬃毛 2 层 ghost：只取颈部上方区域（F01c 实测 x950–1320 / y90–400 → 46–65% / 8–35%） */
-const MANE_CLIP = 'polygon(46% 8%, 65% 8%, 65% 35%, 46% 35%)';
-
-/** 鞭影 wrapper：绕 handle(1810,30) 做 ±0.8° 颤；tip 指向马吻前上方 */
-const Whip: FC<{ angle: number; opacity: number; width?: number }> = ({ angle, opacity, width = 1.15 }) => (
-  <div style={{ position: 'absolute', inset: 0, transformOrigin: '1830px 90px', transform: `rotate(${angle}deg)` }}>
-    <WhipPath seed="s05-whip-phase" progress={1} width={width} opacity={opacity} from={[1830, 90]} to={[1250, 330]} bow={0.42} dry={0.5} ghost={false} />
-  </div>
-);
+/** 指尖轨迹端点（1920 坐标）：画外右下 → 书排中部 → 书脊上沿 */
+const PATH = { offX: 1650, offY: 1020, inX: 704, inY: 524, endX: 668, endY: 518 } as const;
 
 const S05: FC = () => {
   const frame = useCurrentFrame();
-  const mainAngle = COMP.whipTremble(frame) * FN.p(frame, 6, 10, EASE.INKOUT);
-  const trail2 = COMP.whipTremble(frame - 2) * FN.p(frame - 2, 6, 10, EASE.INKOUT);
-  const trail4 = COMP.whipTremble(frame - 4) * FN.p(frame - 4, 6, 10, EASE.INKOUT);
-  const breath = 1 + 0.004 * Math.sin((frame / 48) * Math.PI * 2);
+
+  // 6–42 入画；42–90 缓滑悬停；92–112 下压 2.2px 再收回；112–150 落定
+  const enter = FN.p(frame, 6, 42, EASE.INKOUT);
+  const glide = FN.p(frame, 42, 90, EASE.SLOW);
+  const press = FN.p(frame, 92, 100, EASE.INKOUT) * (1 - FN.p(frame, 100, 112, EASE.SLOW));
+  const rest = FN.p(frame, 112, 150, EASE.SLOW);
+
+  const tipX = PATH.offX + (PATH.inX - PATH.offX) * enter - 36 * glide - 3 * rest;
+  const tipY = PATH.offY + (PATH.inY - PATH.offY) * enter - 6 * glide + 2.2 * press;
+  const handScale = HAND.scale * (1 - 0.006 * press);
+  const handRot = HAND.rot + 1.2 * press;
+  const handIn = FN.p(frame, 0, 10, EASE.INKOUT);
+
+  // 镜头轻微跟手横移：x +20 → −40
+  const panQ = FN.p(frame, 0, 150, EASE.SLOW);
+  const cam = { scale: 1, x: 20 - 60 * panQ, y: 0, rot: 0 };
 
   return (
-    <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', inset: 0, ...FN.breathe(frame) }}>
-        <Plate src="longwenbiamying/frames/G03-v1.jpg" />
+    <AbsoluteFill style={{ backgroundColor: C.bg, overflow: 'hidden' }}>
+      <CameraRig cam={cam}>
+        {/* 一排旧书：G08 原生尺度满幅 */}
+        <Plate src="longwenbiamying/frames/G08-v1.jpg" scale={1.064} />
 
-        {/* 马：F01c 全幅元素 + 呼吸；鬃毛 2 层 ±2px 错位（乘纸底） */}
+        {/* 暖黑压角：把明亮的书排收进暗书架（顶 / 底 / 右缘渐隐 + 整体 22% multiply） */}
+        <AbsoluteFill
+          style={{
+            pointerEvents: 'none',
+            background: `linear-gradient(180deg, ${alpha(C.bg, 0.97)} 0%, ${alpha(C.bg, 0.78)} 9%, ${alpha(C.bg, 0.34)} 20%, transparent 36%)`,
+          }}
+        />
+        <AbsoluteFill
+          style={{
+            pointerEvents: 'none',
+            background: `linear-gradient(0deg, ${alpha(C.bg, 0.96)} 0%, ${alpha(C.bg, 0.62)} 9%, ${alpha(C.bg, 0.12)} 23%, transparent 36%)`,
+          }}
+        />
+        <AbsoluteFill
+          style={{
+            pointerEvents: 'none',
+            background: `linear-gradient(270deg, ${alpha(C.bg, 0.55)} 0%, ${alpha(C.bg, 0.12)} 10%, transparent 18%)`,
+          }}
+        />
+        <AbsoluteFill
+          style={{
+            pointerEvents: 'none',
+            background: `linear-gradient(90deg, ${alpha(C.bg, 0.55)} 0%, ${alpha(C.bg, 0.1)} 9%, transparent 16%)`,
+          }}
+        />
+        <AbsoluteFill
+          style={{ pointerEvents: 'none', backgroundColor: alpha(C.bg, 0.22), mixBlendMode: 'multiply' }}
+        />
+
+        {/* 手：白描手层，绕指尖（wrapper 原点）旋转；Img 偏移让指尖精确落在 (tipX, tipY) */}
         <div
           style={{
             position: 'absolute',
-            inset: 0,
-            transform: `translate(${HORSE.dx}px, ${HORSE.dy}px) scale(${HORSE.scale}) scaleY(${breath})`,
+            left: tipX,
+            top: tipY,
+            transform: `rotate(${handRot}deg)`,
+            transformOrigin: '0 0',
+            opacity: handIn,
           }}
         >
-          {[0, 1].map((layer) => (
-            <Img
-              key={`mane-${layer}`}
-              src={staticFile('longwenbiamying/elements/F01c-v2.png')}
-              style={{
-                position: 'absolute',
-                inset: 0,
-                width: '100%',
-                height: '100%',
-                mixBlendMode: 'multiply',
-                clipPath: MANE_CLIP,
-                transform: `translateX(${COMP.maneDrift(frame, layer)}px)`,
-                opacity: 0.32,
-              }}
-            />
-          ))}
           <Img
-            src={staticFile('longwenbiamying/elements/F01c-v2.png')}
-            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', mixBlendMode: 'multiply' }}
+            src={staticFile('longwenbiamying/elements/F05a-v1.png')}
+            style={{
+              position: 'absolute',
+              left: -TIP.x * handScale,
+              top: -TIP.y * handScale,
+              width: 1920 * handScale,
+              height: 1080 * handScale,
+            }}
           />
         </div>
 
-        {/* 鞭影：拖尾 2 层 + 主层（全代码 SVG 锥形，绕 handle 颤） */}
-        <Whip angle={trail4} opacity={0.12} width={0.72} />
-        <Whip angle={trail2} opacity={0.24} width={1.05} />
-        <Whip angle={mainAngle} opacity={0.85} width={1.5} />
-      </div>
+        {/* 指尖微光：金只当光，按下那几帧最亮（7%） */}
+        <LightWash
+          mode="bloom"
+          color="gold"
+          from={[tipX, tipY]}
+          width={86}
+          opacity={0.07 * press}
+          blur={26}
+        />
+      </CameraRig>
 
-      {/* DUST-2：12 颗，纸面 multiply */}
-      <DustField seed="s05-dust" count={12} goldRatio={0.15} wind={0.9} blend="multiply" opacity={0.6} />
+      {/* 左上光：打亮书脊顶部与手背（screen，局部 bloom + 一道斜向薄光带） */}
+      <LightWash mode="bloom" color="paper" from={[330, 180]} width={720} opacity={0.1} blur={92} />
+      <LightWash mode="bloom" color="gold" from={[460, 260]} width={430} opacity={0.05} blur={62} />
+      <LightWash
+        mode="sweep"
+        color="paper"
+        from={[60, 40]}
+        to={[1240, 430]}
+        width={230}
+        opacity={0.07}
+        blur={58}
+      />
+
+      {/* DUST-2：14 颗少量浮尘，暗底 screen */}
+      <DustField seed="s05-dust" count={14} goldRatio={0.2} wind={0.6} blend="screen" opacity={0.5} />
 
       <CaptionInk cue="s05" />
     </AbsoluteFill>
