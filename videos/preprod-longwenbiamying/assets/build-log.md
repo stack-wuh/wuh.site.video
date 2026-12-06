@@ -117,3 +117,10 @@ node node_modules/typescript/bin/tsc --noEmit -p tsconfig.ci.json # EXIT=0
 - **声音**：BGM 60s 母带 `loop` 铺满 240s（临时；待 240s 母带）。
 - **首轮样片复审（run 47656403764）**：s03/s05/s23 三处硬伤（空白版框页、白描手在暗底不可见、旧 24f 分组导致 2/3 空镜）+ s35 页纹成坐标纸 → 已修（s03 补淡墨列+明文 96px；s05 手反相纸白+screen+2048 映射修正；s23 改 4×67f 净窗口；s35 页纹减淡），二轮出片 run 47660580450。
 - **P1（下一轮）**：s28 换 G01+G12 重做新旧并置、s15 计数中段噪声、s18 末帧偏空、s35 合书手势、BGM 换 240s 母带。
+
+### 23 · 2026-12-06 深夜 · 4 分钟版三轮出片
+
+- run 47656403764（首轮）→ 47660580450（二轮）→ 47662652894（三轮）：41 镜全部渲染通过，母版 `20261206145334-longwenbiamying.mp4`（7200f / 240.0s / 1920×1080）落到 `out/delivery-v2/longwenbiamying-240s-v2-r3.mp4`。
+- 首轮硬伤：s03 空白版框页、s05 白描墨手在暗书架不可见、s23 旧 24f 分组导致 2/3 空镜；二轮修 → 三轮复验全部成立。
+- 方法沉淀：新镜由 4 个并行智能体按 `assets/v2-build-spec.md` 分 batch 实现（task-1..4），Lead 负责结构（storyboard/import/sync/transition-expect/captions/audio/时长重映射）与出片复审；单镜自检用「单文件 tsc + 关键帧目检」，集成门用 `scripts/shots.mjs check`。
+- 下一轮 P1：s23 组② 换 G09 实拍感、s28 新旧并置重做、s15 计数噪声、s07 提亮、s18 末帧、s14 信息密度、240s BGM 母带、SFX 清单。
