@@ -75,10 +75,9 @@ const S21: FC = () => {
             width: SCREEN.w,
             height: SCREEN.h,
             opacity: uiIn,
-            borderRadius: 8,
-            background: `linear-gradient(180deg, ${C.paper} 0%, transparent 72%)`,
-            mixBlendMode: 'screen',
-            boxShadow: `inset 0 0 60px ${alpha(C.paper, 0.08)}`,
+            borderRadius: 10,
+            background: `linear-gradient(180deg, ${C.paper} 0%, ${C.paper} 74%, ${C.paperDeep} 100%)`,
+            boxShadow: `inset 0 0 0 1px ${alpha(C.ink, 0.08)}, inset 0 0 60px ${alpha(C.ink, 0.06)}`,
           }}
         />
         <div
@@ -95,16 +94,16 @@ const S21: FC = () => {
             opacity: 0.85 * uiIn,
             fontFamily: fontFamilies.sans,
             fontWeight: 400,
-            color: C.paper,
+            color: alpha(C.ink, 0.86),
             textAlign: 'center',
             lineHeight: 1.55,
           }}
         >
           <div style={{ fontSize: 22, letterSpacing: '0.02em' }}>这一句，出自哪本书？</div>
           <div style={{ height: 18 }} />
-          <div style={{ fontSize: 18, opacity: 0.42 }}>《龙文鞭影》</div>
+          <div style={{ fontSize: 18, opacity: 0.55 }}>《龙文鞭影》</div>
           <div style={{ height: 6 }} />
-          <div style={{ fontSize: 18, opacity: 0.32 }}>《幼学琼林》</div>
+          <div style={{ fontSize: 18, opacity: 0.4 }}>《幼学琼林》</div>
         </div>
 
         {/* 手边的书：右缘代码书页叠（深墨封面板 + 3 层纸页边），68–78 顶页上翘 2px */}

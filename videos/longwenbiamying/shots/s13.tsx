@@ -32,7 +32,7 @@ const S13: FC = () => {
 
   const shake = CAM.shakeImpact(f, 30);
 
-  // 碎片 → 标签：44–56 同位 crossfade
+  // 碎片 → 标签：44–56 同位 crossfade；52–60 只收纸屑，标签保持到镜尾
   const fragOut = FN.p(f, 52, 60, EASE.IN);
 
   return (
@@ -114,7 +114,7 @@ const S13: FC = () => {
                   inset: 0,
                   background: C.paper,
                   boxShadow: `2px 2px 0 0 ${C.paperDeep}`,
-                  opacity: tagOp * (1 - fragOut),
+                  opacity: tagOp,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',

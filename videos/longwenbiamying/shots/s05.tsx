@@ -1,6 +1,6 @@
 /* 镜 05 · “龙文”，是好马 · 局部帧 [0,72) · 72f
  *
- * 分层：G03 纸底（满幅）+ F01a 水墨马（1920×1080 元素，multiply）+ X04 鞭影（全代码，WhipPath）。
+ * 分层：G03 纸底（满幅）+ F01c 水墨马（1920×1080 元素，multiply）+ X04 鞭影（全代码，WhipPath）。
  * 0f 硬切（与 s04 黑场形成 17:1 断崖，交接由 ShotShell 的 cut 负责）；出镜 dipP 12f 由 ShotShell 负责。
  * 本镜无字幕区遮挡（§5 s05）：马底抬到 y≈867，字幕区（bottom 120）保持干净。
  *
@@ -8,9 +8,10 @@
  * 马鬃 2 层错位 ±2px（周期 36f）、身呼吸 scaleY 1.004（48f）、头 1px；60–72 dipP。
  * seed：s05-whip-phase / s05-mane-*（§6.2）。
  *
- * 鞭影几何：WhipPath 默认 (1560,250)→tip(1020,840)（为 s06 挥鞭设计，tip 朝下）；本镜要「扬起
- * 不落下」，用 scaleY(−1) 垂直镜像得到 handle(1560,830)/tip(1020,240)，任何帧梢都高于马肩线；
- * 再绕 handle 旋转 ±0.8°。不修改 visuals 的 WhipPath 组件，只在镜内包一层 wrapper。
+ * 鞭影几何（v2 导演 P0′）：不再镜像——显式给 WhipPath from(1810,30)→to(1280,300)，弧向上鼓；
+ * tip 落在马吻前上方（马朝右，鼻端≈1186,300），切过马头视线，不悬在画面高处空抽。
+ * 绕 handle(1810,30) 旋转 ±0.8° 颤。
+ * 底子仍是墨（非金），三股锥度 + 飞白由组件负责。
  */
 import type { FC } from 'react';
 import { AbsoluteFill, Img, staticFile, useCurrentFrame } from 'remotion';
@@ -20,18 +21,16 @@ import { Plate } from '../components/Plate';
 import { WhipPath } from '../components/WhipPath';
 import { C, COMP, EASE, FN } from '../motion-tokens';
 
-/** 马：F01a 侧身、前蹄将抬未抬；下移让出字幕区，0.84 缩放后马底≈867 */
+/** 马：F01c 侧身、前蹄将抬未抬（P0′ 重出，实心墨蹄）；下移让出字幕区，0.84 缩放后马底≈858 */
 const HORSE = { dy: -110, scale: 0.84 } as const;
 
-/** 鬃毛 2 层 ghost：只取颈部上方区域（F01a 实测 x620–1000 / y380–600 → 30–53% / 33–56%） */
-const MANE_CLIP = 'polygon(30% 33%, 53% 33%, 53% 56%, 30% 56%)';
+/** 鬃毛 2 层 ghost：只取颈部上方区域（F01c 实测 x950–1320 / y90–400 → 46–65% / 8–35%） */
+const MANE_CLIP = 'polygon(46% 8%, 65% 8%, 65% 35%, 46% 35%)';
 
-/** 鞭影 wrapper：垂直镜像后绕 handle(1560,830) 做 ±0.8° 颤 */
-const Whip: FC<{ angle: number; opacity: number; width?: number }> = ({ angle, opacity, width = 1.2 }) => (
-  <div style={{ position: 'absolute', inset: 0, transformOrigin: '1560px 830px', transform: `rotate(${angle}deg)` }}>
-    <div style={{ position: 'absolute', inset: 0, transform: 'scaleY(-1)' }}>
-      <WhipPath seed="s05-whip-phase" progress={1} width={width} opacity={opacity} />
-    </div>
+/** 鞭影 wrapper：绕 handle(1810,30) 做 ±0.8° 颤；tip 指向马吻前上方 */
+const Whip: FC<{ angle: number; opacity: number; width?: number }> = ({ angle, opacity, width = 1.15 }) => (
+  <div style={{ position: 'absolute', inset: 0, transformOrigin: '1810px 30px', transform: `rotate(${angle}deg)` }}>
+    <WhipPath seed="s05-whip-phase" progress={1} width={width} opacity={opacity} from={[1810, 30]} to={[1280, 300]} bow={0.5} dry={0.85} />
   </div>
 );
 
@@ -47,7 +46,7 @@ const S05: FC = () => {
       <div style={{ position: 'absolute', inset: 0, ...FN.breathe(frame) }}>
         <Plate src="longwenbiamying/frames/G03-v1.jpg" />
 
-        {/* 马：F01a 全幅元素 + 呼吸；鬃毛 2 层 ±2px 错位（乘纸底） */}
+        {/* 马：F01c 全幅元素 + 呼吸；鬃毛 2 层 ±2px 错位（乘纸底） */}
         <div
           style={{
             position: 'absolute',
@@ -58,7 +57,7 @@ const S05: FC = () => {
           {[0, 1].map((layer) => (
             <Img
               key={`mane-${layer}`}
-              src={staticFile('longwenbiamying/elements/F01a-v1.png')}
+              src={staticFile('longwenbiamying/elements/F01c-v1.jpg')}
               style={{
                 position: 'absolute',
                 inset: 0,
@@ -72,14 +71,14 @@ const S05: FC = () => {
             />
           ))}
           <Img
-            src={staticFile('longwenbiamying/elements/F01a-v1.png')}
+            src={staticFile('longwenbiamying/elements/F01c-v1.jpg')}
             style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', mixBlendMode: 'multiply' }}
           />
         </div>
 
         {/* 鞭影：拖尾 2 层 + 主层（全代码 SVG 锥形，绕 handle 颤） */}
-        <Whip angle={trail4} opacity={0.12} width={0.9} />
-        <Whip angle={trail2} opacity={0.25} width={1.0} />
+        <Whip angle={trail4} opacity={0.12} width={0.82} />
+        <Whip angle={trail2} opacity={0.25} width={0.95} />
         <Whip angle={mainAngle} opacity={0.85} width={1.2} />
       </div>
 

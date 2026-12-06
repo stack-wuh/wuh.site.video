@@ -46,6 +46,8 @@ const S22: FC = () => {
             fontSize: 96,
             lineHeight: 1,
             color: C.ink,
+            // 纸色垫层：墨字压马身时保持笔画可读（P0-8；不是发光，是纸的厚度）
+            textShadow: `0 2px 0 ${C.paper}, 0 0 2px ${C.paper}, 0 0 18px ${C.paper}`,
           }}
         >
           {SIX.map((ch, i) => {

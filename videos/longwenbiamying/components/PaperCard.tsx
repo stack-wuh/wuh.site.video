@@ -49,7 +49,8 @@ export const PaperCard: FC<PaperCardProps> = ({
   const reverse = tone === 'reverse';
   const side = reverse ? alpha(C.paper, 0.22) : C.paperDeep;
   const charColor = reverse ? C.paper : C.ink;
-  const direction = layout === 'column' ? 'column' : 'row';
+  const isGrid = layout === 'grid';
+  const isRow = layout === 'row';
   return (
     <div
       style={{
@@ -72,11 +73,14 @@ export const PaperCard: FC<PaperCardProps> = ({
       {chars ? (
         <div
           style={{
-            display: 'grid',
-            gridTemplateColumns: layout === 'grid' ? '1fr 1fr' : undefined,
-            gridAutoFlow: layout === 'grid' ? 'row' : undefined,
-            flexDirection: direction,
-            placeItems: 'center',
+            display: isGrid ? 'grid' : 'flex',
+            gridTemplateColumns: isGrid ? '1fr 1fr' : undefined,
+            gridAutoFlow: isGrid ? 'row' : undefined,
+            flexDirection: isGrid ? undefined : isRow ? 'row' : 'column',
+            alignItems: isGrid ? undefined : 'center',
+            justifyContent: isGrid ? undefined : 'center',
+            gap: isRow ? charSize * 0.02 : 0,
+            placeItems: isGrid ? 'center' : undefined,
             fontFamily: fontFamilies.serif,
             fontWeight: 700,
             fontSize: charSize,

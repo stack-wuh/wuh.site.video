@@ -58,7 +58,7 @@ export const CaptionInk: FC<Props> = ({ cue, goldDot = false }) => {
 
   return (
     <AbsoluteFill style={{ pointerEvents: 'none', justifyContent: 'flex-end', alignItems: 'center', paddingBottom: bottom }}>
-      <div style={{ maxWidth: 1560, padding: '0 60px' }}>
+      <div style={{ maxWidth: 1560, padding: '0 60px', textAlign: 'center' }}>
         <span style={textStyle}>{text}</span>
         {goldDot ? (
           <span

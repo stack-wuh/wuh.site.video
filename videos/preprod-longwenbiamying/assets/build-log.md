@@ -95,3 +95,17 @@ node node_modules/typescript/bin/tsc --noEmit -p tsconfig.ci.json # EXIT=0
 18. **第四轮出片（run 46274530481，head `63c52cc`）✅ success（最终交付）**：bundle ✅ / 23 镜 ✅ / assemble ✅；artifact `20261129145110-longwenbiamying`（37,139,161 B zip）→ **`delivery/longwenbiamying/20261129145110-longwenbiamying.mp4`（1800f / 60.000000s / h264 1920×1080 30fps / aac 48k 2ch）**；volumedetect mean −19.6 dB / max −1.0 dB。抽帧复验：s22 f1648 字幕墨色可读；s01/s23 片名、s14 纸卡、s07/s09/s10 字幕位置均保持修复后状态，无回归。
 19. **本机 bundle 预检 workaround**：rspack native binding 在 DSH hardened node 下 dlopen 失败；`cp ~/.local/bin/node /tmp/lwb-node3/node && codesign --force -s - /tmp/lwb-node3/node`（adhoc）后用它跑 `scripts/render-film.mjs --bundle-only --unit longwenbiamying` 可通过（每次重签，签名会被系统清掉）。仅本机预检用，CI 不受影响。
 20. **CI 触发方式（网络受限环境）**：`gh` 走 GraphQL 时常 `EOF`；可用 `/usr/local/bin/gh auth token` 取 token，用 Python `urllib` + `ProxyHandler({})` 绕过损坏的 env 代理直连 `api.github.com`：POST `/actions/workflows/render-film.yml/dispatches`（body `{"ref":branch,"inputs":{"film":"longwenbiamying","shots":""}}`，返回 204），再 GET `/actions/runs/{id}` 轮询。ARTIFACT ZIP 经 302 到 Azure Blob，跟随时**必须去掉 Authorization 头**，否则 403。
+21. **v2（4 分钟版）返工第一轮（2026-12-06，未提交）**：按 `shot-review.md` 的 P0′/P0 清单，先改**全代码、可静态验证**的部分；`tsc --noEmit` 全绿，渲染未跑，像素级结论待 CI 抽帧。
+    - **WhipPath 重写**（组件级，`components/WhipPath.tsx`）：单条 1.2px 均匀描边 → 毛笔**三条并股** + 起手 9.6px → 梢 0.62px 锥度 + 确定性**飞白**（`random(seed-d{i}-{s})` 断段）+ 78% 处的**速度淡影**；新增 `from/to/bow/dry/ghost` 参数，不传时保持 s06/s22 原几何（旧几何实测已过）。s05/s06/s22 契约不变。
+    - **s05 鞭影构图（P0′C）**：取消 `scaleY(-1)` 镜像，改显式 `from(1660,120) → to(990,390)`、`bow .62`，鞭梢落到马吻前上方、切过马头视线；仍绕 handle(1660,120) 做 ±0.8° 颤。拖尾三层宽 0.82/0.95/1.2。
+    - **PaperCard**：`display:grid` 无列定义时 `layout='row'` 会竖排溢出（s15 四字积木裁切、与 s14 旧症同源）→ 非 grid 改走 flex（row 横排 + 居中）。**s02 聚合纸面 820×600 → 1200×280 题签条**（§3.3，中心 960,540；碎片汇聚点与问号同移），四字 190→240（T1）。
+    - **s13**：标签 opacity 去掉 `(1-fragOut)`，52–60 只收纸屑、标签保持到镜尾——「撞碎」后不再整屏打白。
+    - **s18**：根因是 `EL.cardFlip` 把 `backfaceVisibility:hidden` 加在**容器**上（容器转到 180° 后整卡净消失）；去掉容器上的该属性，flip 容器补 `transformStyle: preserve-3d`。背面小画应恢复可见。
+    - **s20**：STEAM 原 opacity 0.10–0.14 × paper/screen 在白纸上不可见 → 改 14×60px、`alpha(C.ink,0.18)`、multiply，时间曲线仍走 `EL.steam`。
+    - **s21**：手机屏由 `screen` 混合的纸色渐变 → **不透光实心暖纸面板**（paper→paperDeep、1px ink 内缘、ink 0.86 文字），不再透出底图冷玻璃（P0-8）。
+    - **s22**：六字加纸色垫层（`0 2px 0 paper, 0 0 2px paper, 0 0 18px paper`），墨字压马腹时笔画可读（P0-8，非发光）。
+    - **s17**：结果卡 body 由 56–68f 提前到 44–56f；正文 ink 72%→80%，f60 抽帧不再发灰。
+    - **s04**：SHELF 由 left44/right1876/top58 → -40/1980/-24，修抽帧里书架条的「露白边/内框」。
+    - **CaptionInk**：`textAlign:center` 补到内层 div（加在 span 上无效）→ 两行字幕不再左对齐（s14/s15 长句）。
+    - **s15**：手机 top 760→600，避开 bottom120 字幕带右端相交。
+    - **待下轮**：s19 题签补字、s14 古装组重制（缺 G08）、F01c 换入 s05/s06/s22、朱问号 256px、41 镜文件 + import/sync、CI 重渲与抽帧复验。

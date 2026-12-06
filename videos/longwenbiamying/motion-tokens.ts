@@ -306,7 +306,8 @@ export const EL = {
   /** rotateY 0→180°，perspective(1200)，10f */
   cardFlip: (f: number, start: number, dur = 10): CSSProperties => {
     const q = p(f, start, start + dur, EASE.SLOW);
-    return { transform: `perspective(1200px) rotateY(${q * 180}deg)`, backfaceVisibility: 'hidden' };
+    // 容器不注销背面（否则整张卡在 rotateY(180) 后净消失）；背面隐藏交给正/反两张面
+    return { transform: `perspective(1200px) rotateY(${q * 180}deg)` };
   },
 
   /* 2.4.3 运动 / 弹入系（14） */

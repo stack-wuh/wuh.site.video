@@ -23,7 +23,7 @@ const S17: FC = () => {
   const shown = COMP.textWrite(f, 36, 4);
   const caret = COMP.caretBlink(f, 16);
   const card = COMP.cardPop(f, 52);
-  const body = FN.p(f, 56, 68, EASE.SLOW);
+  const body = FN.p(f, 44, 56, EASE.SLOW);
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.paper }}>
@@ -137,7 +137,7 @@ const S17: FC = () => {
                 <div style={{ marginTop: 10, fontFamily: fontFamilies.serif, fontWeight: 700, fontSize: 46, color: C.ink, letterSpacing: 4 }}>
                   重华大孝
                 </div>
-                <div style={{ marginTop: 12, fontFamily: fontFamilies.serif, fontSize: 24, lineHeight: 1.7, color: alpha(C.ink, 0.72) }}>
+                <div style={{ marginTop: 12, fontFamily: fontFamilies.serif, fontSize: 24, lineHeight: 1.7, color: alpha(C.ink, 0.8) }}>
                   「重华」即虞舜之名，舜父顽母嚚，仍以孝闻。后世以「重华大孝」为蒙学典例，与「武穆精忠」对举。
                 </div>
                 <div style={{ marginTop: 14, fontFamily: fontFamilies.sans, fontSize: 19, color: C.muted, letterSpacing: 1 }}>

@@ -148,13 +148,13 @@ const S20: FC = () => {
               key={`s20-steam-${i}`}
               style={{
                 position: 'absolute',
-                left: CUP.cx - 30 + i * 24,
-                top: CUP.cy - CUP.body / 2 - 52,
-                width: 9,
-                height: 52,
+                left: CUP.cx - 36 + i * 26,
+                top: CUP.cy - CUP.body / 2 - 60,
+                width: 14,
+                height: 60,
                 borderRadius: 8,
-                background: `linear-gradient(180deg, transparent 0%, ${C.paper} 55%, transparent 100%)`,
-                mixBlendMode: 'screen',
+                background: `linear-gradient(180deg, transparent 0%, ${alpha(C.ink, 0.18)} 55%, transparent 100%)`,
+                mixBlendMode: 'multiply',
                 ...EL.steam(frame, 0, i),
               }}
             />

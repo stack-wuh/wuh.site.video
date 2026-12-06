@@ -11,7 +11,7 @@ import { C, CLAMP, EASE, FN } from '../motion-tokens';
  * s02 · 90f · 90–180「四个字都认识，连在一起不知道什么意思」
  *
  * 分层：G01 旧书特写（底图）→ 四张 280 纸方块（X，龙/文/鞭/影，竖列开始、飞散成 2×2）
- *       → 每块裂 5 条偏旁碎片 → 碎片汇聚回一张纸面 → 朱色问号在纸面落定。
+ *       → 每块裂 5 条偏旁碎片 → 碎片聚合成 1200×280 题签条（§3.3）→ 朱色问号落定。
  * 资产：G01-v1.jpg 已定稿；四字/问号/碎片全代码，无缺口。
  * 转场：入 dipD 12 / 出 dipP 12，遮罩全归 ShotShell（本文件不画转场）。
  * 朱面积：问号 240px、seal 填充 + paper 描边，全画面占比 < 0.4%（art-direction §2.2 朱三动机①）。
@@ -56,7 +56,7 @@ const S02: FC = () => {
       return {
         key: `${tile.i}-${j}`,
         x: interpolate(qConv, [0, 1], [ox, 960], CLAMP),
-        y: interpolate(qConv, [0, 1], [oy, 500], CLAMP),
+        y: interpolate(qConv, [0, 1], [oy, 540], CLAMP),
         w: wdt,
         h: len,
         rot: (random(`${seed}-rot`) - 0.5) * 10 * qOut,
@@ -65,7 +65,7 @@ const S02: FC = () => {
     }),
   );
 
-  // 纸面 + 朱问号（48–56 进；58–64、66–72 两次脉冲）
+  // 聚合题签条（art-direction §3.3：1200×280 中心 (960,540)）+ 朱问号（48–56 进；58–64、66–72 两次脉冲）
   const panel = FN.p(f, 42, 50, EASE.INKOUT);
   const qIn = FN.p(f, 48, 56, EASE.INKOUT);
   const pulse = (start: number) => FN.p(f, start, start + 6, EASE.INKOUT) - FN.p(f, start + 6, start + 12, EASE.INKOUT);
@@ -81,7 +81,7 @@ const S02: FC = () => {
         {/* 四字方块 */}
         {tiles.map((tile) => (
           <div key={tile.ch} style={{ position: 'absolute', left: tile.x, top: tile.y, opacity: tile.opacity }}>
-            <PaperCard width={280} height={280} charSize={190} chars={tile.ch} layout="row" />
+            <PaperCard width={280} height={280} charSize={240} chars={tile.ch} layout="row" />
           </div>
         ))}
 
@@ -103,13 +103,13 @@ const S02: FC = () => {
           />
         ))}
 
-        {/* 重组后的纸面 */}
-        <div style={{ position: 'absolute', left: 960, top: 500, opacity: panel }}>
+        {/* 聚合题签条：1200×280，中心 (960,540) */}
+        <div style={{ position: 'absolute', left: 960, top: 540, opacity: panel }}>
           <PaperCard
-            width={820}
-            height={600}
+            width={1200}
+            height={280}
             layout="row"
-            style={{ left: -410, top: -300, transform: `scale(${0.97 + 0.03 * panel})` }}
+            style={{ left: -600, top: -140, transform: `scale(${0.97 + 0.03 * panel})` }}
           />
         </div>
 
@@ -118,7 +118,7 @@ const S02: FC = () => {
           style={{
             position: 'absolute',
             left: 960,
-            top: 488,
+            top: 540,
             transform: `translate(-50%, -50%) scale(${qScale})`,
             opacity: qOpacity,
             fontFamily: fontFamilies.serif,

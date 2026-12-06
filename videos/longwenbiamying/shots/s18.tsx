@@ -65,7 +65,7 @@ const S18: FC = () => {
                 ...fly,
               }}
             >
-              <div style={{ position: 'relative', width: '100%', height: '100%', ...flip }}>
+              <div style={{ position: 'relative', width: '100%', height: '100%', transformStyle: 'preserve-3d', ...flip }}>
                 {/* 正面 */}
                 <div
                   style={{

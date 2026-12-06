@@ -24,7 +24,7 @@ import { LightWash } from '../components/LightWash';
 import { Plate } from '../components/Plate';
 import { C, EASE, FN } from '../motion-tokens';
 
-const SHELF = { left: 44, right: 1876, top: 58 } as const;
+const SHELF = { left: -40, right: 1980, top: -24 } as const;
 
 /** 三段书架：每段 [top, base]，plank 落在 base */
 const ROWS = [
