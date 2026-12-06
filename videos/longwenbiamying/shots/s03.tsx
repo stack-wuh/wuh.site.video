@@ -23,7 +23,15 @@ import { Plate } from '../components/Plate';
 import { C, EASE, FN } from '../motion-tokens';
 
 /** G04a 实测：8 竖列列心（1920 坐标），第 5 列 x=1063.5 落「明」 */
-const MING = { x: 1063.5, y: 500, size: 64 } as const;
+const MING = { x: 1063.5, y: 500, size: 96 } as const;
+
+/** 版心淡墨列（《龙文鞭影》一东前四句），只做纸面层次，不抢「明」 */
+const COLUMNS = [
+  { x: 700, chars: '粗成四字诲尔童蒙' },
+  { x: 862, chars: '重华大孝武穆精忠' },
+  { x: 1226, chars: '经史子集典故两千' },
+  { x: 1388, chars: '四字一句两句一联' },
+] as const;
 
 /** 光带：104° 长轴、560px 厚；中心从左上扫到右下 */
 const SWEEP_DEG = 104;
@@ -95,7 +103,31 @@ const S03: FC = () => {
           {/* 纸面提亮 3%（受光时） */}
           <AbsoluteFill style={{ pointerEvents: 'none', opacity: paperLift, mixBlendMode: 'screen', background: C.paper }} />
 
-          {/* 代码字「明」：64px，落第 5 列列心；受光 ink 明暗变化 */}
+          {/* 版心淡墨列：给白页一点印刷层次（墨 16%，只在光线附近略提） */}
+          {COLUMNS.map((col) => (
+            <div
+              key={col.x}
+              style={{
+                position: 'absolute',
+                left: col.x,
+                top: 300,
+                transform: 'translateX(-50%)',
+                writingMode: 'vertical-rl',
+                fontFamily: fontFamilies.serif,
+                fontWeight: 400,
+                fontSize: 40,
+                lineHeight: 1.85,
+                letterSpacing: 6,
+                color: C.ink,
+                opacity: 0.16 + 0.06 * lit,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {col.chars}
+            </div>
+          ))}
+
+          {/* 代码字「明」：96px，落第 5 列列心；受光 ink 明暗变化 */}
           <div
             style={{
               position: 'absolute',

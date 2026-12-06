@@ -18,8 +18,8 @@ import { C, COMP, EASE, FN } from '../motion-tokens';
 
 const GroupFrame: FC<{ children: ReactNode; bg: string }> = ({ children, bg }) => {
   const rawFrame = useCurrentFrame();
-  // v2 4 分钟版时长重映射：旧 96f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
-  const f = Math.min(95, Math.max(0, ((rawFrame - 16) * 95) / 268));
+  // 每组 67f（4 组 = 268f 净窗口）；组内把 67f 拉回旧 96f 的节拍（弹入/hold/退出）
+  const f = Math.min(95, (rawFrame / 66) * 95);
   const pop = FN.p(f, 0, 4, EASE.BACK);
   const hold = FN.p(f, 4, 18, EASE.DRIFT);
   const out = FN.p(f, 18, 24, EASE.IN);
@@ -239,7 +239,7 @@ const G4: FC = () => (
 const S14: FC = () => (
   <AbsoluteFill style={{ backgroundColor: C.paper }}>
     {[0, 1, 2, 3].map((g) => (
-      <Sequence key={g} from={g * 24} durationInFrames={24} name={`s14-g${g + 1}`}>
+      <Sequence key={g} from={16 + g * 67} durationInFrames={67} name={`s23-g${g + 1}`}>
         {g === 0 ? <G1 /> : g === 1 ? <G2 /> : g === 2 ? <G3 /> : <G4 />}
       </Sequence>
     ))}

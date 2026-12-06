@@ -23,8 +23,8 @@ import { Plate } from '../components/Plate';
 import { alpha } from '../components/ink';
 import { C, EASE, FN } from '../motion-tokens';
 
-/** F05a 原生 2048×1152 映射到 1920×1080 后，食指指尖位置（像素） */
-const TIP = { x: 534.4, y: 383.4 } as const;
+/** F05a 原图 2048×1152 内食指指尖位置（像素，原图坐标） */
+const TIP = { x: 570, y: 409 } as const;
 /** 手层基准缩放与入场旋转 */
 const HAND = { scale: 0.58, rot: 24 } as const;
 
@@ -102,8 +102,12 @@ const S05: FC = () => {
               position: 'absolute',
               left: -TIP.x * handScale,
               top: -TIP.y * handScale,
-              width: 1920 * handScale,
-              height: 1080 * handScale,
+              width: 2048 * handScale,
+              height: 1152 * handScale,
+              // 暗书架上墨线手会消失：反相成纸白色描，screen 叠光（不是发光描边，是纸/光关系）
+              filter: 'invert(1) sepia(0.25) saturate(1.1)',
+              mixBlendMode: 'screen',
+              opacity: 0.92,
             }}
           />
         </div>

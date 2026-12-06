@@ -57,7 +57,8 @@ const HAND_PRESS_DX = HAND.pressTipX - HAND.tipBaseX;
 /** 刻本页纹：44px 竖列 + 列内 20×15 字块（远看是竖排字，不是坐标纸） */
 const PAGE_TEXTURE = [
   `repeating-linear-gradient(90deg, ${C.paper} 0 12px, transparent 12px 32px)`,
-  `repeating-linear-gradient(180deg, ${alpha(C.ink, 0.1)} 0 16px, transparent 16px 32px)`,
+  `repeating-linear-gradient(180deg, ${alpha(C.ink, 0.05)} 0 15px, transparent 15px 31px)`,
+  `linear-gradient(180deg, ${alpha(C.paper, 0.42)} 0%, ${alpha(C.paper, 0.42)} 100%)`,
 ].join(',');
 
 /** 封面布纹：两组斜向纤维 */
