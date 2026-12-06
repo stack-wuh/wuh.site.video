@@ -42,8 +42,8 @@ const BOOK = {
   pageTop: 175,
   closeStart: 70,
   closeEnd: 100,
-  shiftStart: 102,
-  shiftEnd: 126,
+  shiftStart: 96,
+  shiftEnd: 122,
   shiftX: 198,
 } as const;
 
@@ -56,8 +56,8 @@ const HAND_PRESS_DX = HAND.pressTipX - HAND.tipBaseX;
 
 /** 刻本页纹：44px 竖列 + 列内 20×15 字块（远看是竖排字，不是坐标纸） */
 const PAGE_TEXTURE = [
-  `repeating-linear-gradient(90deg, ${C.paper} 0 9px, transparent 9px 29px)`,
-  `repeating-linear-gradient(180deg, ${alpha(C.ink, 0.15)} 0 15px, transparent 15px 29px)`,
+  `repeating-linear-gradient(90deg, ${C.paper} 0 12px, transparent 12px 32px)`,
+  `repeating-linear-gradient(180deg, ${alpha(C.ink, 0.1)} 0 16px, transparent 16px 32px)`,
 ].join(',');
 
 /** 封面布纹：两组斜向纤维 */
@@ -84,7 +84,7 @@ const S35: FC = () => {
   const dxR =
     HAND_OUT_DX -
     (HAND_OUT_DX - HAND_PRESS_DX) * inP +
-    HAND.sweep * (Math.cos(thetaRad) - 1) * thetaP +
+    Math.max(-646, HAND.sweep * (Math.cos(thetaRad) - 1)) +
     120 * relR;
   const dyR = HAND.dy + 46 * relR;
   const handR = 1 - FN.p(frame, 104, 128, EASE.INKOUT);
@@ -97,7 +97,7 @@ const S35: FC = () => {
 
   // 书缝：96–104 起亮，118–140 回落到 18% 常驻；flash 只给合拢瞬间
   const seamIn = FN.p(frame, 96, 104, EASE.INKOUT);
-  const seamSettle = 1 - 0.82 * FN.p(frame, 118, 140, EASE.SLOW);
+  const seamSettle = 1 - 0.55 * FN.p(frame, 118, 140, EASE.SLOW);
   const seamOp = seamIn * seamSettle * 0.92;
   const flash = FN.p(frame, 96, 102, EASE.INKOUT) * (1 - FN.p(frame, 104, 122, EASE.INKOUT));
   // 页口纸页侧边（合拢后才看得见）

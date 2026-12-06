@@ -93,7 +93,7 @@ const CUES: CaptionCue[] = [
   // s33
   { id: 's33', cue: 1, text: '搜到的，全是三分钟讲完', start: 12, end: 138, bottom: 120, tone: 'ink' },
   // s34
-  { id: 's34', cue: 1, text: '你知道它存在，可你没读过', start: 12, end: 126, bottom: 120, tone: 'paper' },
+  { id: 's34', cue: 1, text: '你知道它存在，可你没读过', start: 40, end: 126, bottom: 120, tone: 'paper' },
   // s35
   { id: 's35', cue: 1, text: '它不厚。只是你一直没翻开', start: 24, end: 126, bottom: 120, tone: 'ink' },
   // s37
