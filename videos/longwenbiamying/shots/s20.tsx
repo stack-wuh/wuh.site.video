@@ -62,7 +62,7 @@ const S20: FC = () => {
             }}
           />
           {/* 新版书平放：G12 封面抠底 v2，转 90° 平放在纸面（书脊/四眼线装朝上） */}
-          <Plate src="longwenbiamying/frames/G12-cutout-v2.png" scale={0.5} rotate={-90} x={160} y={-10} />
+          <Plate src="longwenbiamying/frames/G12-cutout-v2.png" scale={0.505} rotate={-92.5} x={160} y={-10} />
           {/* 页口：书底沿 3 层纸页边（“不厚”要读得出） */}
           {[0, 1, 2].map((i) => (
             <div

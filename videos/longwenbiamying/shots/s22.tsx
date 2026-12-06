@@ -82,7 +82,7 @@ const S22: FC = () => {
           opacity={0.9}
           progress={whipQ}
         />
-        <WhipPath from={[1560, 250]} to={[1020, 840]} curve={0.32} dry={0.28} progress={whipQ} color={alpha(C.ink, 0.38)} width={1.2} opacity={0.8} />
+        <WhipPath from={[1560, 250]} to={[1020, 840]} curve={0.32} dry={0} progress={whipQ} color={alpha(C.ink, 0.34)} width={1.1} opacity={0.75} />
 
         {/* 鞭梢起光 */}
         <div
