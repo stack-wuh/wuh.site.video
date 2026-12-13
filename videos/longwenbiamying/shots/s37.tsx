@@ -3,131 +3,128 @@ import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
-import { LightWash } from '../components/LightWash';
 import { Plate } from '../components/Plate';
-import { WhipPath } from '../components/WhipPath';
+import { ShadowWhip } from '../components/ShadowWhip';
 import { alpha } from '../components/ink';
-import { C, CAM, COMP, EASE, EL, FN } from '../motion-tokens';
+import { C, EASE, FN } from '../motion-tokens';
 
 /**
- * s22 · 90f · 1620–1710「好马看见鞭影，不用打，自己就跑」
+ * s37 · 240f · 6255–6495「它一直在那儿，只是你没注意过」
  *
- * 分层：G03 纸（底图）→ 六字「好马看见鞭影」浮起（12–32）→ 字化鞭影（30–46）
- *       → 光弧扫过（34–50，LIGHT-ARC + WHIP）→ 光中马远去（54–88，HORSE-RUN-AWAY）。
- * 纪律：鞭影是「一道光」不是实体鞭（金 glow 为主、墨线只做骨架）；马是「远去」不是冲镜；
- *       字→鞭只 crossfade + 位移，不做 path morph；最后 20f 光必须收（bloom 末 10f 收）。
- * 资产：G03-v1.jpg + F01b-v3.png + 代码字/鞭/光。转场：入 dipP 12 / 出 fade 12，归 ShotShell。
+ * 导演口径（v3，2026-12-13）：鞭影 = 自驱。这一镜是它的收束——
+ * 那道影从来没有落下过，它只是先一步走到了前面；马看见它，就一直自己跑下去。
+ * 所以画面里：**只有影，没有鞭**；影最后消失，马并不因此停下（它已经不需要被抽了）。
+ *
+ * 节拍：
+ *   0–48  纸面安静，一道影自画外右侧缓缓扫入，悬在中右（“它一直在那儿”）
+ *   40–92 马自左下入画（scale 0.42，小），看见影 → 跟着影的方向跑（间距恒定）
+ *   96–172 影在前引，马在后跟；两者一起向右缓推
+ *   150–200 影变淡、越过画缘消失；马仍继续跑（自驱成立），215 前跑出右缘
+ *   196–240 纸面剩一道极淡的影痕；书名轮廓「龙文鞭影」在纸面上慢慢显影（影的来源就是这本书）
+ *
+ * 分层：G03 纸 → 马（F01b-v3 multiply）→ 影（multiply）→ 影痕 → 书名轮廓 → 蹄尘 → 字幕。
+ * 转场：入 fade·14f / 出 fade·12f。
+ * 纪律：全片唯一一处“影先消失、马还在跑”，用来立自驱；不做鞭子实体、不做抽打、不做发光字。
  */
-const SIX = ['好', '马', '看', '见', '鞭', '影'];
+const S37: FC = () => {
+  const f = useCurrentFrame();
 
-const S22: FC = () => {
-  const rawFrame = useCurrentFrame();
-  // v2 4 分钟版时长重映射：旧 90f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
-  const f = Math.min(89, Math.max(0, ((rawFrame - 20) * 89) / 202));
-  const shake = CAM.shakeImpact(f, 46);
-  const whipQ = FN.p(f, 34, 50, EASE.INKOUT);
-  const horse = EL.horseRunAway(f, 54);
+  // 影：入场 → 前引 → 变淡消失
+  const shadowIn = FN.p(f, 6, 44, EASE.INKOUT);
+  const shadowFade = FN.p(f, 150, 200, EASE.SLOW);
+  const shadowOp = (0.2 * shadowIn) * (1 - 0.92 * shadowFade);
+  const shadowProgress = FN.p(f, 4, 52, EASE.SLOW);
+
+  // 马：40f 入画，跟随影；影消失后继续跑，速度不减
+  const runQ = FN.p(f, 40, 226, EASE.IN);
+  const horseX = -420 + 1080 * runQ;
+  const horseY = 120 + 26 * runQ;
+  const horseOp = 0.94 * FN.p(f, 36, 64, EASE.INKOUT);
+  // 影在前：梢部离马鼻端 ~250px（它永远追不上，也不需要追得上）
+  const tipX = horseX + 720 - 40 * shadowFade;
+  const tipY = 470 + 20 * runQ;
+  const rootX = 2140 + 120 * runQ;
+
+  // 残影：只给速度感
+  const trail = FN.p(f, 80, 180, EASE.SLOW);
+  const trails = [
+    { x: horseX - 30 * trail, op: 0.18 * trail },
+    { x: horseX - 58 * trail, op: 0.08 * trail },
+  ];
+
+  // 影痕：影消失后，纸面上还剩一道没散尽的痕（196–240 慢慢淡）
+  const residue = FN.p(f, 186, 232, EASE.SLOW) * 0.08;
+
+  // 书名轮廓：196–236 显影（“它一直在那儿”的答案）
+  const titleQ = FN.p(f, 196, 238, EASE.SLOW);
+  const OUTLINE = ['龙', '文', '鞭', '影'];
 
   return (
-    <AbsoluteFill style={{ backgroundColor: C.paper }}>
+    <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
       <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
 
-      <AbsoluteFill style={{ transform: `translate(${shake.x}px, ${shake.y}px)` }}>
-        {/* 六字：浮起 → 化鞭 */}
-        <div
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: 520,
-            display: 'flex',
-            justifyContent: 'center',
-            gap: 8,
-            fontFamily: fontFamilies.serif,
-            fontWeight: 700,
-            fontSize: 96,
-            lineHeight: 1,
-            color: C.ink,
-            // 纸色垫层：墨字压马身时保持笔画可读（P0-8；不是发光，是纸的厚度）
-            textShadow: `0 2px 0 ${C.paper}, 0 0 2px ${C.paper}, 0 0 18px ${C.paper}`,
-          }}
-        >
-          {SIX.map((ch, i) => {
-            const floatIn = EL.charFloat(f, 12 + i * 3);
-            const floatOp = Number(floatIn.opacity ?? 0);
-            const toWhip = EL.charToWhip(f, 30 + i * 2);
-            return (
-              <span
-                key={ch}
-                style={{
-                  ...floatIn,
-                  opacity: floatOp * Math.pow(toWhip.opacity, 3.2),
-                  display: 'inline-block',
-                  transform: `${floatIn.transform} translate(${toWhip.dx}px, ${toWhip.dy}px)`,
-                }}
-              >
-                {ch}
-              </span>
-            );
-          })}
-        </div>
+      {/* 影：唯一的前引者 */}
+      <ShadowWhip
+        from={[rootX, 300]}
+        to={[tipX, tipY]}
+        bow={0.22}
+        thickness={54}
+        opacity={shadowOp}
+        blur={9}
+        progress={shadowProgress}
+        wobble={1.6}
+      />
 
-        {/* 光弧（金）+ 鞭骨架（墨 0.35）+ 辉光 */}
-        <LightWash
-          mode="arc"
-          color="gold"
-          from={[1560, 250]}
-          to={[1020, 840]}
-          width={10}
-          curve={0.32}
-          blur={34}
-          opacity={0.9}
-          progress={whipQ}
+      {/* 影消失后残留的一道痕：不是鞭，是纸记住了影 */}
+      {residue > 0.001 ? (
+        <ShadowWhip
+          from={[1840, 372]}
+          to={[700, 742]}
+          bow={0.22}
+          thickness={46}
+          opacity={residue}
+          blur={14}
+          progress={1}
+          layers={2}
         />
-        <WhipPath from={[1560, 250]} to={[1020, 840]} curve={0.32} dry={0} progress={whipQ} color={alpha(C.ink, 0.34)} width={1.1} opacity={0.75} />
+      ) : null}
 
-        {/* 鞭梢起光 */}
-        <div
-          style={{
-            position: 'absolute',
-            left: 1020,
-            top: 826,
-            width: 260,
-            height: 260,
-            borderRadius: '50%',
-            background: `radial-gradient(circle, ${alpha(C.gold, 0.5)} 0%, ${alpha(C.gold, 0)} 62%)`,
-            mixBlendMode: 'screen',
-            opacity: 0.6 * whipQ,
-            transform: 'translate(-50%, -50%)',
-          }}
-        />
+      {/* 马：先看见，再自己跑；影没了它也还在跑 */}
+      <div style={{ position: 'absolute', inset: 0, opacity: horseOp }}>
+        {trails.map((tr, i) => (
+          <Plate key={i} src="longwenbiamying/elements/F01b-v3.png" blend="multiply" scale={0.42} x={tr.x} y={horseY} opacity={tr.op} />
+        ))}
+        <Plate src="longwenbiamying/elements/F01b-v3.png" blend="multiply" scale={0.42} x={horseX} y={horseY} opacity={0.95} />
+      </div>
 
-        {/* 光中马远去：整层 translate+scale（原图居中，靠 Plate 的 x/y 定起点） */}
-        <AbsoluteFill style={{ ...horse }}>
-          <Plate src="longwenbiamying/elements/F01b-v3.png" blend="multiply" scale={0.8} x={150} y={46} opacity={0.95} />
-        </AbsoluteFill>
+      {/* 书名轮廓：影的来处。极淡、只描边，像印在纸上的原字被侧光擦出来 */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 960,
+          top: 420,
+          transform: 'translate(-50%, -50%)',
+          display: 'flex',
+          fontFamily: fontFamilies.serif,
+          fontWeight: 700,
+          fontSize: 132,
+          lineHeight: 1,
+          letterSpacing: 30,
+          color: 'transparent',
+          WebkitTextStroke: `1.5px ${alpha(C.ink, 0.52)}`,
+          opacity: titleQ,
+        }}
+      >
+        {OUTLINE.map((ch) => (
+          <span key={ch}>{ch}</span>
+        ))}
+      </div>
 
-        {/* 整体 bloom：40–70，末 10f 收 */}
-        <div
-          style={{
-            position: 'absolute',
-            left: 1180,
-            top: 560,
-            width: 720,
-            height: 720,
-            borderRadius: '50%',
-            background: `radial-gradient(circle, ${alpha(C.gold, 0.6)} 0%, ${alpha(C.gold, 0)} 60%)`,
-            mixBlendMode: 'screen',
-            transform: 'translate(-50%, -50%)',
-            ...COMP.lightBloom(f, 40),
-          }}
-        />
-      </AbsoluteFill>
+      <DustField seed="s37-dust" count={12} goldRatio={0.1} wind={0.6} blend="multiply" opacity={0.26} />
 
-      <DustField seed="s22-dust" count={16} goldRatio={0.6} wind={1.2} blend="screen" opacity={0.9} />
       <CaptionInk cue="s37" />
     </AbsoluteFill>
   );
 };
 
-export default S22;
+export default S37;

@@ -5,118 +5,130 @@ import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
 import { LightWash } from '../components/LightWash';
 import { Plate } from '../components/Plate';
-import { WhipPath } from '../components/WhipPath';
+import { ShadowWhip } from '../components/ShadowWhip';
 import { alpha } from '../components/ink';
-import { C, EASE, EL, FN } from '../motion-tokens';
+import { C, EASE, FN } from '../motion-tokens';
 
 /**
- * s06 · 72f · 432–504「好马看见鞭影，不用打，自己就跑」
+ * s10 · 180f · 1380–1560「好马看见鞭影，不用打就跑。这本书，就是那道鞭影」
  *
- * 分层：G03 空纸（底图）→ F01b 奔马（multiply，含 2 层残影）→ X 鞭影（0–14 crossfade 成光弧）
- *       → 光弧 draw（10–32）→ 四字轮廓「龙文鞭影」（40–68 逐字左→右描出）→ 亮度脉冲（26–44）。
- * 资产：G03-v1.jpg、F01b-v3.png 已定稿；光弧/轮廓字全代码。
- * 转场：入 dipP 10 / 出 cut，遮罩归 ShotShell。
- * 纪律：拉镜 1.055→1.000（F 层上限 1.10）；光弧是金不是白；轮廓字只描边不发光（§7 禁止清单）。
+ * 导演口径（v3，2026-12-13）：自驱力。鞭子自始至终没有落下，也没有抽打动作——
+ * 马看见影子，自己起了步，一路追着那道影子跑；影子始终在它前面，它永远追不上，也不需要追上。
+ * 「这本书，就是那道鞭影」= 影子最后化成一束光/一道前引的痕：不是力量，是提示。
+ *
+ * 画面语言：
+ * - 全程无鞭子实体，只有深色的虚焦投影（ShadowWhip, multiply）在前引；
+ * - 马在后，与影子保持 ~210px 的间距，间距不缩不涨（不是追逐打闹，是被同一道影引着走）；
+ * - 100f 起影子开始「化光」：墨影淡出（0.21→0.05），同一条轨迹上起一道极细金线（LightWash arc）——
+ *   暗示：影子不是鞭子，是这本书给的那一点光；
+ * - 书名轮廓「龙文鞭影」只在纸面上极淡描出（不是发光字），与影子/金线同一方向。
+ *
+ * 分层：G03 纸 → 书名轮廓 → 马（F01b-v3 奔马 multiply，2 层残影）→ 影子→金线 → 蹄尘 → 字幕。
+ * 转场：入 dipP·10f / 出 dipP·10f。
  */
-const S06: FC = () => {
-  const rawFrame = useCurrentFrame();
-  // v2 4 分钟版时长重映射：旧 72f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
-  const f = Math.min(71, Math.max(0, ((rawFrame - 16) * 71) / 148));
+const S10: FC = () => {
+  const f = useCurrentFrame();
 
-  // 慢拉：1.055 → 1.000
-  const camScale = 1.055 - 0.055 * FN.p(f, 0, 72, EASE.SLOW);
+  // 拉镜：1.04 → 1.00（跟随马起步，慢）
+  const cam = 1.045 - 0.045 * FN.p(f, 0, 150, EASE.SLOW);
 
-  // 马：入场淡入 + LW-HORSE-RUN（x −70→+80，EASE-IN，残影 −6f / −12f）
-  const horseIn = FN.p(f, 6, 18, EASE.INKOUT);
-  const run = EL.horseRun(f, 26, 36);
+  // 马：0f 已起步（不是被抽起来，是看见影子的那一瞬就动了），30→150 加速走完画面 1/2
+  const runQ = FN.p(f, 8, 160, EASE.IN);
+  const horseX = -360 + 880 * runQ;
+  const horseY = 46 - 6 * runQ; // 轻微下沉→抬升，读成“跑起来”
+  const horseOp = 0.92 * FN.p(f, 4, 18, EASE.INKOUT);
 
-  // 鞭影 → 光弧：8–14 crossfade；光弧 10–32 draw
-  const whipOpacity = 0.85 * (1 - FN.p(f, 8, 14, EASE.SLOW));
-  const arcProgress = FN.p(f, 10, 32, EASE.INKOUT);
-  const arcOpacity = 0.9 * FN.p(f, 8, 12, EASE.INKOUT);
+  // 残影（速度感）：两层，只随速度出现，不打散
+  const trail = FN.p(f, 30, 120, EASE.SLOW);
+  const trails = [
+    { x: horseX - 34 * trail, op: 0.22 * trail },
+    { x: horseX - 66 * trail, op: 0.1 * trail },
+  ];
 
-  // 亮度 1.00 → 1.10 → 1.03（用 paper screen 叠加近似）
-  const brighten = 0.1 * Math.sin(Math.PI * FN.p(f, 26, 44, EASE.SLOW));
+  // 影子：先于马，始终在前引；梢部比鼻端再前 ~120px；影子根部在画外右上
+  const sRootX = 2160 + horseX * 0.42;
+  const sTipX = horseX + 640 + 40 * runQ;
+  const sTipY = 336 + 24 * runQ;
+  const shadowProgress = FN.p(f, 0, 40, EASE.INKOUT);
+  // 化光：100–150 墨影让位给金线
+  const toLight = FN.p(f, 100, 156, EASE.SLOW);
+  const shadowOp = (0.215 - 0.16 * toLight) * FN.p(f, 0, 16, EASE.INKOUT);
+  const arcOp = 0.62 * FN.p(f, 104, 150, EASE.INKOUT);
+  const arcProgress = FN.p(f, 100, 162, EASE.SLOW);
 
-  const outline = ['龙', '文', '鞭', '影'];
+  // 书名轮廓：60–112 逐字极淡描出，之后保持 0.2（不发光、不做亮度脉冲）
+  const OUTLINE = ['龙', '文', '鞭', '影'];
 
   return (
-    <AbsoluteFill style={{ backgroundColor: C.paper }}>
-      <div style={{ position: 'absolute', inset: 0, transform: `scale(${camScale})`, transformOrigin: '50% 50%' }}>
+    <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', inset: 0, transform: `scale(${cam})`, transformOrigin: '52% 58%' }}>
         <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
 
-        {/* 光弧（金）：LightWash 自带 strokeW×4 的 blur 辉光层，只画一层主线 */}
-        <LightWash
-          mode="arc"
-          color="gold"
-          from={[300, 880]}
-          to={[1500, 300]}
-          curve={0.34}
-          width={2.4}
-          opacity={arcOpacity}
-          progress={arcProgress}
-        />
-
-        {/* 马 + 双层残影（F 层一律 multiply） */}
-        <div style={{ position: 'absolute', inset: 0, opacity: horseIn }}>
-          {run.trails.map((tr, i) => (
-            <Plate
-              key={i}
-              src="longwenbiamying/elements/F01b-v3.png"
-              blend="multiply"
-              scale={0.8}
-              x={tr.x}
-              y={26}
-              opacity={tr.opacity * horseIn}
-            />
-          ))}
-          <Plate src="longwenbiamying/elements/F01b-v3.png" blend="multiply" scale={0.8} x={run.x} y={26} opacity={0.96} />
-        </div>
-
-        {/* 鞭影：0–14 微颤，8–14 化入光弧 */}
-        <WhipPath seed="s06-arc" progress={1} color={C.ink} opacity={whipOpacity} width={1.1} />
-
-        {/* 书名轮廓：逐字左→右描出（clip 揭示，2px ink 0.55） */}
+        {/* 书名轮廓：只有 1.5px 描边，纸色叠在字里——它是“书上原本就有的字”，不是特效字 */}
         <div
           style={{
             position: 'absolute',
             left: 960,
-            top: 300,
+            top: 236,
             transform: 'translate(-50%, -50%)',
             display: 'flex',
             fontFamily: fontFamilies.serif,
             fontWeight: 700,
-            fontSize: 112,
+            fontSize: 104,
             lineHeight: 1,
-            letterSpacing: 24,
+            letterSpacing: 22,
             color: 'transparent',
-            WebkitTextStroke: `2px ${alpha(C.ink, 0.55)}`,
+            WebkitTextStroke: `1.5px ${alpha(C.ink, 0.5)}`,
           }}
         >
-          {outline.map((ch, i) => {
-            const q = FN.p(f, 40 + i * 3, 58 + i * 3, EASE.INKOUT);
+          {OUTLINE.map((ch, i) => {
+            const q = FN.p(f, 56 + i * 4, 96 + i * 4, EASE.INKOUT);
             return (
-              <span
-                key={ch}
-                style={{
-                  clipPath: `inset(0 ${(1 - q) * 100}% 0 0)`,
-                  opacity: q > 0 ? 1 : 0,
-                }}
-              >
+              <span key={ch} style={{ clipPath: `inset(0 ${(1 - q) * 100}% 0 0)`, opacity: q * 0.42 }}>
                 {ch}
               </span>
             );
           })}
         </div>
 
-        {/* 亮度脉冲（screen 纸白，峰值 10%） */}
-        <AbsoluteFill style={{ backgroundColor: C.paper, opacity: brighten, mixBlendMode: 'screen' }} />
+        {/* 影子：领跑者。它永远走在马前面，马追的是它的位置，不是它的痛 */}
+        <ShadowWhip
+          from={[sRootX, 96]}
+          to={[sTipX, sTipY]}
+          bow={0.24}
+          thickness={58}
+          opacity={shadowOp}
+          blur={9}
+          progress={shadowProgress}
+          wobble={1.8}
+        />
 
-        <DustField seed="s06-dust" count={12} goldRatio={0.15} wind={1} blend="multiply" />
+        {/* 化光：同一条轨迹上的极细金线（不是鞭、不是弧光特效，是纸上一道被光擦亮的痕） */}
+        <LightWash
+          mode="arc"
+          color="gold"
+          from={[1860, 150]}
+          to={[1010, 748]}
+          curve={0.24}
+          width={1.8}
+          opacity={arcOp}
+          progress={arcProgress}
+        />
+
+        {/* 马：起步即跑，残影不描边、不发光 */}
+        <div style={{ position: 'absolute', inset: 0, opacity: horseOp }}>
+          {trails.map((tr, i) => (
+            <Plate key={i} src="longwenbiamying/elements/F01b-v3.png" blend="multiply" scale={0.72} x={tr.x} y={horseY} opacity={tr.op} />
+          ))}
+          <Plate src="longwenbiamying/elements/F01b-v3.png" blend="multiply" scale={0.72} x={horseX} y={horseY} opacity={0.95} />
+        </div>
+
+        <DustField seed="s10-dust" count={12} goldRatio={0.12} wind={0.9} blend="multiply" opacity={0.34} />
       </div>
+
       <CaptionInk cue="s10" />
     </AbsoluteFill>
   );
 };
 
-export default S06;
+export default S10;
