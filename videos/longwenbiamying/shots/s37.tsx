@@ -45,9 +45,9 @@ const S37: FC = () => {
   ];
 
   /* 影：贴地，根部在画外左，梢部在马前 ~460px；马跑它也跟着“被投得更远” */
-  const rootX = horseX - 760;
-  const tipX = horseX + 460 + 30 * runQ;
-  const tipY = 726 - 6 * runQ;
+  const rootX = 120;
+  const tipX = 1180;
+  const tipY = 724;
 
   /* 影痕：影消失后纸面还剩一道淡痕（196–236） */
   const residue = 0.07 * FN.p(f, 190, 232, EASE.SLOW);
@@ -71,7 +71,7 @@ const S37: FC = () => {
       />
 
       {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（伸到小马前） */}
-      <WhipShadow from={[rootX, 752]} to={[tipX, tipY]} bend={0.05} thickness={60} opacity={shadowOp} blur={5} progress={1} dry={0.3} seed="s37-shadow" />
+      <WhipShadow from={[rootX, 806]} to={[tipX, tipY]} bend={0.055} thickness={70} opacity={shadowOp} blur={5.5} progress={1} dry={0.3} seed="s37-shadow" />
 
       {/* 2) 影痕：影没了，纸上还留着它来过的样子 */}
       {residue > 0.001 ? (

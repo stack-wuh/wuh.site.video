@@ -43,8 +43,8 @@ const S10: FC = () => {
   ];
 
   /* 地面影：根部在画外左侧，梢部在马前 ~500px（贴地，y 812–846） */
-  const rootX = horseX - 780;
-  const tipX = horseX + 500 + 40 * runQ;
+  const rootX = horseX - 260;
+  const tipX = horseX + 560 + 40 * runQ;
   const shadowIn = FN.p(f, 0, 20, EASE.INKOUT);
   const toLight = FN.p(f, 96, 156, EASE.SLOW);
   const shadowOp = (0.28 - 0.2 * toLight) * shadowIn;
@@ -70,7 +70,7 @@ const S10: FC = () => {
         />
 
         {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（穿过马腹、伸到马前） */}
-        <WhipShadow from={[rootX, 760]} to={[tipX, 700]} bend={0.05} thickness={70} opacity={shadowOp} blur={5.5} progress={1} dry={0.3} seed="s10-shadow" />
+        <WhipShadow from={[rootX, 762]} to={[tipX, 700]} bend={0.05} thickness={62} opacity={shadowOp} blur={5} progress={1} dry={0.3} seed="s10-shadow" />
 
         {/* 2) 影梢化成一道贴地的光：书就是那道光（细、短、只在梢部） */}
         <LightWash
