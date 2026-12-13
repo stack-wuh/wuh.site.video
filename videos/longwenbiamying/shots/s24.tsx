@@ -42,23 +42,12 @@ const S17: FC = () => {
           style={{
             width: '100%',
             height: '100%',
-            position: 'relative',
-            background: C.ink,
+            background: `linear-gradient(180deg, ${C.paper} 0%, ${C.paper} 76%, ${C.paperDeep} 100%)`,
             borderRadius: 44,
-            boxShadow: `0 30px 60px ${alpha(C.ink, 0.24)}, inset 0 0 0 1px ${alpha(C.paper, 0.08)}`,
+            boxShadow: `inset 0 0 0 10px ${C.ink}, inset 0 0 0 11px ${alpha(C.paper, 0.08)}, 0 30px 60px ${alpha(C.ink, 0.24)}`,
             overflow: 'hidden',
           }}
         >
-          {/* 机身内屏：纸面（墨壳 10px 边 + 内圆角 34，与 s28 同款 iPhone 机身） */}
-          <div
-            style={{
-              position: 'absolute',
-              inset: 10,
-              borderRadius: 34,
-              background: `linear-gradient(180deg, ${C.paper} 0%, ${C.paper} 76%, ${C.paperDeep} 100%)`,
-              boxShadow: `inset 0 0 40px ${alpha(C.ink, 0.05)}`,
-            }}
-          />
           {/* 灵动岛（iPhone 识别符号；全代码、墨色） */}
           <div
             style={{
