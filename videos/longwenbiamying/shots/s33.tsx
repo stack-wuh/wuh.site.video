@@ -74,7 +74,7 @@ const PageText: FC<{ opacity?: number }> = ({ opacity = 0.34 }) => (
       overflow: 'hidden',
     }}
   >
-    {['粗成四字诲尔童蒙', '重华大孝武穆精忠', '天对地雨对风'].map((s) => (
+    {['重华大孝武穆精忠', '尧眉八彩舜目重瞳', '商王祷雨汉祖歌风'].map((s) => (
       <div key={s}>{s}</div>
     ))}
   </div>

@@ -21,8 +21,9 @@ const PAGE = { dy: -34, scale: 1.1 } as const;
 const GRID = { charSize: 64, pitch: 86.4, blockTop: 327, centerX: 960 } as const;
 
 const COLUMNS = [
-  { text: '粗成四字', x: GRID.centerX + 1.5 * GRID.pitch },
-  { text: '诲尔童蒙', x: GRID.centerX + 0.5 * GRID.pitch },
+  // 押韵样本取一东「商王祷雨，汉祖歌风」（忠/风 同属东韵）
+  { text: '商王祷雨', x: GRID.centerX + 1.5 * GRID.pitch },
+  { text: '汉祖歌风', x: GRID.centerX + 0.5 * GRID.pitch },
   { text: '重华大孝', x: GRID.centerX - 0.5 * GRID.pitch },
   { text: '武穆精忠', x: GRID.centerX - 1.5 * GRID.pitch },
 ] as const;

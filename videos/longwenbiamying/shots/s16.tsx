@@ -23,16 +23,16 @@ import { PaperCard } from '../components/PaperCard';
 import { Plate } from '../components/Plate';
 import { C, EASE, FN } from '../motion-tokens';
 
-/** 四字一句的索引词条（取全片用过的典故/体例句） */
+/** 索引词条（《龙文鞭影·一东》真实条目 + 三条体量词；开篇四句只在 s11 出现一次） */
 const PHRASES = [
   '重华大孝',
   '武穆精忠',
-  '粗成四字',
-  '诲尔童蒙',
-  '四字一句',
-  '两句一联',
-  '上下对仗',
-  '韵脚相协',
+  '商王祷雨',
+  '汉祖歌风',
+  '太宗怀鹞',
+  '桓典乘骢',
+  '嘉宾赋雪',
+  '圣祖吟虹',
   '经史子集',
   '神话传说',
   '名人轶事',
@@ -51,7 +51,7 @@ const LAND = { x: 1100, y: 600, rot: -3 } as const;
 const RESIDUAL = [
   { phrase: '经史子集', x: 132, y: 252, rot: -7, from: -120, start: 70 },
   { phrase: '尧眉八彩', x: 1792, y: 700, rot: 6.5, from: 2040, start: 78 },
-  { phrase: '韵脚相协', x: 196, y: 780, rot: 3.5, from: -140, start: 86 },
+  { phrase: '圣祖吟虹', x: 196, y: 780, rot: 3.5, from: -140, start: 86 },
 ] as const;
 
 /** 移动中的纸片：2px 位移模糊，落定后归零（只对运动段） */

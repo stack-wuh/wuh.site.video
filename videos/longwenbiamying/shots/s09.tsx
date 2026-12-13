@@ -6,7 +6,7 @@
  * 偏差登记（Lead 2026-11-29 裁定）：G04a 版框按实测（外框 x105..1816/y90..929、内框 x122..1799/
  * y107..912、竖界行 340/547/754/960/1167/1374/1581），与 art-direction「1560×840/left180/top120」不符；
  * 本镜四列落版心内：列距 86.4（T3 列距=字号×1.35）、块顶 327、列心 1089.6/1003.2/916.8/830.4。
- * 文本「粗成四字／诲尔童蒙／重华大孝／武穆精忠」右→左；两两配对（右两列为第一对、左两列为第二对）。
+ * 文本「尧眉八彩／舜目重瞳／重华大孝／武穆精忠」右→左（一东真实条目，开篇四句只在 s11 出现一次）；两两配对（右两列为第一对、左两列为第二对）。
  * 朱点仅本镜与 s02：8px×4、每列末字下，面积 <0.4% 画面；金只做光/underlay 8% 不填字。
  *
  * 关键帧：8–64 TILT-V 页面上移 34px（EASE-SLOW）；8/20/32/44 四列依次点亮（每列 8f：活动列 ink 1.0、
@@ -25,8 +25,8 @@ import { C, EASE, EL, FN } from '../motion-tokens';
 const GRID = { charSize: 64, pitch: 86.4, blockTop: 327, centerX: 960 } as const;
 
 const COLUMNS = [
-  { text: '粗成四字', x: GRID.centerX + 1.5 * GRID.pitch },
-  { text: '诲尔童蒙', x: GRID.centerX + 0.5 * GRID.pitch },
+  { text: '尧眉八彩', x: GRID.centerX + 1.5 * GRID.pitch },
+  { text: '舜目重瞳', x: GRID.centerX + 0.5 * GRID.pitch },
   { text: '重华大孝', x: GRID.centerX - 0.5 * GRID.pitch },
   { text: '武穆精忠', x: GRID.centerX - 1.5 * GRID.pitch },
 ] as const;
