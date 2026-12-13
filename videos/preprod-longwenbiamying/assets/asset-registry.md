@@ -16,6 +16,7 @@
 | X32 | `public/longwenbiamying/overlays/paper-frame-v1.png` / `paper-title-frame-v1.png` | 2048×1152 / PNG RGBA | 12 KB / 12 KB | 双边版框 3/1px + 8 列版式（7 条界行）+ 固定种子木刻缺口；`gen-paper-frame.py` 生成；`--variant title` 出扉页版（无界行） | 可用；1920 版同名 `@1920` |
 | F01b | `out/art-longwenbiamying/F01b-v1.png` | 2048×1152 / PNG RGBA | 282 KB | 取 `F01b-r1-01`；水墨马、无鞍无缰、四蹄入画、右侧留白；`key-ink.py --threshold .12` 抠纸，墨色统一 `#2B2620` | 可用；`public/longwenbiamying/elements/` |
 | F05a | `out/art-longwenbiamying/F05a-v1.png` | 2048×1152 / PNG RGBA | 63 KB | 取 `F05a-r2-02`；白描右手食指按纸；`key-ink.py --threshold .12` 抠纸 | 可用；r1 写实版已判废 |
+| T01 | `out/art-longwenbiamying/T01-v1.png` → `public/longwenbiamying/elements/T01-v1.jpg` | 1440×1152 / JPEG q90 | 327 KB | AI 静帧「古装剧」：将军半跪、盔缨、长枪、残旗、单一顶光；降饱和 0.68 后入库，仅作 s20 电视屏内画面（diegetic 屏内容，不进纸面） | 可用；s20 专用 |
 
 ## 未定稿 / 待补
 
