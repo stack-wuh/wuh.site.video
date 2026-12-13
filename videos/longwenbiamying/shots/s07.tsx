@@ -1,325 +1,443 @@
 /* 镜 07 · 没人需要它的时候，它也在 · 局部帧 [0,150) · 150f（全片 F900–1050）
  *
- * 分层（全代码，素材缺口 G06「闭架书库门缝」按规范用代码画）：
- *   C.bg 暖黑底 → 两扇门板（左板 / 右板，暗场明度梯度 + 板缝细线）→ 门缝窄光
- *   （核心 8→34px 亮线 + LightWash sweep 150/360 两层柔光，外层比 v1 加宽 ~+60px、opacity +0.05）
- *   → 地面光楔 → 一册书脊（窄长深墨块 + 题签细条 + 四眼线装：本体/题签/线装孔抬一档，
- *   右缘被门缝光擦亮一道；仍是暗场里的暗物，不做成被照亮的实物）
- *   → 浮尘（DustField screen 掩在光带内 + 14 颗自定义浮尘 60–120 旋停）。
+ * 导演口径（2026-12-13 二审 0:36）：「门缝」表达"没人需要它"不对——门缝读出来是
+ * 偷看/密室/未关严。改成 **闭馆后的空阅览室**，用"人走了"的物证来讲"没人需要"：
+ * 长桌两侧一排空椅、台灯全灭、窗外已是傍晚，整张桌上只剩这一本书摊开着。
  *
- * 亮度口径（P1 返工，1920 画幅 8bit 逐点采样、同一位置 v1 → v2）：书脊本体 24→36、顶沿 40→45、
- * 右缘擦光 29→52、题签 70→79、门缝核心 169→174；门板/暗场 21 / 15 未变 —— 只抬书脊本身、
- * 不点亮画面，「大面积暖黑、只有一道光」不变。书脊下垫一层不透明 C.bg 底，避免被 screen 余光
- * 反提亮（不垫底时本体亮度由余光主导，调 alpha 不生效）。
- * 入场 cut / 出镜 dipD 12f（ShotShell，manifest s07），本文件不自叠转场。
+ * 分层（全代码，无新素材）：
+ *   暖黑底 + 暗角 → 窗外暮光（左上，唯一光源）→ 桌面（透视梯形 + 木纹 + 远沿一道光）
+ *   → 椅背剪影两列（迎光沿口一道金边）→ 三盏熄灭的台灯（只留罩沿一点暖反光）
+ *   → 桌上一道光楔 → 摊开的书（全画面唯一亮物，落影压在桌面上）→ 浮尘（只在光里）
+ *   → 字幕。
  *
- * 关键帧：0–150 相机固定微推 scale 1→1.02（EASE-SLOW）；10–60 门缝光渗出 0→满
- * （核心线 8→34px、外层柔光 150/360 同步起）；60–120 浮尘旋停（自定义尘的漂移包络 1→0）；
- * 120–150 光柱与书脊保持（尾帧：光带浮尘旋停，书脊在光里读得出书脊/题签轮廓）。
- * seed：s07-dust（DustField）/ s07-mote-*（14 颗自定义浮尘，只读 random 定初始位）。
+ * 关键帧：0–150 相机固定微推 1→1.025（EASE.SLOW）；0–40 暮光渗出到满；
+ * 30–120 浮尘缓慢漂移；90–150 书页边缘一道极缓的高光呼吸（"它还在"）。
+ * 入 cut / 出 cut（manifest s07），本文件不自叠转场。
  */
 import type { FC } from 'react';
 import { AbsoluteFill, random, useCurrentFrame } from 'remotion';
-import { CameraRig } from '../../../brand/film-kit/CameraRig';
 import { CaptionInk } from '../components/CaptionInk';
-import { DustField } from '../components/DustField';
-import { LightWash } from '../components/LightWash';
 import { alpha } from '../components/ink';
 import { C, EASE, FN } from '../motion-tokens';
 
-/** 门缝（1920 坐标）：竖向光缝，x=1168，缝宽随渗出 8→34；墙/地面分界 y=860 */
-const SLIT = { x: 1168, top: -30, bottom: 1110, floorY: 860 } as const;
+/** 书摊开在桌面上的位置与角度（全画面唯一亮物） */
+const BOOK = { x: 1236, y: 872, w: 320, h: 214, rot: -7 } as const;
 
-/** 一册书脊：立在缝隙左侧暗处，只被光擦到右缘 —— 位置写死，不做随机 */
-const SPINE = { x: 1052, y: 452, w: 58, h: 470, rot: 0.5 } as const;
+/** 桌面透视梯形（近大远小，远沿是窗光擦过的一道） */
+const TABLE = {
+  nearL: [-180, 1120],
+  nearR: [2100, 1120],
+  farR: [1432, 596],
+  farL: [496, 596],
+} as const;
 
-/** 光带内浮尘的横向范围（镜头 1920 坐标） */
-const BEAM_MASK = `linear-gradient(90deg, transparent 40%, ${C.paper} 48%, ${C.paper} 74%, transparent 86%)`;
+const Chair: FC<{ x: number; y: number; s: number; flip?: boolean }> = ({ x, y, s, flip }) => (
+  <div
+    style={{
+      position: 'absolute',
+      left: x,
+      top: y,
+      width: 122 * s,
+      height: 190 * s,
+      transform: `scale(${flip ? -1 : 1}, 1)`,
+      transformOrigin: '50% 100%',
+      opacity: 0.92,
+    }}
+  >
+    {/* 椅背 */}
+    <div
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        width: 122 * s,
+        height: 96 * s,
+        borderRadius: `${7 * s}px ${7 * s}px ${3 * s}px ${3 * s}px`,
+        background: `linear-gradient(180deg, ${alpha(C.bg, 0.98)} 0%, ${alpha(C.ink, 0.9)} 100%)`,
+        borderTop: `${Math.max(1, 2 * s)}px solid ${alpha(C.gold, 0.14)}`,
+      }}
+    />
+    {/* 座面 */}
+    <div
+      style={{
+        position: 'absolute',
+        left: -6 * s,
+        top: 108 * s,
+        width: 134 * s,
+        height: 16 * s,
+        borderRadius: 3 * s,
+        background: alpha(C.ink, 0.82),
+        borderTop: `${Math.max(1, 1.5 * s)}px solid ${alpha(C.gold, 0.1)}`,
+      }}
+    />
+    {/* 前腿两根 */}
+    {[10, 96].map((lx) => (
+      <div
+        key={lx}
+        style={{
+          position: 'absolute',
+          left: lx * s,
+          top: 120 * s,
+          width: 6 * s,
+          height: 68 * s,
+          background: `linear-gradient(180deg, ${alpha(C.ink, 0.9)} 0%, ${alpha(C.bg, 0.95)} 100%)`,
+        }}
+      />
+    ))}
+  </div>
+);
+
+const Lamp: FC<{ x: number; y: number; s: number; rim?: number }> = ({ x, y, s, rim = 0.16 }) => (
+  <div style={{ position: 'absolute', left: x, top: y, width: 110 * s, height: 120 * s }}>
+    {/* 灯罩（灭）：只有罩沿被窗光擦到一点 */}
+    <div
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        width: 110 * s,
+        height: 46 * s,
+        borderTopLeftRadius: `${52 * s}px ${30 * s}px`,
+        borderTopRightRadius: `${52 * s}px ${30 * s}px`,
+        background: `linear-gradient(180deg, ${alpha(C.ink, 0.96)} 0%, ${alpha(C.bg, 0.98)} 100%)`,
+        borderTop: `${Math.max(1, 1.6 * s)}px solid ${alpha(C.gold, rim)}`,
+        boxShadow: `inset 0 ${8 * s}px ${16 * s}px ${alpha(C.bg, 0.9)}`,
+      }}
+    />
+    {/* 灯杆 */}
+    <div
+      style={{
+        position: 'absolute',
+        left: 52 * s,
+        top: 44 * s,
+        width: Math.max(1.5, 4 * s),
+        height: 54 * s,
+        background: alpha(C.ink, 0.9),
+      }}
+    />
+    {/* 灯座 */}
+    <div
+      style={{
+        position: 'absolute',
+        left: 30 * s,
+        top: 96 * s,
+        width: 52 * s,
+        height: 9 * s,
+        borderRadius: '50%',
+        background: alpha(C.ink, 0.85),
+      }}
+    />
+  </div>
+);
 
 const S07: FC = () => {
   const frame = useCurrentFrame();
 
-  // 0–150 固定微推（scale 1→1.02）
-  const camQ = FN.p(frame, 0, 150, EASE.SLOW);
-  const cam = { scale: 1 + 0.02 * camQ, x: 0, y: 0, rot: 0 };
+  const push = 1 + 0.025 * FN.p(frame, 0, 150, EASE.SLOW);
+  const dusk = FN.p(frame, 0, 40, EASE.INKOUT); // 暮光渗出
+  const pageGlow = 0.5 + 0.5 * Math.sin(((frame - 60) / 90) * Math.PI * 2); // 书页呼吸
+  const mote = FN.p(frame, 30, 120, EASE.DRIFT);
 
-  // 10–60 门缝光渗出（0→1）
-  const seep = FN.p(frame, 10, 60, EASE.SLOW);
-  // 60–120 浮尘旋停：漂移包络 1→0，到 120 完全停住
-  const settle = 1 - FN.p(frame, 60, 120, EASE.SLOW);
+  /* 浮尘：只在窗光那一片里漂（确定性 seed） */
+  const motes = new Array(12).fill(0).map((_, i) => ({
+    x: 360 + 980 * random(`s07-mote-x-${i}`),
+    y: 300 + 620 * random(`s07-mote-y-${i}`),
+    r: 1.2 + 1.8 * random(`s07-mote-r-${i}`),
+    dx: (random(`s07-mote-dx-${i}`) - 0.5) * 46,
+    dy: -18 - 26 * random(`s07-mote-dy-${i}`),
+    op: 0.1 + 0.22 * random(`s07-mote-op-${i}`),
+  }));
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.bg, overflow: 'hidden' }}>
-      <CameraRig cam={cam}>
-        {/* 左门板：靠近门缝的一侧略亮（光从缝里漫出来） */}
-        <div
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          transform: `scale(${push})`,
+          transformOrigin: '62% 64%',
+        }}
+      >
+        {/* 0) 底：暖黑 + 暗角（黑场不是纯黑） */}
+        <AbsoluteFill
           style={{
-            position: 'absolute',
-            left: -80,
-            top: -80,
-            width: 1256,
-            height: 1240,
-            background: `linear-gradient(90deg, ${C.bg} 0%, ${alpha(C.bgLift, 0.85)} 42%, ${alpha(C.bgLift, 0.55)} 100%)`,
+            background: `radial-gradient(120% 96% at 26% 18%, ${alpha(C.bgLift, 0.95)} 0%, ${alpha(C.bg, 1)} 62%, #000 100%)`,
           }}
         />
-        {/* 右门板：门缝以右重新落回暖黑 */}
-        <div
-          style={{
-            position: 'absolute',
-            left: SLIT.x + 17,
-            top: -80,
-            width: 200,
-            height: 1240,
-            background: `linear-gradient(90deg, ${alpha(C.bgLift, 0.5)} 0%, ${C.bg} 26%, ${C.bg} 100%)`,
-          }}
-        />
-        {/* 门板竖细线 + 横板缝（暗场 hairline，只是让大面积暖黑有结构） */}
-        {[240, 520, 800].map((y) => (
-          <div
-            key={`seam-${y}`}
-            style={{
-              position: 'absolute',
-              left: -40,
-              top: y,
-              width: 1200,
-              height: 1,
-              backgroundColor: alpha(C.paper, 0.028),
-            }}
-          />
-        ))}
-        <div style={{ position: 'absolute', left: 380, top: 120, width: 1, height: 720, backgroundColor: alpha(C.paper, 0.022) }} />
-        <div style={{ position: 'absolute', left: 760, top: 200, width: 1, height: 560, backgroundColor: alpha(C.paper, 0.018) }} />
 
-        {/* 门缝：核心亮线（随时间变宽）+ 两侧门框边缘细高光 */}
+        {/* 1) 窗外暮光：左上唯一光源 */}
         <div
           style={{
             position: 'absolute',
-            left: SLIT.x - (4 + 13 * seep),
-            top: SLIT.top,
-            width: 8 + 26 * seep,
-            height: SLIT.bottom - SLIT.top,
-            background: `linear-gradient(90deg, transparent 0%, ${alpha(C.paper, 0.72 * seep)} 50%, transparent 100%)`,
+            left: -70,
+            top: 36,
+            width: 610,
+            height: 430,
+            background: `linear-gradient(168deg, ${alpha(C.paper, 0.92)} 0%, ${alpha(C.gold, 0.72)} 42%, ${alpha(C.accent, 0.5)} 100%)`,
+            opacity: 0.9 * dusk,
             filter: 'blur(1.5px)',
-            mixBlendMode: 'screen',
-          }}
-        />
-        {[-9, 9].map((dx) => (
-          <div
-            key={`jamb-${dx}`}
-            style={{
-              position: 'absolute',
-              left: SLIT.x + dx,
-              top: SLIT.top,
-              width: 1,
-              height: SLIT.bottom - SLIT.top,
-              backgroundColor: alpha(C.paper, 0.16 * seep),
-            }}
-          />
-        ))}
-
-        {/* 门缝光的两层柔光（内 150 / 外 360，screen；P1 返工加宽 ~+60px、opacity +0.05） */}
-        <LightWash
-          mode="sweep"
-          color="paper"
-          from={[SLIT.x + 2, SLIT.top]}
-          to={[SLIT.x - 10, SLIT.bottom]}
-          width={150}
-          opacity={0.35 * seep}
-          blur={30}
-        />
-        <LightWash
-          mode="sweep"
-          color="paper"
-          from={[SLIT.x + 4, SLIT.top]}
-          to={[SLIT.x - 16, SLIT.bottom]}
-          width={360}
-          opacity={0.17 * seep}
-          blur={70}
-        />
-
-        {/* 地面：墙/地分界 + 从门缝铺向右侧的窄光楔 */}
-        <div
-          style={{
-            position: 'absolute',
-            left: -40,
-            top: SLIT.floorY,
-            width: 2000,
-            height: 1,
-            backgroundColor: alpha(C.paper, 0.045),
-          }}
-        />
-        {/* 落地的一条窄光（门缝在地面拖出的一道，不铺成舞台光） */}
-        <div
-          style={{
-            position: 'absolute',
-            left: SLIT.x - 4,
-            top: SLIT.floorY - 8,
-            width: 540,
-            height: 210,
-            transform: 'skewX(-38deg)',
-            transformOrigin: '0 0',
-            background: `linear-gradient(90deg, ${alpha(C.paper, 0.15 * seep)} 0%, ${alpha(C.paper, 0.03 * seep)} 62%, transparent 100%)`,
-            filter: 'blur(18px)',
-            mixBlendMode: 'screen',
-          }}
-        />
-        <LightWash
-          mode="bloom"
-          color="paper"
-          from={[SLIT.x + 10, SLIT.floorY + 24]}
-          width={200}
-          opacity={0.1 * seep}
-          blur={48}
-        />
-
-        {/* 一册书脊（代码画）：深墨窄块 + 空白题签 + 四眼线装；右缘被门缝光擦亮 */}
-        <div
-          style={{
-            position: 'absolute',
-            left: SPINE.x,
-            top: SPINE.y,
-            width: SPINE.w,
-            height: SPINE.h,
-            transform: `rotate(${SPINE.rot}deg)`,
-            opacity: 0.94,
-            filter: 'blur(0.55px)',
           }}
         >
-          {/* 书脊不透明底：先把门缝余光挡掉，本体亮度才可控（否则被 screen 余光提亮） */}
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              borderRadius: '1px 1px 0 0',
-              backgroundColor: alpha(C.bg, 1),
-            }}
-          />
-          {/* 书脊主体：深墨棕本体（≈8–10% 可见），顶沿一线纸色、下段压回暖黑 */}
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              borderRadius: '1px 1px 0 0',
-              background:
-                `linear-gradient(180deg, ${alpha(C.paperMuted, 0.16)} 0%, ${alpha(C.ink, 0.78)} 14%, ` +
-                  `${alpha(C.ink, 0.7)} 46%, ${alpha(C.bg, 0.95)} 82%, ${alpha(C.bg, 1)} 100%)`,
-              boxShadow: `inset 1px 0 0 ${alpha(C.paper, 0.08)}, 0 16px 26px ${alpha(C.bg, 0.8)}`,
-            }}
-          />
-          {/* 右缘受光：3px 纸色擦光（门缝在右，书脊右缘最亮的一道） */}
-          <div
-            style={{
-              position: 'absolute',
-              right: 0,
-              top: 0,
-              width: 3,
-              height: SPINE.h,
-              background:
-                `linear-gradient(180deg, ${alpha(C.paperMuted, 0.34 * seep)}, ` +
-                `${alpha(C.paperMuted, 0.1 * seep)})`,
-            }}
-          />
-          {/* 右缘内侧的斜擦光（10px 渐隐，screen）：只擦边，不把书脊点亮 */}
-          <div
-            style={{
-              position: 'absolute',
-              right: 3,
-              top: 0,
-              width: 12,
-              height: SPINE.h,
-              background: `linear-gradient(90deg, transparent 0%, ${alpha(C.paperMuted, 0.11 * seep)} 100%)`,
-              mixBlendMode: 'screen',
-            }}
-          />
-          {/* 空白题签（竖条，褪色） */}
-          <div
-            style={{
-              position: 'absolute',
-              left: 16,
-              top: 96,
-              width: 24,
-              height: 236,
-              background: `linear-gradient(180deg, ${alpha(C.paperMuted, 0.3)}, ${alpha(C.paperMuted, 0.17)})`,
-              border: `1px solid ${alpha(C.paper, 0.13)}`,
-            }}
-          />
-          {/* 四眼线装 */}
-          {[0, 1, 2, 3].map((n) => (
+          {/* 窗棂 */}
+          {[0.34, 0.68].map((r) => (
             <div
-              key={`spine-hole-${n}`}
+              key={`v${r}`}
               style={{
                 position: 'absolute',
-                left: SPINE.w - 12,
-                top: 34 + n * 108,
-                width: 4,
-                height: 4,
-                borderRadius: 2,
-                backgroundColor: alpha(C.paperMuted, 0.28),
+                left: `${r * 100}%`,
+                top: 0,
+                width: 16,
+                height: '100%',
+                background: alpha(C.bg, 0.94),
               }}
             />
           ))}
-          {/* 底部压在搁板上的影子 */}
-          <div
-            style={{
-              position: 'absolute',
-              left: -14,
-              bottom: -10,
-              width: SPINE.w + 34,
-              height: 18,
-              borderRadius: '50%',
-              backgroundColor: alpha(C.bg, 0.9),
-              filter: 'blur(7px)',
-            }}
-          />
+          {[0.46].map((r) => (
+            <div
+              key={`h${r}`}
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: `${r * 100}%`,
+                width: '100%',
+                height: 14,
+                background: alpha(C.bg, 0.94),
+              }}
+            />
+          ))}
         </div>
-
-        {/* 搁板前沿（书脊站的那层板，极淡一条） */}
+        {/* 窗光外扩的一层柔光 */}
         <div
           style={{
             position: 'absolute',
-            left: 120,
-            top: SPINE.y + SPINE.h + 4,
-            width: 990,
-            height: 2,
-            background: `linear-gradient(90deg, transparent, ${alpha(C.paper, 0.08)}, transparent)`,
+            left: -180,
+            top: -120,
+            width: 1120,
+            height: 900,
+            background: `radial-gradient(ellipse at 40% 30%, ${alpha(C.gold, 0.16)} 0%, ${alpha(C.gold, 0.05)} 34%, ${alpha(C.gold, 0)} 66%)`,
+            opacity: dusk,
+            pointerEvents: 'none',
           }}
         />
-      </CameraRig>
 
-      {/* 浮尘 A：DustField 掩在光带内（screen，金 0.2） */}
-      <div style={{ position: 'absolute', inset: 0, maskImage: BEAM_MASK, WebkitMaskImage: BEAM_MASK }}>
-        <DustField seed="s07-dust" count={26} goldRatio={0.2} wind={0.5} blend="screen" opacity={0.9} />
-      </div>
+        {/* 2) 地面：几乎不可见，只有一层极暗的反射 */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 520,
+            width: 1920,
+            height: 600,
+            background: `linear-gradient(180deg, ${alpha(C.bg, 1)} 0%, ${alpha(C.bgLift, 0.55)} 46%, ${alpha(C.bg, 1)} 100%)`,
+          }}
+        />
 
-      {/* 浮尘 B：14 颗自定义浮尘，0–60 缓慢漂移旋动，60–120 旋停（包络衰减到 0） */}
-      {Array.from({ length: 14 }).map((_, i) => {
-        const id = `s07-mote-${i}`;
-        const x0 = 980 + random(`${id}-x`) * 540;
-        const y0 = 250 + random(`${id}-y`) * 700;
-        const phase = random(`${id}-ph`) * Math.PI * 2;
-        const size = 2 + random(`${id}-size`) * 2.2;
-        const gold = random(`${id}-gold`) < 0.2;
-        const lit = FN.p(frame, 8 + i * 1.5, 58, EASE.INKOUT);
-        const drift = 26 * settle;
-        const x = x0 + Math.cos(phase + frame * 0.055) * drift;
-        const y = y0 + Math.sin(phase * 1.3 + frame * 0.045) * drift * 0.7 - 8 * settle;
-        return (
+        {/* 3) 长桌：透视梯形 */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            clipPath: `polygon(${TABLE.nearL[0]}px ${TABLE.nearL[1]}px, ${TABLE.nearR[0]}px ${TABLE.nearR[1]}px, ${TABLE.farR[0]}px ${TABLE.farR[1]}px, ${TABLE.farL[0]}px ${TABLE.farL[1]}px)`,
+            background: `linear-gradient(183deg, ${alpha(C.ink, 0.58)} 0%, ${alpha(C.ink, 0.72)} 38%, ${alpha(C.ink, 0.82)} 100%)`,
+          }}
+        >
+          {/* 木纹：极淡的横向丝 */}
           <div
-            key={id}
             style={{
               position: 'absolute',
-              left: x - size / 2,
-              top: y - size / 2,
-              width: size,
-              height: size,
-              borderRadius: size,
-              backgroundColor: gold ? C.gold : C.paperMuted,
-              opacity: (0.2 + 0.42 * lit) * (gold ? 1 : 0.85),
+              inset: 0,
+              background: `repeating-linear-gradient(176deg, ${alpha(C.paper, 0.03)} 0px, ${alpha(C.paper, 0.03)} 1px, ${alpha(C.paper, 0)} 1px, ${alpha(C.paper, 0)} 9px)`,
+              opacity: 0.8,
+            }}
+          />
+        </div>
+        {/* 远沿：窗光擦过的一道 */}
+        <div
+          style={{
+            position: 'absolute',
+            left: TABLE.farL[0],
+            top: TABLE.farL[1] - 1,
+            width: TABLE.farR[0] - TABLE.farL[0],
+            height: 2,
+            background: `linear-gradient(90deg, ${alpha(C.gold, 0)} 0%, ${alpha(C.gold, 0.34)} 24%, ${alpha(C.gold, 0.44)} 52%, ${alpha(C.gold, 0.12)} 100%)`,
+            opacity: dusk,
+          }}
+        />
+        {/* 桌面近边的高光（窗光在桌沿的反射） */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 1108,
+            width: 1920,
+            height: 3,
+            background: `linear-gradient(90deg, ${alpha(C.gold, 0)} 0%, ${alpha(C.gold, 0.10)} 40%, ${alpha(C.gold, 0.06)} 70%, ${alpha(C.gold, 0)} 100%)`,
+          }}
+        />
+
+        {/* 4) 空椅：两列，越近越大；迎光一侧罩一道金边 */}
+        <Chair x={252} y={604} s={0.6} />
+        <Chair x={196} y={702} s={0.78} />
+        <Chair x={132} y={824} s={1.0} />
+        <Chair x={1486} y={606} s={0.6} flip />
+        <Chair x={1562} y={706} s={0.78} flip />
+        <Chair x={1650} y={830} s={1.0} flip />
+
+        {/* 5) 三盏熄灭的台灯（沿远沿排开，只有罩沿一点暖反光） */}
+        <Lamp x={604} y={566} s={0.62} rim={0.18} />
+        <Lamp x={880} y={572} s={0.7} rim={0.14} />
+        <Lamp x={1140} y={578} s={0.76} rim={0.12} />
+
+        {/* 6) 桌面上的一道窗光楔（从窗口斜落到书附近） */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            clipPath: 'polygon(120px 300px, 470px 96px, 1420px 1090px, 760px 1090px)',
+            background: `linear-gradient(126deg, ${alpha(C.gold, 0.13)} 0%, ${alpha(C.gold, 0.05)} 40%, ${alpha(C.gold, 0)} 72%)`,
+            opacity: 0.85 * dusk,
+            pointerEvents: 'none',
+          }}
+        />
+
+        {/* 7) 摊开的书：全画面唯一亮物 */}
+        <div
+          style={{
+            position: 'absolute',
+            left: BOOK.x - BOOK.w / 2,
+            top: BOOK.y - BOOK.h / 2,
+            width: BOOK.w,
+            height: BOOK.h,
+            transform: `rotate(${BOOK.rot}deg)`,
+          }}
+        >
+          {/* 书落在桌面上的影 */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 6,
+              top: 12,
+              width: BOOK.w,
+              height: BOOK.h,
+              borderRadius: 3,
+              background: alpha(C.bg, 0.62),
+              filter: 'blur(14px)',
+              transform: 'rotate(1.2deg)',
+            }}
+          />
+          {/* 左页 / 右页 */}
+          {[0, 1].map((side) => (
+            <div
+              key={side}
+              style={{
+                position: 'absolute',
+                left: side === 0 ? 0 : BOOK.w / 2,
+                top: 0,
+                width: BOOK.w / 2,
+                height: BOOK.h,
+                background:
+                  side === 0
+                    ? `linear-gradient(96deg, ${alpha(C.paperDeep, 0.72)} 0%, ${alpha(C.paper, 0.9)} 62%, ${alpha(C.paper, 0.96)} 100%)`
+                    : `linear-gradient(96deg, ${alpha(C.paper, 0.96)} 0%, ${alpha(C.paper, 0.9)} 64%, ${alpha(C.paperDeep, 0.74)} 100%)`,
+                boxShadow: `inset 0 0 0 1px ${alpha(C.ink, 0.08)}, 0 ${2}px ${6}px ${alpha(C.ink, 0.10)}`,
+              }}
+            >
+              {/* 字行：暗字，读不出内容（不是可读的书页） */}
+              {[0.2, 0.32, 0.44, 0.56, 0.68, 0.8].map((r, i) => (
+                <div
+                  key={r}
+                  style={{
+                    position: 'absolute',
+                    left: side === 0 ? 26 : 20,
+                    right: side === 0 ? 20 : 26,
+                    top: `${r * 100}%`,
+                    height: 3,
+                    background: alpha(C.ink, 0.22 + 0.03 * (i % 3)),
+                  }}
+                />
+              ))}
+            </div>
+          ))}
+          {/* 中缝：书脊凹下去的暗与一道高光 */}
+          <div
+            style={{
+              position: 'absolute',
+              left: BOOK.w / 2 - 3,
+              top: 0,
+              width: 6,
+              height: BOOK.h,
+              background: `linear-gradient(90deg, ${alpha(C.ink, 0.24)} 0%, ${alpha(C.ink, 0.06)} 50%, ${alpha(C.ink, 0.26)} 100%)`,
+            }}
+          />
+          {/* 书页呼吸：窗光在纸面上的一次极缓移动 */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              width: BOOK.w,
+              height: BOOK.h,
+              background: `linear-gradient(118deg, ${alpha(C.gold, 0.1)} 0%, ${alpha(C.gold, 0)} 58%)`,
+              opacity: 0.35 + 0.45 * pageGlow,
               mixBlendMode: 'screen',
             }}
           />
-        );
-      })}
+          {/* 页口：一叠纸的厚度 */}
+          {[1, 2, 3].map((i) => (
+            <div
+              key={i}
+              style={{
+                position: 'absolute',
+                left: 1,
+                top: BOOK.h - 2 + i * 2.2,
+                width: BOOK.w - 2,
+                height: 1,
+                background: alpha(C.paper, 0.24 - i * 0.06),
+              }}
+            />
+          ))}
+        </div>
+
+        {/* 书周围桌面被照亮的一小片（让书"在光里"而不是"贴上去"） */}
+        <div
+          style={{
+            position: 'absolute',
+            left: BOOK.x - 320,
+            top: BOOK.y - 220,
+            width: 640,
+            height: 420,
+            background: `radial-gradient(ellipse at 52% 46%, ${alpha(C.gold, 0.11)} 0%, ${alpha(C.gold, 0.03)} 44%, ${alpha(C.gold, 0)} 70%)`,
+            mixBlendMode: 'screen',
+            pointerEvents: 'none',
+          }}
+        />
+
+        {/* 8) 浮尘：只在光带里漂 */}
+        {motes.map((m, i) => (
+          <div
+            key={i}
+            style={{
+              position: 'absolute',
+              left: m.x + m.dx * mote,
+              top: m.y + m.dy * mote,
+              width: m.r * 2,
+              height: m.r * 2,
+              borderRadius: '50%',
+              background: alpha(C.gold, m.op),
+              filter: 'blur(0.6px)',
+              mixBlendMode: 'screen',
+            }}
+          />
+        ))}
+
+        {/* 9) 暗角：把注意力压回桌面中央 */}
+        <AbsoluteFill
+          style={{
+            background: `radial-gradient(112% 96% at 58% 62%, ${alpha(C.bg, 0)} 42%, ${alpha(C.bg, 0.52)} 76%, ${alpha(C.bg, 0.9)} 100%)`,
+            pointerEvents: 'none',
+          }}
+        />
+      </div>
 
       <CaptionInk cue="s07" />
     </AbsoluteFill>
