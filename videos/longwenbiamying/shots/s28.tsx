@@ -12,6 +12,8 @@
  *   （18f，EASE-INKOUT，落定 f68 = 锚 1598）；镜头向右侧的书靠近（负 x = 取景右移），不启用未登记的 F05a。
  * - 「手边的书」用右缘代码书页叠替代（书本以 s20 的旧暖纸读本语汇：深墨封面板 + 3 层纸页边），
  *   68–78f 顶页上翘 2px（COMP.pageLift）。不引入品牌之外的实物素材。
+ * - iPhone 机身（墨壳 + 灵动岛 + 状态栏）用代码画，实拍机身整体压在同一墨壳之下：
+ *   〝-30/+60〞外扩 30px 恰好盖住实拍机身的钛灰边与右缘高光，只露出手。
  * - 手机屏 UI 用代码画（§6.3 偏差登记 30：App 真界面→全代码 UI 暖纸色），屏光 4300K 暖白
  *   （paper + gold，不用蓝/冷白），无屏幕反光（§5 陷阱）。
  *
@@ -72,11 +74,11 @@ const S21: FC = () => {
         <div
           style={{
             position: 'absolute',
-            left: SCREEN.x - 13,
-            top: SCREEN.y - 13,
-            width: SCREEN.w + 26,
-            height: SCREEN.h + 26,
-            borderRadius: 56,
+            left: SCREEN.x - 30,
+            top: SCREEN.y - 30,
+            width: SCREEN.w + 60,
+            height: SCREEN.h + 60,
+            borderRadius: 66,
             backgroundColor: C.ink,
             boxShadow: `0 26px 48px ${alpha(C.ink, 0.32)}, inset 0 0 0 1px ${alpha(C.paper, 0.06)}`,
             opacity: uiIn,
