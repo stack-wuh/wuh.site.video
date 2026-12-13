@@ -59,7 +59,7 @@ const S10: FC = () => {
       <div style={{ position: 'absolute', inset: 0, transform: `scale(${cam})`, transformOrigin: '52% 62%' }}>
         <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
       {/* 日光：一道斜光铺在跑道上（影得以成立的前提） */}
-      <SunPatch cx={1080} cy={700} w={1860} h={480} rotate={-6} opacity={0.72} blur={34} />
+      <SunPatch cx={1000} cy={660} w={2600} h={1100} rotate={-6} opacity={0.5} blur={70} />
         <AbsoluteFill
           style={{
             background: 'linear-gradient(124deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.16) 26%, rgba(255,255,255,0) 58%)',
@@ -70,7 +70,7 @@ const S10: FC = () => {
         />
 
         {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（穿过马腹、伸到马前） */}
-        <WhipShadow from={[rootX, 762]} to={[tipX, 700]} bend={0.05} thickness={62} opacity={shadowOp} blur={5} progress={1} dry={0.3} seed="s10-shadow" />
+        <WhipShadow from={[rootX, 762]} to={[tipX, 700]} bend={0.05} thickness={56} opacity={shadowOp * 0.92} blur={8} progress={1} dry={0} seed="s10-shadow" />
 
         {/* 2) 影梢化成一道贴地的光：书就是那道光（细、短、只在梢部） */}
         <LightWash

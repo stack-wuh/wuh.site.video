@@ -55,7 +55,7 @@ const S09: FC = () => {
       <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
 
       {/* 1) 日光：落在右下的一块斜光。有光，才有"投在地上的影" */}
-      <SunPatch cx={1180} cy={760} w={1700} h={520} rotate={-8} opacity={0.72 * sunIn} blur={36} />
+      <SunPatch cx={1080} cy={700} w={2600} h={1100} rotate={-8} opacity={0.5 * sunIn} blur={70} />
 
       {/* 2) 马自己投在日光里的长影（往右下，光在左上） */}
       <GroundCast
@@ -76,11 +76,11 @@ const S09: FC = () => {
         from={[-140, 796]}
         to={[tipX, tipY]}
         bend={0.05}
-        thickness={64}
-        opacity={shadowOp}
-        blur={5}
+        thickness={58}
+        opacity={shadowOp * 0.92}
+        blur={8}
         progress={1}
-        dry={0.28}
+        dry={0}
         seed="s09-shadow"
       />
       {/* 3b) 影梢拍地：一星从影梢起的尘土（不是从鞭子起） */}
