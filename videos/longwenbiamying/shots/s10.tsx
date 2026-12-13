@@ -3,6 +3,7 @@ import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
+import { GroundCast } from '../components/GroundCast';
 import { LightWash } from '../components/LightWash';
 import { Plate } from '../components/Plate';
 import { WhipShadow } from '../components/WhipShadow';
@@ -66,7 +67,36 @@ const S10: FC = () => {
         />
 
         {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（穿过马腹、伸到马前） */}
-        <WhipShadow from={[rootX, 880]} to={[tipX, 776]} bend={0.07} thickness={40} opacity={shadowOp * 0.95} blur={6} progress={1} dry={0} seed="s10-shadow" />
+        <WhipShadow from={[rootX, 812]} to={[tipX, 742]} bend={0.07} thickness={26} opacity={shadowOp * 1.05} blur={5.5} progress={1} dry={0} seed="s10-shadow" />
+        {/* 马自身的长影：先立"地"，再谈"影" */}
+        <GroundCast
+          src="longwenbiamying/elements/F01b-v3.png"
+          dx={horseX}
+          dy={horseY}
+          scale={0.56}
+          origin="50% 95%"
+          flatten={0.15}
+          skew={-54}
+          shiftX={200}
+          shiftY={34}
+          blur={13}
+          opacity={0.14}
+        />
+        {/* 蹄下影池 */}
+        <div
+          style={{
+            position: 'absolute',
+            left: horseX + 960 - 260,
+            top: 728,
+            width: 520,
+            height: 66,
+            borderRadius: '50%',
+            background: `radial-gradient(ellipse at 50% 50%, ${C.ink}2c 0%, ${C.ink}00 72%)`,
+            filter: 'blur(9px)',
+            mixBlendMode: 'multiply',
+            opacity: 0.85 * FN.p(f, 6, 26, EASE.INKOUT),
+          }}
+        />
 
         {/* 2) 影梢化成一道贴地的光：书就是那道光（细、短、只在梢部） */}
         <LightWash

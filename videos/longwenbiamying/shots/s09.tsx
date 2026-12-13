@@ -2,6 +2,7 @@ import type { FC } from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
+import { GroundCast } from '../components/GroundCast';
 import { Plate } from '../components/Plate';
 import { WhipShadowForm } from '../components/WhipShadowForm';
 import { C, EASE, FN } from '../motion-tokens';
@@ -28,12 +29,13 @@ const S09: FC = () => {
 
   /* 鞭影：从画外左缘扫入，根粗梢尖，停在前蹄前；66–80f 空抽一记拍回地面 */
   const enter = FN.p(f, 20, 40, EASE.INKOUT);
+  const sweep = FN.p(f, 24, 74, EASE.SLOW);
   const slide = FN.p(f, 26, 92, EASE.SLOW);
   const tipX = 940 + 380 * slide;
   const snap = FN.p(f, 62, 74, EASE.INKOUT) * (1 - FN.p(f, 74, 86, EASE.IN));
-  const tipY = 792 - 34 * snap;
+  const tipY = 784 - 30 * snap;
   const land = FN.p(f, 74, 88, EASE.IN);
-  const shadowOp = 0.34 * enter * (0.85 + 0.15 * land);
+  const shadowOp = 0.34 * enter * (0.85 + 0.15 * land) * (0.2 + 0.8 * sweep);
 
   /* 马：看见 → 抬蹄 → 自己踏半步（不抽它，它自己走） */
   const see = FN.p(f, 84, 120, EASE.SLOW);
@@ -53,18 +55,48 @@ const S09: FC = () => {
 
       {/* 3) 鞭影：鞭的形，压淡压虚贴在地上——根在画外左，梢尖停在马蹄前 */}
       <WhipShadowForm
-        from={[-300, 900]}
+        from={[-980 + 680 * sweep, 806]}
         to={[tipX, tipY]}
-        curve={0.16}
-        width={2.1}
+        curve={0.17}
+        width={2.4}
         opacity={shadowOp * 1.5}
-        blur={4}
+        blur={4.2}
         dry={0}
         seed="s09-shadow"
       />
 
 
-      {/* 5) 马：看见地上的影之后自己动 */}
+      {/* 5) 马自己的长影：光从左上来，影朝右下拖——这一层是"地"的凭证 */}
+      <GroundCast
+        src="longwenbiamying/elements/F01c-v2.png"
+        dx={horseX}
+        dy={horseY}
+        scale={HORSE.scale}
+        origin="50% 95%"
+        flatten={0.17}
+        skew={-52}
+        shiftX={250}
+        shiftY={46}
+        blur={15}
+        opacity={0.15}
+      />
+      {/* 5b) 蹄下影池：贴地的一小片暗，马蹄才踩得住纸 */}
+      <div
+        style={{
+          position: 'absolute',
+          left: horseX + 960 - 300,
+          top: 735,
+          width: 600,
+          height: 76,
+          borderRadius: '50%',
+          background: `radial-gradient(ellipse at 50% 50%, ${C.ink}2e 0%, ${C.ink}12 46%, ${C.ink}00 74%)`,
+          filter: 'blur(9px)',
+          mixBlendMode: 'multiply',
+          opacity: 0.9,
+        }}
+      />
+
+      {/* 6) 马：看见地上的影之后自己动 */}
       <div
         style={{
           position: 'absolute',

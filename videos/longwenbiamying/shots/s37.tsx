@@ -3,6 +3,7 @@ import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
+import { GroundCast } from '../components/GroundCast';
 import { Plate } from '../components/Plate';
 import { ShadowWhip } from '../components/ShadowWhip';
 import { WhipShadowForm } from '../components/WhipShadowForm';
@@ -45,7 +46,7 @@ const S37: FC = () => {
   /* 影：贴地，根部在画外左，梢部在马前 ~460px；马跑它也跟着“被投得更远” */
   const rootX = 30;
   const tipX = 1060;
-  const tipY = 766;
+  const tipY = 742;
 
   /* 影痕：影消失后纸面还剩一道淡痕（196–236） */
   const residue = 0.07 * FN.p(f, 190, 232, EASE.SLOW);
@@ -67,7 +68,36 @@ const S37: FC = () => {
       />
 
       {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（伸到小马前） */}
-      <WhipShadowForm from={[rootX, 880]} to={[tipX, tipY]} curve={0.14} width={9} opacity={shadowOp * 1.05} blur={5} dry={0.22} seed="s37-shadow" />
+      <WhipShadowForm from={[rootX, 842]} to={[tipX, tipY]} curve={0.14} width={2.6} opacity={shadowOp * 1.4} blur={4.2} dry={0} seed="s37-shadow" />
+      {/* 马自身的长影：先立"地" */}
+      <GroundCast
+        src="longwenbiamying/elements/F01b-v3.png"
+        dx={horseX}
+        dy={horseY}
+        scale={0.42}
+        origin="50% 95%"
+        flatten={0.16}
+        skew={-54}
+        shiftX={170}
+        shiftY={26}
+        blur={12}
+        opacity={0.13}
+      />
+      {/* 蹄下影池 */}
+      <div
+        style={{
+          position: 'absolute',
+          left: horseX + 960 - 220,
+          top: 700,
+          width: 440,
+          height: 58,
+          borderRadius: '50%',
+          background: `radial-gradient(ellipse at 50% 50%, ${C.ink}2a 0%, ${C.ink}00 72%)`,
+          filter: 'blur(8px)',
+          mixBlendMode: 'multiply',
+          opacity: 0.85 * FN.p(f, 10, 30, EASE.INKOUT),
+        }}
+      />
 
       {/* 2) 影痕：影没了，纸上还留着它来过的样子 */}
       {residue > 0.001 ? (
