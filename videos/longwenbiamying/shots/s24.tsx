@@ -9,6 +9,7 @@ import { C, COMP, EASE, EL, FN } from '../motion-tokens';
 /**
  * s24 · 72f · 1284–1356「我用手机搜『重华大孝』——搜索引擎答的和古书一模一样」
  *
+ * 机身：墨壳（与 s28 同款 iPhone 语言：长圆角 44、纸面内屏、灵动岛、9:41、信号、电池）
  * 分层：G04a 古书页（4–28 LW-PAGE-DISSOLVE 溶解）→ 手机搜索界面 12–32 升起（COMP.uiRise）
  *       → 搜索框逐字写入「重华大孝」36–48（4f/字，COMP.textWrite）→ 结果卡 52 弹出（cardPop）
  *       → 卡片内容 56 起淡入；古页 12f 起 30% multiply 常驻，做「古今融合」底。
@@ -41,13 +42,23 @@ const S17: FC = () => {
           style={{
             width: '100%',
             height: '100%',
-            background: C.paper,
+            position: 'relative',
+            background: C.ink,
             borderRadius: 44,
-            border: `1px solid ${alpha(C.ink, 0.16)}`,
-            boxShadow: `0 30px 60px ${alpha(C.ink, 0.16)}`,
+            boxShadow: `0 30px 60px ${alpha(C.ink, 0.24)}, inset 0 0 0 1px ${alpha(C.paper, 0.08)}`,
             overflow: 'hidden',
           }}
         >
+          {/* 机身内屏：纸面（墨壳 10px 边 + 内圆角 34，与 s28 同款 iPhone 机身） */}
+          <div
+            style={{
+              position: 'absolute',
+              inset: 10,
+              borderRadius: 34,
+              background: `linear-gradient(180deg, ${C.paper} 0%, ${C.paper} 76%, ${C.paperDeep} 100%)`,
+              boxShadow: `inset 0 0 40px ${alpha(C.ink, 0.05)}`,
+            }}
+          />
           {/* 灵动岛（iPhone 识别符号；全代码、墨色） */}
           <div
             style={{
