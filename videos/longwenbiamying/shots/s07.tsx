@@ -339,8 +339,8 @@ const S07: FC = () => {
                 height: BOOK.h,
                 background:
                   side === 0
-                    ? `linear-gradient(96deg, ${alpha(C.paperDeep, 0.4)} 0%, ${alpha(C.paperMuted, 0.6)} 62%, ${alpha(C.paper, 0.66)} 100%)`
-                    : `linear-gradient(96deg, ${alpha(C.paper, 0.66)} 0%, ${alpha(C.paperMuted, 0.6)} 66%, ${alpha(C.paperDeep, 0.42)} 100%)`,
+                    ? `linear-gradient(96deg, ${alpha(C.paperDeep, 0.4)} 0%, ${alpha(C.paperMuted, 0.46)} 62%, ${alpha(C.paperDeep, 0.56)} 100%)`
+                    : `linear-gradient(96deg, ${alpha(C.paperDeep, 0.56)} 0%, ${alpha(C.paperMuted, 0.46)} 66%, ${alpha(C.paperDeep, 0.42)} 100%)`,
                 boxShadow: `inset 0 0 0 1px ${alpha(C.ink, 0.08)}, 0 ${2}px ${6}px ${alpha(C.ink, 0.10)}`,
               }}
             >
@@ -380,7 +380,7 @@ const S07: FC = () => {
               width: BOOK.w,
               height: BOOK.h,
               background: `linear-gradient(118deg, ${alpha(C.gold, 0.16)} 0%, ${alpha(C.gold, 0.04)} 42%, ${alpha(C.gold, 0)} 66%)`,
-              opacity: 0.3 + 0.34 * pageGlow,
+              opacity: 0.16 + 0.2 * pageGlow,
               mixBlendMode: 'screen',
             }}
           />
@@ -431,7 +431,7 @@ const S07: FC = () => {
             top: BOOK.y - 210,
             width: 600,
             height: 400,
-            background: `radial-gradient(ellipse at 52% 46%, ${alpha(C.gold, 0.11)} 0%, ${alpha(C.gold, 0.03)} 44%, ${alpha(C.gold, 0)} 70%)`,
+            background: `radial-gradient(ellipse at 52% 46%, ${alpha(C.gold, 0.07)} 0%, ${alpha(C.gold, 0.02)} 44%, ${alpha(C.gold, 0)} 70%)`,
             mixBlendMode: 'screen',
             pointerEvents: 'none',
           }}
