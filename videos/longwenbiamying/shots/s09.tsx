@@ -57,10 +57,10 @@ const S09: FC = () => {
       <WhipShadowForm
         from={[-980 + 680 * sweep, 806]}
         to={[tipX, tipY]}
-        curve={0.17}
-        width={2.4}
-        opacity={shadowOp * 1.5}
-        blur={4.2}
+        curve={0.11}
+        width={1.9}
+        opacity={shadowOp * 1.15}
+        blur={4.6}
         dry={0}
         seed="s09-shadow"
       />
@@ -75,10 +75,10 @@ const S09: FC = () => {
         origin="50% 95%"
         flatten={0.17}
         skew={-52}
-        shiftX={250}
-        shiftY={46}
-        blur={15}
-        opacity={0.15}
+        shiftX={160}
+        shiftY={40}
+        blur={13}
+        opacity={0.11}
       />
       {/* 5b) 蹄下影池：贴地的一小片暗，马蹄才踩得住纸 */}
       <div

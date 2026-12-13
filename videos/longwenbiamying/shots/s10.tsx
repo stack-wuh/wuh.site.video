@@ -67,7 +67,7 @@ const S10: FC = () => {
         />
 
         {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（穿过马腹、伸到马前） */}
-        <WhipShadow from={[rootX, 812]} to={[tipX, 742]} bend={0.07} thickness={26} opacity={shadowOp * 1.05} blur={5.5} progress={1} dry={0} seed="s10-shadow" />
+        <WhipShadow from={[rootX, 812]} to={[tipX, 742]} bend={0.05} thickness={22} opacity={shadowOp * 1.1} blur={5} progress={1} dry={0} seed="s10-shadow" />
         {/* 马自身的长影：先立"地"，再谈"影" */}
         <GroundCast
           src="longwenbiamying/elements/F01b-v3.png"
@@ -77,10 +77,10 @@ const S10: FC = () => {
           origin="50% 95%"
           flatten={0.15}
           skew={-54}
-          shiftX={200}
-          shiftY={34}
-          blur={13}
-          opacity={0.14}
+          shiftX={140}
+          shiftY={30}
+          blur={12}
+          opacity={0.11}
         />
         {/* 蹄下影池 */}
         <div
