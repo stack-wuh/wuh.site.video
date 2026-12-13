@@ -14,6 +14,9 @@ import { C } from '../motion-tokens';
  * - 全局 multiply（纸面阴影的正确混合），可选 `screen` 用于影子化成光的段落（s10/s37 收梢）；
  * - `progress` 从根部向梢部揭示（影子扫入/收起），`drift` 让整道影平移。
  *
+ * 物理口径（v3.1，导演 2026-12-13 二次修正）：**鞭影是阳光投在地上的影，所以永远躺在地面**——
+ *   `from/to` 的 y 必须落在蹄线附近（s09 y≈870–900、s10 y≈800–830），绝不允许高过马蹄，
+ *   更不允许悬在马头上方。影子沿地面近乎平铺（bow 0.02–0.06），根部落在画外（暗示鞭子在画外）。
  * 纪律：不出现 handle、不出现鞭梢高光、不做「抽打」位移；影子的运动只有一个动机——移动到哪里，马就跟到哪里。
  */
 export type ShadowWhipProps = {
@@ -63,7 +66,7 @@ export const ShadowWhip: FC<ShadowWhipProps> = ({
   from,
   to,
   bow = 0.26,
-  thickness = 54,
+  thickness = 34,
   opacity = 0.22,
   blur = 7,
   progress = 1,
@@ -103,8 +106,8 @@ export const ShadowWhip: FC<ShadowWhipProps> = ({
       const q = Math.min(1, Math.max(0, (progress - t0) / Math.max(1e-4, t1 - t0)));
       if (q <= 0) return;
       const tMid = (t0 + t1) / 2;
-      // 根部粗、梢部细：越往梢部越窄，末段还有一个略微回阔（真影子的末端回勾）
-      const taper = Math.pow(1 - tMid, 0.85) * (0.92 + 0.14 * Math.sin(tMid * Math.PI));
+      // 影子的“带”感：根部最厚，梢部收到 ~38%（不再收到发丝——发丝会读成铅笔线）
+      const taper = 1 - 0.7 * tMid;
       const w = thickness * taper * wScale;
       const op = opacity * opScale * (1 - 0.25 * tMid) * q;
       if (w < 0.6 || op < 0.002) return;
@@ -130,18 +133,18 @@ export const ShadowWhip: FC<ShadowWhipProps> = ({
       <svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{ position: 'absolute', inset: 0 }}>
         <defs>
           <filter id={softId} x="-15%" y="-15%" width="130%" height="130%">
-            <feGaussianBlur stdDeviation={blur * 1.9} />
+            <feGaussianBlur stdDeviation={blur * 1.35} />
           </filter>
           <filter id={coreId} x="-10%" y="-10%" width="120%" height="120%">
-            <feGaussianBlur stdDeviation={blur * 0.55} />
+            <feGaussianBlur stdDeviation={blur * 0.42} />
           </filter>
         </defs>
-        {/* 外晕：影子的边界，最虚 */}
-        <g>{draw(2.1, 0.34 * (layers === 3 ? 1 : 1.5), softId)}</g>
-        {/* 主体 */}
-        <g>{draw(1, 0.62, softId)}</g>
-        {/* 内芯：只在 3 层时出现，给影子一点“墨重”的核心，但不构成线 */}
-        {layers === 3 ? <g>{draw(0.42, 0.55, coreId)}</g> : null}
+        {/* 外晕：影子的边界，最虚、最宽 */}
+        <g>{draw(1.55, 0.42, softId)}</g>
+        {/* 主体：影子的“实” */}
+        <g>{draw(1, 0.78, softId)}</g>
+        {/* 内芯：给影子一点“墨重”的核心（仍远粗于线，不构成描边） */}
+        {layers === 3 ? <g>{draw(0.34, 0.5, coreId)}</g> : null}
       </svg>
     </AbsoluteFill>
   );

@@ -11,85 +11,70 @@ import { C, EASE, FN } from '../motion-tokens';
 /**
  * s37 · 240f · 6255–6495「它一直在那儿，只是你没注意过」
  *
- * 导演口径（v3，2026-12-13）：鞭影 = 自驱。这一镜是它的收束——
- * 那道影从来没有落下过，它只是先一步走到了前面；马看见它，就一直自己跑下去。
- * 所以画面里：**只有影，没有鞭**；影最后消失，马并不因此停下（它已经不需要被抽了）。
+ * 导演口径（v3.1，2026-12-13）：鞭影 = 阳光投在地上的一道影 = 自驱。
+ * 收束写法：影一直躺在地上（它一直在那儿），马看见它自己跑过整个画面；
+ * 150–200 影被云/物遮住先消失，马并没有停——因为它已经不需要被抽了（全片唯一一处「影没了马还在跑」）。
  *
- * 节拍：
- *   0–48  纸面安静，一道影自画外右侧缓缓扫入，悬在中右（“它一直在那儿”）
- *   40–92 马自左下入画（scale 0.42，小），看见影 → 跟着影的方向跑（间距恒定）
- *   96–172 影在前引，马在后跟；两者一起向右缓推
- *   150–200 影变淡、越过画缘消失；马仍继续跑（自驱成立），215 前跑出右缘
- *   196–240 纸面剩一道极淡的影痕；书名轮廓「龙文鞭影」在纸面上慢慢显影（影的来源就是这本书）
+ * 物理：影贴地，y 锁在 700–746（小马蹄线 ≈ 726）；根部永远在画外左侧；
+ * 马 scale .42、y=+10 → 蹄线 = 540 + .42*(952−540) + 10 ≈ 723。
  *
- * 分层：G03 纸 → 马（F01b-v3 multiply）→ 影（multiply）→ 影痕 → 书名轮廓 → 蹄尘 → 字幕。
- * 转场：入 fade·14f / 出 fade·12f。
- * 纪律：全片唯一一处“影先消失、马还在跑”，用来立自驱；不做鞭子实体、不做抽打、不做发光字。
+ * 分层：G03 纸 → 地面影（ShadowWhip multiply）→ 马（F01b-v3 multiply）→ 书名轮廓（描边）
+ *       → 蹄尘 → 字幕。转场：入 fade·14f / 出 fade·12f。
  */
 const S37: FC = () => {
   const f = useCurrentFrame();
 
-  // 影：入场 → 前引 → 变淡消失
-  const shadowIn = FN.p(f, 6, 44, EASE.INKOUT);
-  const shadowFade = FN.p(f, 150, 200, EASE.SLOW);
-  const shadowOp = (0.2 * shadowIn) * (1 - 0.92 * shadowFade);
-  const shadowProgress = FN.p(f, 4, 52, EASE.SLOW);
+  /* 地面影：一直在那儿；150–200 淡出（被遮住），马不停 */
+  const shadowIn = FN.p(f, 0, 30, EASE.INKOUT);
+  const shadowFade = FN.p(f, 150, 202, EASE.SLOW);
+  const shadowOp = 0.26 * shadowIn * (1 - 0.96 * shadowFade);
 
-  // 马：40f 入画，跟随影；影消失后继续跑，速度不减
-  const runQ = FN.p(f, 40, 226, EASE.IN);
-  const horseX = -420 + 1080 * runQ;
-  const horseY = 120 + 26 * runQ;
+  /* 马：40f 入画，自驱跑过整幅；220f 前出右缘 */
+  const runQ = FN.p(f, 40, 224, EASE.IN);
+  const horseX = -430 + 1080 * runQ;
+  const horseY = 10 + 14 * runQ;
   const horseOp = 0.94 * FN.p(f, 36, 64, EASE.INKOUT);
-  // 影在前：梢部离马鼻端 ~250px（它永远追不上，也不需要追得上）
-  const tipX = horseX + 720 - 40 * shadowFade;
-  const tipY = 470 + 20 * runQ;
-  const rootX = 2140 + 120 * runQ;
 
-  // 残影：只给速度感
-  const trail = FN.p(f, 80, 180, EASE.SLOW);
+  const trail = FN.p(f, 84, 180, EASE.SLOW);
   const trails = [
-    { x: horseX - 30 * trail, op: 0.18 * trail },
-    { x: horseX - 58 * trail, op: 0.08 * trail },
+    { x: horseX - 26 * trail, op: 0.16 * trail },
+    { x: horseX - 50 * trail, op: 0.07 * trail },
   ];
 
-  // 影痕：影消失后，纸面上还剩一道没散尽的痕（196–240 慢慢淡）
-  const residue = FN.p(f, 186, 232, EASE.SLOW) * 0.08;
+  /* 影：贴地，根部在画外左，梢部在马前 ~460px；马跑它也跟着“被投得更远” */
+  const rootX = horseX - 760;
+  const tipX = horseX + 460 + 30 * runQ;
+  const tipY = 726 - 6 * runQ;
 
-  // 书名轮廓：196–236 显影（“它一直在那儿”的答案）
-  const titleQ = FN.p(f, 196, 238, EASE.SLOW);
+  /* 影痕：影消失后纸面还剩一道淡痕（196–236） */
+  const residue = 0.07 * FN.p(f, 190, 232, EASE.SLOW);
+
+  /* 书名轮廓：200–240 显影（“它一直在那儿”的答案） */
+  const titleQ = FN.p(f, 198, 238, EASE.SLOW);
   const OUTLINE = ['龙', '文', '鞭', '影'];
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
       <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
 
-      {/* 影：唯一的前引者 */}
+      {/* 1) 地面影：贴地的一道影，从画外左侧伸到马前 */}
       <ShadowWhip
-        from={[rootX, 300]}
+        from={[rootX, 746]}
         to={[tipX, tipY]}
-        bow={0.22}
-        thickness={54}
+        bow={0.02}
+        thickness={28}
         opacity={shadowOp}
-        blur={9}
-        progress={shadowProgress}
-        wobble={1.6}
+        blur={4.5}
+        progress={1}
+        wobble={0.7}
       />
 
-      {/* 影消失后残留的一道痕：不是鞭，是纸记住了影 */}
+      {/* 2) 影痕：影没了，纸上还留着它来过的样子 */}
       {residue > 0.001 ? (
-        <ShadowWhip
-          from={[1840, 372]}
-          to={[700, 742]}
-          bow={0.22}
-          thickness={46}
-          opacity={residue}
-          blur={14}
-          progress={1}
-          layers={2}
-        />
+        <ShadowWhip from={[620, 742]} to={[1240, 724]} bow={0.02} thickness={22} opacity={residue} blur={9} progress={1} layers={2} />
       ) : null}
 
-      {/* 马：先看见，再自己跑；影没了它也还在跑 */}
+      {/* 3) 马：先看见，再自己跑；影没了它也还在跑 */}
       <div style={{ position: 'absolute', inset: 0, opacity: horseOp }}>
         {trails.map((tr, i) => (
           <Plate key={i} src="longwenbiamying/elements/F01b-v3.png" blend="multiply" scale={0.42} x={tr.x} y={horseY} opacity={tr.op} />
@@ -97,12 +82,12 @@ const S37: FC = () => {
         <Plate src="longwenbiamying/elements/F01b-v3.png" blend="multiply" scale={0.42} x={horseX} y={horseY} opacity={0.95} />
       </div>
 
-      {/* 书名轮廓：影的来处。极淡、只描边，像印在纸上的原字被侧光擦出来 */}
+      {/* 4) 书名轮廓：影的来处。极淡、只描边 */}
       <div
         style={{
           position: 'absolute',
           left: 960,
-          top: 420,
+          top: 400,
           transform: 'translate(-50%, -50%)',
           display: 'flex',
           fontFamily: fontFamilies.serif,
@@ -111,7 +96,7 @@ const S37: FC = () => {
           lineHeight: 1,
           letterSpacing: 30,
           color: 'transparent',
-          WebkitTextStroke: `1.5px ${alpha(C.ink, 0.52)}`,
+          WebkitTextStroke: `1.5px ${alpha(C.ink, 0.48)}`,
           opacity: titleQ,
         }}
       >
@@ -120,7 +105,7 @@ const S37: FC = () => {
         ))}
       </div>
 
-      <DustField seed="s37-dust" count={12} goldRatio={0.1} wind={0.6} blend="multiply" opacity={0.26} />
+      <DustField seed="s37-dust" count={12} goldRatio={0.08} wind={0.6} blend="multiply" opacity={0.24} />
 
       <CaptionInk cue="s37" />
     </AbsoluteFill>
