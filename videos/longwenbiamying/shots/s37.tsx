@@ -67,22 +67,22 @@ const S37: FC = () => {
       />
 
       {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（伸到小马前） */}
-      <ShadowWhip from={[rootX, 752]} to={[rootX + 200, 744]} bow={0} thickness={40} opacity={shadowOp * 1.05} blur={5} progress={1} />
+      <ShadowWhip from={[rootX, 752]} to={[rootX + 210, 744]} bow={0} thickness={72} opacity={shadowOp * 1.15} blur={10} progress={1} />
       <ShadowWhip
         from={[rootX + 180, 746]}
         to={[tipX, tipY]}
         bow={0}
         sBend={0.05}
-        thickness={24}
+        thickness={46}
         opacity={shadowOp}
-        blur={4.5}
+        blur={9}
         progress={1}
         wobble={0.7}
       />
 
       {/* 2) 影痕：影没了，纸上还留着它来过的样子 */}
       {residue > 0.001 ? (
-        <ShadowWhip from={[620, 742]} to={[1240, 724]} bow={0.02} thickness={22} opacity={residue} blur={9} progress={1} layers={2} />
+        <ShadowWhip from={[620, 742]} to={[1240, 724]} bow={0.02} thickness={40} opacity={residue} blur={9} progress={1} layers={2} />
       ) : null}
 
       {/* 2b) 马自己投在地上的长影 */}

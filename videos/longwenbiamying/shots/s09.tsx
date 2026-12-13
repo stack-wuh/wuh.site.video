@@ -36,19 +36,23 @@ const S09: FC = () => {
 
   /* 地面影：从画外左侧扫入，贴地滑行，梢部最后停在前蹄前 ~110px */
   const enter = FN.p(f, 18, 34, EASE.INKOUT); // 出现
-  const slide = FN.p(f, 18, 74, EASE.SLOW); // 梢部推进 900 → 1400
+  const slide = FN.p(f, 24, 84, EASE.SLOW); // 梢部推进 900 → 1400
   const tipX = 900 + 500 * slide;
-  const shadowOp = 0.3 * enter;
-  // 悬住后极轻的“被举着”颤动（0.9px，影子在动、马在看）
-  const tremble = 1 + 0.012 * Math.sin((f / 11) * Math.PI * 2) * enter;
+  const shadowOp = 0.32 * enter;
+  // 影梢的一记“空抽”：扬起 → 拍回地面（只在地面附近，绝不越马蹄高度太多）
+  const snapUp = FN.p(f, 56, 66, EASE.INKOUT) * (1 - FN.p(f, 66, 78, EASE.IN));
+  const tipY = 884 - 54 * snapUp;
+  const land = FN.p(f, 66, 78, EASE.IN); // 拍到地上的那一下
+  // 抽完极轻的余颤
+  const tremble = 1 + 0.008 * Math.sin((f / 9) * Math.PI * 2) * enter * (1 - land);
 
   /* 马的自驱反应 */
   const see = FN.p(f, 78, 116, EASE.SLOW); // ① 低头看见：身/颈倾前
   const lift = FN.p(f, 116, 136, EASE.INKOUT); // ② 前蹄离地
   const step = FN.p(f, 136, 176, EASE.SETTLE); // ③ 自己踏出半步
-  const horseX = HORSE.dx + 12 * see + 34 * step;
+  const horseX = HORSE.dx + 16 * see + 46 * step;
   const horseY = HORSE.dy - 5 * lift * (1 - 0.4 * step);
-  const lean = 1.9 * see - 0.8 * lift; // 低头看地 → 抬蹄时略回收
+  const lean = 3.4 * see - 1.1 * lift + 0.6 * step; // 低头看地 → 抬蹄回收 → 起势
 
   const dustKick = FN.p(f, 128, 170, EASE.INKOUT);
 
@@ -97,18 +101,34 @@ const S09: FC = () => {
 
       {/* 2) 地面影：鞭在画外左上方（光在左上），影投在地上 = 一截握柄影 + 一条 S 弯曲的梢影 */}
       {/* 2a 握柄影：只在左缘露出短短一截，最厚最实——它说明“东西在画外”，不是凭空一道线 */}
-      <ShadowWhip from={[-140, 902]} to={[196, 892]} bow={0} thickness={46} opacity={shadowOp * 1.05} blur={5} progress={1} />
-      {/* 2b 梢影：贴地 S 弯、根粗梢细，扫到前蹄前停住 */}
+      <ShadowWhip from={[-160, 906]} to={[214, 894]} bow={0} thickness={74} opacity={shadowOp * 1.15} blur={9} progress={1} />
+      {/* 2b 梢影：贴地 S 弯、根粗梢细；56–78f 空抽一记 → 拍地扬尘，鞭子始终在画外 */}
       <ShadowWhip
-        from={[176, 894]}
-        to={[tipX * tremble, 868]}
+        from={[192, 896]}
+        to={[tipX * tremble, tipY]}
         bow={0}
-        sBend={0.045}
-        thickness={26}
+        sBend={0.05}
+        thickness={48}
         opacity={shadowOp}
-        blur={4}
+        blur={7}
         progress={1}
-        wobble={0.9}
+        wobble={1.2}
+      />
+      {/* 2c 影梢拍地的那一下：一星尘土从影梢起（不是从鞭子起） */}
+      <div
+        style={{
+          position: 'absolute',
+          left: tipX * tremble,
+          top: tipY + 6,
+          width: 260,
+          height: 90,
+          borderRadius: '50%',
+          background: `radial-gradient(ellipse at 50% 50%, ${C.ink}30 0%, ${C.ink}00 70%)`,
+          filter: 'blur(12px)',
+          mixBlendMode: 'multiply',
+          opacity: land * 0.9,
+          transform: `translate(-30%, -50%) scale(${0.7 + 0.5 * land})`,
+        }}
       />
 
       {/* 3) 马：它本来就在那儿；看见影之后才动 */}

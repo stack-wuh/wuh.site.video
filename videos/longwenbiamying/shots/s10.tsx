@@ -67,13 +67,13 @@ const S10: FC = () => {
         />
 
         {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（穿过马腹、伸到马前） */}
-        <ShadowWhip from={[rootX, 852]} to={[rootX + 210, 844]} bow={0} thickness={44} opacity={shadowOp * 1.05} blur={5} progress={1} />
+        <ShadowWhip from={[rootX, 852]} to={[rootX + 220, 844]} bow={0} thickness={78} opacity={shadowOp * 1.15} blur={10} progress={1} />
         <ShadowWhip
           from={[rootX + 190, 846]}
           to={[tipX, 818]}
           bow={0}
           sBend={0.05}
-          thickness={28}
+          thickness={52}
           opacity={shadowOp}
           blur={4.5}
           progress={1}
