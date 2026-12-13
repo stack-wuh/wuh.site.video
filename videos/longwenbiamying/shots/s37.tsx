@@ -6,6 +6,7 @@ import { DustField } from '../components/DustField';
 import { GroundCast } from '../components/GroundCast';
 import { Plate } from '../components/Plate';
 import { ShadowWhip } from '../components/ShadowWhip';
+import { SunPatch } from '../components/SunPatch';
 import { alpha } from '../components/ink';
 import { C, EASE, FN } from '../motion-tokens';
 
@@ -57,6 +58,8 @@ const S37: FC = () => {
   return (
     <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
       <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
+      {/* 日光：偏右上的斜光，影朝右下拖 */}
+      <SunPatch cx={1180} cy={760} w={1800} h={520} rotate={-7} opacity={0.88} />
       <AbsoluteFill
         style={{
           background: 'linear-gradient(124deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.16) 26%, rgba(255,255,255,0) 58%)',
@@ -67,15 +70,16 @@ const S37: FC = () => {
       />
 
       {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（伸到小马前） */}
-      <ShadowWhip from={[rootX, 752]} to={[rootX + 210, 744]} bow={0} thickness={72} opacity={shadowOp * 1.15} blur={10} progress={1} />
+      <ShadowWhip from={[rootX, 792]} to={[rootX + 220, 782]} bow={0} thickness={80} opacity={shadowOp * 1.15} blur={11} progress={1} />
       <ShadowWhip
-        from={[rootX + 180, 746]}
+        from={[rootX + 190, 784]}
         to={[tipX, tipY]}
         bow={0}
-        sBend={0.05}
-        thickness={46}
+        sBend={0.07}
+        thickness={58}
+        taper={0.08}
         opacity={shadowOp}
-        blur={9}
+        blur={8}
         progress={1}
         wobble={0.7}
       />

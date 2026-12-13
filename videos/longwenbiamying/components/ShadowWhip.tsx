@@ -47,6 +47,8 @@ export type ShadowWhipProps = {
    * 控制点沿法线一正一反偏移 sBend·弦长；0 = 原二次弧。真鞭影用 0.04–0.09。
    */
   sBend?: number;
+  /** 梢部残厚比例（0–1）。真鞭影给 0.06–0.12：根粗梢尖，才看得出来是“一条鞭的影” */
+  taper?: number;
 };
 
 type Pt = [number, number];
@@ -100,6 +102,7 @@ export const ShadowWhip: FC<ShadowWhipProps> = ({
   blend = 'multiply',
   wobble = 0,
   sBend = 0,
+  taper = 0.3,
 }) => {
   // SVG filter id 必须全片唯一（同镜多次叠画时不能撞）
   const uid = useId().replace(/[:]/g, '');
@@ -133,8 +136,8 @@ export const ShadowWhip: FC<ShadowWhipProps> = ({
       if (q <= 0) return;
       const tMid = (t0 + t1) / 2;
       // 影子的“带”感：根部最厚，梢部收到 ~38%（不再收到发丝——发丝会读成铅笔线）
-      const taper = 1 - 0.7 * tMid;
-      const w = thickness * taper * wScale;
+      const widthK = 1 - (1 - taper) * tMid;
+      const w = thickness * widthK * wScale;
       const op = opacity * opScale * (1 - 0.25 * tMid) * q;
       if (w < 0.6 || op < 0.002) return;
       const dx = drift[0] + nx * wob;

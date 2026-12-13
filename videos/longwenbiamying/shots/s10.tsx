@@ -7,6 +7,7 @@ import { GroundCast } from '../components/GroundCast';
 import { LightWash } from '../components/LightWash';
 import { Plate } from '../components/Plate';
 import { ShadowWhip } from '../components/ShadowWhip';
+import { SunPatch } from '../components/SunPatch';
 import { alpha } from '../components/ink';
 import { C, EASE, FN } from '../motion-tokens';
 
@@ -57,6 +58,8 @@ const S10: FC = () => {
     <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
       <div style={{ position: 'absolute', inset: 0, transform: `scale(${cam})`, transformOrigin: '52% 62%' }}>
         <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
+      {/* 日光：一道斜光铺在跑道上（影得以成立的前提） */}
+      <SunPatch cx={1120} cy={790} w={1900} h={520} rotate={-6} opacity={0.9} />
         <AbsoluteFill
           style={{
             background: 'linear-gradient(124deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.16) 26%, rgba(255,255,255,0) 58%)',
@@ -67,15 +70,16 @@ const S10: FC = () => {
         />
 
         {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（穿过马腹、伸到马前） */}
-        <ShadowWhip from={[rootX, 852]} to={[rootX + 220, 844]} bow={0} thickness={78} opacity={shadowOp * 1.15} blur={10} progress={1} />
+        <ShadowWhip from={[rootX, 902]} to={[rootX + 230, 890]} bow={0} thickness={86} opacity={shadowOp * 1.15} blur={11} progress={1} />
         <ShadowWhip
-          from={[rootX + 190, 846]}
-          to={[tipX, 818]}
+          from={[rootX + 196, 892]}
+          to={[tipX, 826]}
           bow={0}
-          sBend={0.05}
-          thickness={52}
+          sBend={0.07}
+          thickness={64}
+          taper={0.08}
           opacity={shadowOp}
-          blur={4.5}
+          blur={7}
           progress={1}
           wobble={0.8}
         />
