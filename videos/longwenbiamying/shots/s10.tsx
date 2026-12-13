@@ -5,7 +5,7 @@ import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
 import { LightWash } from '../components/LightWash';
 import { Plate } from '../components/Plate';
-import { WhipShadowForm } from '../components/WhipShadowForm';
+import { WhipShadow } from '../components/WhipShadow';
 import { alpha } from '../components/ink';
 import { C, EASE, FN } from '../motion-tokens';
 
@@ -66,7 +66,7 @@ const S10: FC = () => {
         />
 
         {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（穿过马腹、伸到马前） */}
-        <WhipShadowForm from={[rootX, 890]} to={[tipX, 760]} curve={0.16} width={9.5} opacity={shadowOp * 1.05} blur={5} dry={0.22} seed="s10-shadow" />
+        <WhipShadow from={[rootX, 880]} to={[tipX, 776]} bend={0.07} thickness={40} opacity={shadowOp * 0.95} blur={6} progress={1} dry={0} seed="s10-shadow" />
 
         {/* 2) 影梢化成一道贴地的光：书就是那道光（细、短、只在梢部） */}
         <LightWash

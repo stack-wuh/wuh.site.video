@@ -56,27 +56,11 @@ const S09: FC = () => {
         from={[-300, 900]}
         to={[tipX, tipY]}
         curve={0.16}
-        width={9.5}
-        opacity={shadowOp * 1.05}
-        blur={5}
-        dry={0.22}
+        width={2.1}
+        opacity={shadowOp * 1.5}
+        blur={4}
+        dry={0}
         seed="s09-shadow"
-      />
-      {/* 3b) 影梢拍地：一星从影梢起的尘土（不是从鞭子起） */}
-      <div
-        style={{
-          position: 'absolute',
-          left: tipX,
-          top: tipY + 8,
-          width: 300,
-          height: 96,
-          borderRadius: '50%',
-          background: `radial-gradient(ellipse at 50% 50%, ${C.ink}33 0%, ${C.ink}00 70%)`,
-          filter: 'blur(14px)',
-          mixBlendMode: 'multiply',
-          opacity: land * 0.85,
-          transform: `translate(-36%, -50%) scale(${0.7 + 0.55 * land})`,
-        }}
       />
 
 
