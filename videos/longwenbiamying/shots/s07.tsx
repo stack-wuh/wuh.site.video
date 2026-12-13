@@ -21,7 +21,7 @@ import { alpha } from '../components/ink';
 import { C, EASE, FN } from '../motion-tokens';
 
 /** 书摊开在桌面上的位置与角度（全画面唯一亮物） */
-const BOOK = { x: 1236, y: 872, w: 320, h: 214, rot: -7 } as const;
+const BOOK = { x: 1220, y: 884, w: 274, h: 184, rot: -7 } as const;
 
 /** 桌面透视梯形（近大远小，远沿是窗光擦过的一道） */
 const TABLE = {
@@ -41,7 +41,7 @@ const Chair: FC<{ x: number; y: number; s: number; flip?: boolean }> = ({ x, y, 
       height: 190 * s,
       transform: `scale(${flip ? -1 : 1}, 1)`,
       transformOrigin: '50% 100%',
-      opacity: 0.92,
+      opacity: 1,
     }}
   >
     {/* 椅背 */}
@@ -53,8 +53,9 @@ const Chair: FC<{ x: number; y: number; s: number; flip?: boolean }> = ({ x, y, 
         width: 122 * s,
         height: 96 * s,
         borderRadius: `${7 * s}px ${7 * s}px ${3 * s}px ${3 * s}px`,
-        background: `linear-gradient(180deg, ${alpha(C.bg, 0.98)} 0%, ${alpha(C.ink, 0.9)} 100%)`,
-        borderTop: `${Math.max(1, 2 * s)}px solid ${alpha(C.gold, 0.14)}`,
+        background: `linear-gradient(180deg, ${alpha(C.ink, 0.82)} 0%, ${alpha(C.bg, 0.92)} 100%)`,
+        borderTop: `${Math.max(1, 2 * s)}px solid ${alpha(C.gold, 0.3)}`,
+        boxShadow: `0 ${6 * s}px ${18 * s}px ${alpha(C.bg, 0.55)}`,
       }}
     />
     {/* 座面 */}
@@ -66,8 +67,8 @@ const Chair: FC<{ x: number; y: number; s: number; flip?: boolean }> = ({ x, y, 
         width: 134 * s,
         height: 16 * s,
         borderRadius: 3 * s,
-        background: alpha(C.ink, 0.82),
-        borderTop: `${Math.max(1, 1.5 * s)}px solid ${alpha(C.gold, 0.1)}`,
+        background: `linear-gradient(180deg, ${alpha(C.ink, 0.9)} 0%, ${alpha(C.bg, 0.9)} 100%)`,
+        borderTop: `${Math.max(1, 1.5 * s)}px solid ${alpha(C.gold, 0.26)}`,
       }}
     />
     {/* 前腿两根 */}
@@ -88,17 +89,17 @@ const Chair: FC<{ x: number; y: number; s: number; flip?: boolean }> = ({ x, y, 
 );
 
 const Lamp: FC<{ x: number; y: number; s: number; rim?: number }> = ({ x, y, s, rim = 0.16 }) => (
-  <div style={{ position: 'absolute', left: x, top: y, width: 110 * s, height: 120 * s }}>
+  <div style={{ position: 'absolute', left: x, top: y, width: 110 * s, height: 130 * s }}>
     {/* 灯罩（灭）：只有罩沿被窗光擦到一点 */}
     <div
       style={{
         position: 'absolute',
         left: 0,
         top: 0,
-        width: 110 * s,
-        height: 46 * s,
-        borderTopLeftRadius: `${52 * s}px ${30 * s}px`,
-        borderTopRightRadius: `${52 * s}px ${30 * s}px`,
+        width: 96 * s,
+        height: 40 * s,
+        borderTopLeftRadius: `${46 * s}px ${26 * s}px`,
+        borderTopRightRadius: `${46 * s}px ${26 * s}px`,
         background: `linear-gradient(180deg, ${alpha(C.ink, 0.96)} 0%, ${alpha(C.bg, 0.98)} 100%)`,
         borderTop: `${Math.max(1, 1.6 * s)}px solid ${alpha(C.gold, rim)}`,
         boxShadow: `inset 0 ${8 * s}px ${16 * s}px ${alpha(C.bg, 0.9)}`,
@@ -108,21 +109,21 @@ const Lamp: FC<{ x: number; y: number; s: number; rim?: number }> = ({ x, y, s, 
     <div
       style={{
         position: 'absolute',
-        left: 52 * s,
-        top: 44 * s,
-        width: Math.max(1.5, 4 * s),
-        height: 54 * s,
-        background: alpha(C.ink, 0.9),
+        left: 47 * s,
+        top: 38 * s,
+        width: Math.max(2, 4.5 * s),
+        height: 62 * s,
+        background: `linear-gradient(90deg, ${alpha(C.ink, 0.95)} 0%, ${alpha(C.muted, 0.5)} 46%, ${alpha(C.ink, 0.95)} 100%)`,
       }}
     />
     {/* 灯座 */}
     <div
       style={{
         position: 'absolute',
-        left: 30 * s,
-        top: 96 * s,
-        width: 52 * s,
-        height: 9 * s,
+        left: 26 * s,
+        top: 98 * s,
+        width: 48 * s,
+        height: 10 * s,
         borderRadius: '50%',
         background: alpha(C.ink, 0.85),
       }}
@@ -145,7 +146,7 @@ const S07: FC = () => {
     r: 1.2 + 1.8 * random(`s07-mote-r-${i}`),
     dx: (random(`s07-mote-dx-${i}`) - 0.5) * 46,
     dy: -18 - 26 * random(`s07-mote-dy-${i}`),
-    op: 0.1 + 0.22 * random(`s07-mote-op-${i}`),
+    op: 0.06 + 0.14 * random(`s07-mote-op-${i}`),
   }));
 
   return (
@@ -276,12 +277,12 @@ const S07: FC = () => {
         />
 
         {/* 4) 空椅：两列，越近越大；迎光一侧罩一道金边 */}
-        <Chair x={252} y={604} s={0.6} />
-        <Chair x={196} y={702} s={0.78} />
-        <Chair x={132} y={824} s={1.0} />
-        <Chair x={1486} y={606} s={0.6} flip />
-        <Chair x={1562} y={706} s={0.78} flip />
-        <Chair x={1650} y={830} s={1.0} flip />
+        <Chair x={300} y={600} s={0.62} />
+        <Chair x={236} y={700} s={0.84} />
+        <Chair x={160} y={828} s={1.08} />
+        <Chair x={1444} y={602} s={0.62} flip />
+        <Chair x={1520} y={704} s={0.84} flip />
+        <Chair x={1614} y={834} s={1.08} flip />
 
         {/* 5) 三盏熄灭的台灯（沿远沿排开，只有罩沿一点暖反光） */}
         <Lamp x={604} y={566} s={0.62} rim={0.18} />
@@ -293,9 +294,10 @@ const S07: FC = () => {
           style={{
             position: 'absolute',
             inset: 0,
-            clipPath: 'polygon(120px 300px, 470px 96px, 1420px 1090px, 760px 1090px)',
-            background: `linear-gradient(126deg, ${alpha(C.gold, 0.13)} 0%, ${alpha(C.gold, 0.05)} 40%, ${alpha(C.gold, 0)} 72%)`,
-            opacity: 0.85 * dusk,
+            clipPath: 'polygon(60px 420px, 540px 40px, 1620px 1090px, 640px 1090px)',
+            background: `linear-gradient(126deg, ${alpha(C.gold, 0.12)} 0%, ${alpha(C.gold, 0.05)} 38%, ${alpha(C.gold, 0)} 74%)`,
+            filter: 'blur(34px)',
+            opacity: 0.75 * dusk,
             pointerEvents: 'none',
           }}
         />
@@ -320,8 +322,8 @@ const S07: FC = () => {
               width: BOOK.w,
               height: BOOK.h,
               borderRadius: 3,
-              background: alpha(C.bg, 0.62),
-              filter: 'blur(14px)',
+              background: alpha(C.bg, 0.78),
+              filter: 'blur(18px)',
               transform: 'rotate(1.2deg)',
             }}
           />
@@ -337,8 +339,8 @@ const S07: FC = () => {
                 height: BOOK.h,
                 background:
                   side === 0
-                    ? `linear-gradient(96deg, ${alpha(C.paperDeep, 0.72)} 0%, ${alpha(C.paper, 0.9)} 62%, ${alpha(C.paper, 0.96)} 100%)`
-                    : `linear-gradient(96deg, ${alpha(C.paper, 0.96)} 0%, ${alpha(C.paper, 0.9)} 64%, ${alpha(C.paperDeep, 0.74)} 100%)`,
+                    ? `linear-gradient(96deg, ${alpha(C.paperDeep, 0.46)} 0%, ${alpha(C.paper, 0.62)} 64%, ${alpha(C.paper, 0.68)} 100%)`
+                    : `linear-gradient(96deg, ${alpha(C.paper, 0.68)} 0%, ${alpha(C.paper, 0.62)} 66%, ${alpha(C.paperDeep, 0.48)} 100%)`,
                 boxShadow: `inset 0 0 0 1px ${alpha(C.ink, 0.08)}, 0 ${2}px ${6}px ${alpha(C.ink, 0.10)}`,
               }}
             >
@@ -352,7 +354,7 @@ const S07: FC = () => {
                     right: side === 0 ? 20 : 26,
                     top: `${r * 100}%`,
                     height: 3,
-                    background: alpha(C.ink, 0.22 + 0.03 * (i % 3)),
+                    background: alpha(C.ink, 0.16 + 0.03 * (i % 3)),
                   }}
                 />
               ))}
@@ -378,7 +380,7 @@ const S07: FC = () => {
               width: BOOK.w,
               height: BOOK.h,
               background: `linear-gradient(118deg, ${alpha(C.gold, 0.1)} 0%, ${alpha(C.gold, 0)} 58%)`,
-              opacity: 0.35 + 0.45 * pageGlow,
+              opacity: 0.22 + 0.3 * pageGlow,
               mixBlendMode: 'screen',
             }}
           />
