@@ -21,7 +21,7 @@ import { alpha } from '../components/ink';
 import { C, EASE, FN } from '../motion-tokens';
 
 /** 书摊开在桌面上的位置与角度（全画面唯一亮物） */
-const BOOK = { x: 1220, y: 884, w: 274, h: 184, rot: -7 } as const;
+const BOOK = { x: 1430, y: 926, w: 262, h: 176, rot: -7 } as const;
 
 /** 桌面透视梯形（近大远小，远沿是窗光擦过的一道） */
 const TABLE = {
@@ -294,10 +294,10 @@ const S07: FC = () => {
           style={{
             position: 'absolute',
             inset: 0,
-            clipPath: 'polygon(60px 420px, 540px 40px, 1620px 1090px, 640px 1090px)',
+            clipPath: 'polygon(-40px 500px, 600px -40px, 1980px 1090px, 720px 1090px)',
             background: `linear-gradient(126deg, ${alpha(C.gold, 0.12)} 0%, ${alpha(C.gold, 0.05)} 38%, ${alpha(C.gold, 0)} 74%)`,
-            filter: 'blur(34px)',
-            opacity: 0.75 * dusk,
+            filter: 'blur(64px)',
+            opacity: 0.55 * dusk,
             pointerEvents: 'none',
           }}
         />
@@ -317,13 +317,13 @@ const S07: FC = () => {
           <div
             style={{
               position: 'absolute',
-              left: 6,
-              top: 12,
+              left: 20,
+              top: 30,
               width: BOOK.w,
               height: BOOK.h,
               borderRadius: 3,
               background: alpha(C.bg, 0.78),
-              filter: 'blur(18px)',
+              filter: 'blur(24px)',
               transform: 'rotate(1.2deg)',
             }}
           />
@@ -339,8 +339,8 @@ const S07: FC = () => {
                 height: BOOK.h,
                 background:
                   side === 0
-                    ? `linear-gradient(96deg, ${alpha(C.paperDeep, 0.46)} 0%, ${alpha(C.paper, 0.62)} 64%, ${alpha(C.paper, 0.68)} 100%)`
-                    : `linear-gradient(96deg, ${alpha(C.paper, 0.68)} 0%, ${alpha(C.paper, 0.62)} 66%, ${alpha(C.paperDeep, 0.48)} 100%)`,
+                    ? `linear-gradient(96deg, ${alpha(C.paperDeep, 0.4)} 0%, ${alpha(C.paperMuted, 0.6)} 62%, ${alpha(C.paper, 0.66)} 100%)`
+                    : `linear-gradient(96deg, ${alpha(C.paper, 0.66)} 0%, ${alpha(C.paperMuted, 0.6)} 66%, ${alpha(C.paperDeep, 0.42)} 100%)`,
                 boxShadow: `inset 0 0 0 1px ${alpha(C.ink, 0.08)}, 0 ${2}px ${6}px ${alpha(C.ink, 0.10)}`,
               }}
             >
@@ -379,9 +379,32 @@ const S07: FC = () => {
               top: 0,
               width: BOOK.w,
               height: BOOK.h,
-              background: `linear-gradient(118deg, ${alpha(C.gold, 0.1)} 0%, ${alpha(C.gold, 0)} 58%)`,
-              opacity: 0.22 + 0.3 * pageGlow,
+              background: `linear-gradient(118deg, ${alpha(C.gold, 0.16)} 0%, ${alpha(C.gold, 0.04)} 42%, ${alpha(C.gold, 0)} 66%)`,
+              opacity: 0.3 + 0.34 * pageGlow,
               mixBlendMode: 'screen',
+            }}
+          />
+          {/* 页口卷曲：外缘压两道暗，纸才不是平板 */}
+          <div
+            style={{
+              position: 'absolute',
+              left: -3,
+              top: 6,
+              width: 10,
+              height: BOOK.h - 12,
+              background: `linear-gradient(90deg, ${alpha(C.ink, 0.3)} 0%, ${alpha(C.ink, 0)} 100%)`,
+              filter: 'blur(4px)',
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              right: -3,
+              top: 6,
+              width: 10,
+              height: BOOK.h - 12,
+              background: `linear-gradient(270deg, ${alpha(C.ink, 0.26)} 0%, ${alpha(C.ink, 0)} 100%)`,
+              filter: 'blur(4px)',
             }}
           />
           {/* 页口：一叠纸的厚度 */}
@@ -404,10 +427,10 @@ const S07: FC = () => {
         <div
           style={{
             position: 'absolute',
-            left: BOOK.x - 320,
-            top: BOOK.y - 220,
-            width: 640,
-            height: 420,
+            left: BOOK.x - 300,
+            top: BOOK.y - 210,
+            width: 600,
+            height: 400,
             background: `radial-gradient(ellipse at 52% 46%, ${alpha(C.gold, 0.11)} 0%, ${alpha(C.gold, 0.03)} 44%, ${alpha(C.gold, 0)} 70%)`,
             mixBlendMode: 'screen',
             pointerEvents: 'none',
