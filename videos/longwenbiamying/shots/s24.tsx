@@ -11,8 +11,8 @@ import { C, COMP, EASE, EL, FN } from '../motion-tokens';
  *
  * 机身：墨壳（与 s28 同款 iPhone 语言：长圆角 44、纸面内屏、灵动岛、9:41、信号、电池）
  * 分层：G04a 古书页（4–28 LW-PAGE-DISSOLVE 溶解）→ 手机搜索界面 12–32 升起（COMP.uiRise）
- *       → 搜索框逐字写入「重华大孝」36–48（4f/字，COMP.textWrite）→ 结果卡 52 弹出（cardPop）
- *       → 卡片内容 56 起淡入；古页 12f 起 30% multiply 常驻，做「古今融合」底。
+ *       → 搜索框逐字写入「重华大孝」12–28（4f/字，COMP.textWrite）→ 结果卡 34 弹出（cardPop）
+ *       → 卡片内容 26–38 淡入（前 4s 不再空转，重排节拍：原 36/52 在 8s 窗口里挤到最后 2s）；古页 12f 起 30% multiply 常驻，做「古今融合」底。
  * 资产：G04a-v1.jpg；手机 UI 纯代码（storyboard 未给 G/F 图，登记为代码替代）。
  * 转场：入 dipP 12 / 出 cut，归 ShotShell。
  * 纪律：搜索框 4 字逐字写入、不整句滑入；结果卡只弹一次；古页只留 30% 不叠满。
@@ -23,10 +23,10 @@ const S17: FC = () => {
   const rawFrame = useCurrentFrame();
   // v2 4 分钟版时长重映射：旧 72f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
   const f = Math.min(71, Math.max(0, ((rawFrame - 18) * 71) / 216));
-  const shown = COMP.textWrite(f, 36, 4);
-  const caret = COMP.caretBlink(f, 16);
-  const card = COMP.cardPop(f, 52);
-  const body = FN.p(f, 44, 56, EASE.SLOW);
+  const shown = COMP.textWrite(f, 12, 4);
+  const caret = COMP.caretBlink(f, 6);
+  const card = COMP.cardPop(f, 34);
+  const body = FN.p(f, 26, 38, EASE.SLOW);
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.paper }}>
