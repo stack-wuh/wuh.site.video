@@ -2,6 +2,7 @@ import type { FC } from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
+import { GroundCast } from '../components/GroundCast';
 import { Plate } from '../components/Plate';
 import { ShadowWhip } from '../components/ShadowWhip';
 import { C, EASE, FN } from '../motion-tokens';
@@ -45,8 +46,9 @@ const S09: FC = () => {
   const see = FN.p(f, 78, 116, EASE.SLOW); // ① 低头看见：身/颈倾前
   const lift = FN.p(f, 116, 136, EASE.INKOUT); // ② 前蹄离地
   const step = FN.p(f, 136, 176, EASE.SETTLE); // ③ 自己踏出半步
-  const horseX = HORSE.dx + 6 * see + 30 * step;
-  const horseY = HORSE.dy - 3 * lift * (1 - 0.35 * step);
+  const horseX = HORSE.dx + 12 * see + 34 * step;
+  const horseY = HORSE.dy - 5 * lift * (1 - 0.4 * step);
+  const lean = 1.9 * see - 0.8 * lift; // 低头看地 → 抬蹄时略回收
 
   const dustKick = FN.p(f, 128, 170, EASE.INKOUT);
 
@@ -63,19 +65,32 @@ const S09: FC = () => {
         }}
       />
 
-      {/* 1) 马蹄下的接触影：先把“地”立住（没有它，后面那道影会像浮在空里） */}
+      {/* 1) 马自己投在地上的长影：先把“光从左上来、这里是地”立住 */}
+      <GroundCast
+        src="longwenbiamying/elements/F01c-v2.png"
+        dx={HORSE.dx}
+        dy={HORSE.dy}
+        scale={HORSE.scale}
+        flatten={0.2}
+        skew={-50}
+        shiftX={250}
+        shiftY={-34}
+        blur={9}
+        opacity={0.16}
+      />
+      {/* 1b) 蹄下接触影：最实的一小块，把蹄“钉”在地上 */}
       <div
         style={{
           position: 'absolute',
           left: 1000,
-          top: 852,
-          width: 560,
-          height: 74,
+          top: 850,
+          width: 480,
+          height: 56,
           borderRadius: '50%',
-          background: `radial-gradient(ellipse at 50% 50%, ${C.ink}24 0%, ${C.ink}00 68%)`,
-          filter: 'blur(14px)',
+          background: `radial-gradient(ellipse at 50% 50%, ${C.ink}3a 0%, ${C.ink}00 70%)`,
+          filter: 'blur(10px)',
           mixBlendMode: 'multiply',
-          opacity: 0.75,
+          opacity: 0.85,
           transform: 'translate(-50%, -50%)',
         }}
       />
@@ -101,7 +116,7 @@ const S09: FC = () => {
         style={{
           position: 'absolute',
           inset: 0,
-          transform: `translate(${horseX}px, ${horseY}px) scale(${HORSE.scale})`,
+          transform: `translate(${horseX}px, ${horseY}px) scale(${HORSE.scale}) rotate(${lean.toFixed(3)}deg)`, 
           transformOrigin: '50% 82%',
         }}
       >

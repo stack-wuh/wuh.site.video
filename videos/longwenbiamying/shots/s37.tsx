@@ -3,6 +3,7 @@ import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
+import { GroundCast } from '../components/GroundCast';
 import { Plate } from '../components/Plate';
 import { ShadowWhip } from '../components/ShadowWhip';
 import { alpha } from '../components/ink';
@@ -83,6 +84,21 @@ const S37: FC = () => {
       {residue > 0.001 ? (
         <ShadowWhip from={[620, 742]} to={[1240, 724]} bow={0.02} thickness={22} opacity={residue} blur={9} progress={1} layers={2} />
       ) : null}
+
+      {/* 2b) 马自己投在地上的长影 */}
+      <GroundCast
+        src="longwenbiamying/elements/F01b-v3.png"
+        dx={horseX}
+        dy={horseY}
+        scale={0.42}
+        flatten={0.16}
+        skew={-50}
+        shiftX={190}
+        shiftY={44}
+        origin="50% 92%"
+        blur={10}
+        opacity={0.15}
+      />
 
       {/* 3) 马：先看见，再自己跑；影没了它也还在跑 */}
       <div style={{ position: 'absolute', inset: 0, opacity: horseOp }}>

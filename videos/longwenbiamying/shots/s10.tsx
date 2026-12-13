@@ -3,6 +3,7 @@ import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
+import { GroundCast } from '../components/GroundCast';
 import { LightWash } from '../components/LightWash';
 import { Plate } from '../components/Plate';
 import { ShadowWhip } from '../components/ShadowWhip';
@@ -117,6 +118,21 @@ const S10: FC = () => {
             );
           })}
         </div>
+
+        {/* 3b) 马自己投在地上的长影：没有它，马会像在空纸上飞 */}
+        <GroundCast
+          src="longwenbiamying/elements/F01b-v3.png"
+          dx={horseX}
+          dy={horseY}
+          scale={0.56}
+          flatten={0.15}
+          skew={-50}
+          shiftX={230}
+          shiftY={66}
+          origin="50% 92%"
+          blur={12}
+          opacity={0.15}
+        />
 
         {/* 4) 马：踩在影上跑；影在前，它跟着 */}
         <div style={{ position: 'absolute', inset: 0, opacity: horseOp }}>
