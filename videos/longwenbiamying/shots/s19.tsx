@@ -176,7 +176,7 @@ const S21: FC = () => {
           </div>
           <div style={{ position: 'absolute', left: 44, right: 44, top: 286, height: 1, background: alpha(C.ink, 0.08) }} />
 
-          {/* 视频画面占位：抽象圆 + 两条底线，不画人物、不放 logo */}
+          {/* 视频画面：这一条典故的短视频封面（舜像 + 竖排四字 + 一行白话 + 播放键），全代码 */}
           <div
             style={{
               position: 'absolute',
@@ -185,24 +185,69 @@ const S21: FC = () => {
               width: 472,
               height: 250,
               borderRadius: 6,
-              background: alpha(C.paperDeep, 0.35),
-              border: `1px solid ${alpha(C.ink, 0.06)}`,
+              overflow: 'hidden',
+              background: `linear-gradient(168deg, ${C.paper} 0%, ${C.paperDeep} 100%)`,
+              border: `1px solid ${alpha(C.ink, 0.16)}`,
+              boxShadow: `inset 0 1px 0 ${alpha(C.paper, 0.8)}, 0 6px 14px ${alpha(C.ink, 0.12)}`,
             }}
           >
+            <div style={{ position: 'absolute', left: 10, top: 24 }}>
+              <PortraitSketch variant="shun" size={188} opacity={0.9} />
+            </div>
             <div
               style={{
                 position: 'absolute',
-                left: '50%',
-                top: 96,
-                width: 64,
-                height: 64,
-                marginLeft: -32,
-                borderRadius: 32,
-                border: `1px solid ${alpha(C.ink, 0.12)}`,
+                left: 292,
+                top: 26,
+                writingMode: 'vertical-rl',
+                fontFamily: fontFamilies.serif,
+                fontWeight: 700,
+                fontSize: 38,
+                lineHeight: 1,
+                letterSpacing: 7,
+                color: alpha(C.ink, 0.84),
               }}
-            />
-            <div style={{ position: 'absolute', left: 60, right: 60, top: 196, height: 1, background: alpha(C.ink, 0.07) }} />
-            <div style={{ position: 'absolute', left: 120, right: 120, top: 214, height: 1, background: alpha(C.ink, 0.05) }} />
+            >
+              重华大孝
+            </div>
+            <div
+              style={{
+                position: 'absolute',
+                left: 168,
+                top: 214,
+                fontFamily: fontFamilies.sans,
+                fontSize: 15,
+                letterSpacing: 0.5,
+                color: alpha(C.ink, 0.5),
+              }}
+            >
+              舜，孝感动天
+            </div>
+            {/* 播放键：墨圆 + 纸色三角 */}
+            <div
+              style={{
+                position: 'absolute',
+                left: 380,
+                top: 104,
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                background: alpha(C.ink, 0.58),
+              }}
+            >
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 17,
+                  top: 13,
+                  width: 0,
+                  height: 0,
+                  borderTop: '9px solid transparent',
+                  borderBottom: '9px solid transparent',
+                  borderLeft: `15px solid ${C.paper}`,
+                }}
+              />
+            </div>
           </div>
 
           {/* 播放条：底轨 + 已播段 + 把头 */}

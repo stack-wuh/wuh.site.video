@@ -3,18 +3,19 @@
  * 分层：G04a 刻本页（满幅底图）+ 整镜慢推 1.00→1.04
  *       → PortraitSketch 岳飞（线稿，居中 960,540，size 380，藏在四字后）
  *       → 四字「武穆精忠」2×2 纸卡（右列「武穆」/ 左列「精忠」，Serif 700 / 120px，中缝 x=960）
- *       → 20–50 中缝裂开（±90px、±2°）露出小像 → 100–154 右侧戏台幕布自上下落。
- * 幕布：全代码 SVG（暗褐半透明布幔 + 4 条褶皱线 + 波浪下缘），左缘落在 x=960，
- *       落定后恰好遮住小像右半（遮住一半），下缘停在 y≈850，给字幕留出纸带。
- * 颜色纪律：布幔以 C.ink / C.accent 叠层近似「红幕退暗褐」（不引内联 hex）。
+ *       → 20–50 中缝裂开（±90px、±2°）露出小像
+ *       → 右半幅常驻一台老电视（全代码：暗场戏台 + 两侧布幔 + 灯笼 + 将/卒剪影 + 台字「精忠报国」），
+ *         96–124 换台闪亮过一次扫描线后常亮——影射「看过的古装剧」，给右半幅内容而非一块暗布。
+ * 颜色纪律：屏幕内只用 C.bg / C.bgLift / C.ink / C.accent / C.gold / C.paper 叠层（不引内联 hex）。
  * 0f 硬切（入 cut）；出镜 dipD 10f 由 ShotShell 负责，本文件不画转场遮罩。
  *
- * 关键帧：10–22 中缝线生长；20–50 裂开；26–56 岳飞像淡入；100–154 幕布落下（EASE-IN + 6px 余沉）；
- * 165 尾帧：幕布落定，小像被遮一半。
- * seed：s22-dust（DustField）；幕布/裂字无随机。
+ * 关键帧：10–22 中缝线生长；20–50 裂开；26–56 岳飞像淡入；96–124 换台闪亮（扫描线过屏）；
+ * 165 尾帧：裂字 + 岳飞像 + 右半幅电视常亮。
+ * seed：s22-dust（DustField）；屏幕/裂字无随机。
  */
 import type { FC } from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
+import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
 import { LightWash } from '../components/LightWash';
@@ -27,12 +28,9 @@ import { C, COMP, EASE, FN } from '../motion-tokens';
 const CARD = { w: 200, h: 320, charSize: 120, y: 540, off: 100 } as const;
 const SEAM = { x: 960, top: 384, bottom: 696 } as const;
 
-/** 幕布：自 x=960 到画框右缘，落下后下缘在 y≈838..862（波浪） */
-const CURTAIN_PATH =
-  'M 960 0 L 1920 0 L 1920 836 C 1820 862 1720 826 1620 848 C 1520 870 1420 830 1320 852 ' +
-  'C 1220 874 1120 834 1020 856 C 990 863 972 846 960 838 Z';
-const CURTAIN_FALL = -1120;
-const CURTAIN_FOLDS = [1080, 1270, 1460, 1650, 1840] as const;
+/** 老电视：右半幅，屏幕内为戏台；屏幕内坐标以屏幕左上角为原点（screen 内层 824×700） */
+const TV = { x: 1024, y: 158, w: 848, h: 724, pad: 12 } as const;
+const STAGE = { floor: 512 } as const;
 
 const S22: FC = () => {
   const f = useCurrentFrame();
@@ -49,11 +47,9 @@ const S22: FC = () => {
   const seamQ = FN.p(f, 10, 22, EASE.INKOUT);
   const seamLen = SEAM.bottom - SEAM.top;
 
-  // 幕布：100–140 加速下落，140–154 再沉 6.7px 后收住（连续曲线，无跳帧）
-  const fall = FN.p(f, 100, 140, EASE.IN);
-  const over = 0.006 * Math.sin(Math.PI * FN.p(f, 140, 154, EASE.SLOW));
-  const curtainQ = fall + (f >= 140 ? over : 0);
-  const curtainDy = CURTAIN_FALL * (1 - curtainQ);
+  // 换台：96–124 亮起（扫描线 96–112 自上而下过一次），之后常亮
+  const tvOn = FN.p(f, 96, 124, EASE.IN);
+  const tvScan = FN.p(f, 96, 112, EASE.IN);
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
@@ -110,52 +106,131 @@ const S22: FC = () => {
           }}
         />
 
-        {/* 戏台幕布：右侧暗褐布幔，自上落下遮住小像右半 */}
-        <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0 }} aria-hidden>
-          <defs>
-            <clipPath id="s22-curtain-clip">
-              <path d={CURTAIN_PATH} />
-            </clipPath>
-            <linearGradient id="s22-fold-shade" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor={alpha(C.ink, 0)} />
-              <stop offset="50%" stopColor={alpha(C.ink, 0.1)} />
-              <stop offset="100%" stopColor={alpha(C.ink, 0)} />
-            </linearGradient>
-          <linearGradient id="s22-edge-shade" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor={alpha(C.bg, 0)} />
-              <stop offset="100%" stopColor={alpha(C.bg, 0.16)} />
-            </linearGradient>
-          </defs>
-          <g transform={`translate(0, ${curtainDy})`}>
-            {/* 布身：暖褐（bg 打底 + accent 暖调 + ink 收暗 ≈「红幕退为暗褐」，半透明不透正脸层） */}
-            <path d={CURTAIN_PATH} fill={alpha(C.bg, 0.72)} />
-            <path d={CURTAIN_PATH} fill={alpha(C.accent, 0.18)} />
-            <path d={CURTAIN_PATH} fill={alpha(C.ink, 0.15)} />
-            <g clipPath="url(#s22-curtain-clip)">
-              {/* 4 条褶皱线：暗线 2px + 亮侧 1px + 布面软影 */}
-              {CURTAIN_FOLDS.map((x) => (
-                <g key={`fold-${x}`}>
-                  <rect x={x - 22} y={0} width={44} height={900} fill="url(#s22-fold-shade)" />
-                  <rect x={x} y={0} width={2} height={900} fill={alpha(C.ink, 0.32)} />
-                  <rect x={x + 9} y={0} width={1} height={900} fill={alpha(C.accent, 0.2)} />
-                </g>
-              ))}
-              {/* 左缘内影：布幔从画面中心折起 */}
-              <rect x={960} y={0} width={64} height={900} fill="url(#s22-fold-shade)" />
-              {/* 顶部压暗：幕布在暗处 */}
-              <rect x={960} y={0} width={960} height={140} fill={alpha(C.ink, 0.14)} />
-            </g>
-            {/* 波浪下缘的布边：2px 暗线，收住幕布 */}
-            <path
-              d="M 1920 836 C 1820 862 1720 826 1620 848 C 1520 870 1420 830 1320 852 C 1220 874 1120 834 1020 856 C 990 863 972 846 960 838"
-              fill="none"
-              stroke={alpha(C.ink, 0.35)}
-              strokeWidth={2}
+        {/* 右半幅：一台老电视，正在放「精忠报国」的戏（全代码、无 logo、无片名） */}
+        <div
+          style={{
+            position: 'absolute',
+            left: TV.x,
+            top: TV.y,
+            width: TV.w,
+            height: TV.h,
+            borderRadius: 10,
+            padding: TV.pad,
+            background: `linear-gradient(180deg, ${alpha(C.bgLift, 1)} 0%, ${alpha(C.bg, 1)} 100%)`,
+            boxShadow: `0 30px 56px ${alpha(C.ink, 0.34)}, inset 0 0 0 1px ${alpha(C.ink, 0.45)}`,
+          }}
+        >
+          <div
+            style={{
+              position: 'relative',
+              width: '100%',
+              height: '100%',
+              borderRadius: 4,
+              overflow: 'hidden',
+              background: C.bg,
+            }}
+          >
+            {/* 后墙：中心一点暖光 */}
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                background: `radial-gradient(120% 92% at 50% 40%, ${alpha(C.bgLift, 0.85)} 0%, ${alpha(C.bg, 0.98)} 70%)`,
+              }}
             />
-            {/* 幕布落在纸面上的接触影：左缘外 60px（随布下落） */}
-            <rect x={900} y={0} width={60} height={900} fill="url(#s22-edge-shade)" />
-          </g>
-        </svg>
+            {/* 台面 + 台口线 */}
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                top: STAGE.floor,
+                bottom: 0,
+                background: `linear-gradient(180deg, ${alpha(C.ink, 0.34)} 0%, ${alpha(C.bg, 0.94)} 100%)`,
+              }}
+            />
+            <div style={{ position: 'absolute', left: 0, right: 0, top: STAGE.floor, height: 1, background: alpha(C.ink, 0.5) }} />
+
+            {/* 两侧布幔：竖褶 + 下摆压暗 */}
+            {[0, 1].map((side) => (
+              <div
+                key={side}
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  bottom: 0,
+                  [side === 0 ? 'left' : 'right']: 0,
+                  width: 118,
+                  background: `linear-gradient(${side === 0 ? 90 : 270}deg, ${alpha(C.bg, 0.94)} 0%, ${alpha(C.ink, 0.6)} 34%, ${alpha(C.accent, 0.2)} 62%, ${alpha(C.bg, 0.94)} 100%)`,
+                }}
+              >
+                {[30, 66, 96].map((x) => (
+                  <div key={x} style={{ position: 'absolute', top: 0, bottom: 0, left: x, width: 2, background: alpha(C.ink, 0.3) }} />
+                ))}
+                <div style={{ position: 'absolute', left: 0, right: 0, bottom: 104, height: 14, background: alpha(C.ink, 0.32) }} />
+              </div>
+            ))}
+
+            {/* 灯笼一左一右（gold 只当光，不画灯骨） */}
+            {[172, 648].map((x) => (
+              <div key={x} style={{ position: 'absolute', left: x, top: 104, width: 52, height: 52 }}>
+                <div style={{ position: 'absolute', inset: -28, borderRadius: 60, background: alpha(C.gold, 0.24), filter: 'blur(20px)' }} />
+                <div style={{ position: 'absolute', left: 15, top: 15, width: 22, height: 22, borderRadius: 11, background: alpha(C.gold, 0.6) }} />
+              </div>
+            ))}
+
+            {/* 将（持枪）与卒（跪）：纯剪影 */}
+            <div style={{ position: 'absolute', left: 296, top: STAGE.floor - 14, width: 232, height: 26, background: alpha(C.ink, 0.55), filter: 'blur(10px)', borderRadius: '50%' }} />
+            <div style={{ position: 'absolute', left: 470, top: 208, width: 3, height: 306, background: alpha(C.ink, 0.82), transform: 'rotate(10deg)', transformOrigin: '50% 100%' }} />
+            <div style={{ position: 'absolute', left: 336, top: 302, width: 148, height: 210, background: alpha(C.ink, 0.88), clipPath: 'polygon(50% 0%, 86% 100%, 14% 100%)' }} />
+            <div style={{ position: 'absolute', left: 344, top: 330, width: 12, height: 96, borderRadius: 6, background: alpha(C.ink, 0.86), transform: 'rotate(-9deg)' }} />
+            <div style={{ position: 'absolute', left: 462, top: 330, width: 12, height: 96, borderRadius: 6, background: alpha(C.ink, 0.86), transform: 'rotate(9deg)' }} />
+            <div style={{ position: 'absolute', left: 386, top: 264, width: 38, height: 38, borderRadius: 19, background: alpha(C.ink, 0.9) }} />
+            <div style={{ position: 'absolute', left: 372, top: 246, width: 66, height: 14, borderRadius: 3, background: alpha(C.ink, 0.92) }} />
+            <div style={{ position: 'absolute', left: 402, top: 210, width: 4, height: 38, background: alpha(C.accent, 0.55) }} />
+
+            <div style={{ position: 'absolute', left: 588, top: STAGE.floor - 10, width: 156, height: 20, background: alpha(C.ink, 0.45), filter: 'blur(9px)', borderRadius: '50%' }} />
+            <div style={{ position: 'absolute', left: 608, top: 404, width: 116, height: 108, background: alpha(C.ink, 0.8), clipPath: 'polygon(18% 0%, 82% 0%, 100% 100%, 0% 100%)' }} />
+            <div style={{ position: 'absolute', left: 640, top: 374, width: 34, height: 34, borderRadius: 17, background: alpha(C.ink, 0.82) }} />
+            <div style={{ position: 'absolute', left: 632, top: 358, width: 50, height: 12, borderRadius: 2, background: alpha(C.ink, 0.84) }} />
+
+            {/* 台字（港式字幕条） */}
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                top: 566,
+                textAlign: 'center',
+                fontFamily: fontFamilies.serif,
+                fontWeight: 700,
+                fontSize: 36,
+                letterSpacing: 10,
+                color: alpha(C.paper, 0.95),
+                textShadow: `0 2px 0 ${alpha(C.bg, 0.85)}`,
+              }}
+            >
+              精忠报国
+            </div>
+
+            {/* 扫描线 + 暗角 + 换台闪光 */}
+            <div style={{ position: 'absolute', inset: 0, background: `repeating-linear-gradient(0deg, ${alpha(C.ink, 0.07)} 0 1px, transparent 1px 3px)`, opacity: 0.7 }} />
+            <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(110% 100% at 50% 45%, transparent 52%, ${alpha(C.bg, 0.6)} 100%)` }} />
+            <div style={{ position: 'absolute', inset: 0, background: alpha(C.paper, 1), opacity: 0.16 * (1 - tvOn) }} />
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                top: `${96 * tvScan + 2}%`,
+                height: 3,
+                background: alpha(C.paper, 0.55),
+                opacity: 4 * tvScan * (1 - tvScan),
+                filter: 'blur(1px)',
+              }}
+            />
+          </div>
+        </div>
       </div>
 
       <DustField seed="s22-dust" count={8} goldRatio={0.15} wind={0.5} blend="multiply" opacity={0.55} />
