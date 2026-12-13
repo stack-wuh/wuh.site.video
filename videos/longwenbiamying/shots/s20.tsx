@@ -134,10 +134,54 @@ const S22: FC = () => {
               style={{
                 position: 'absolute',
                 inset: 0,
-                background: `radial-gradient(76% 68% at 50% 32%, ${alpha(C.paperMuted, 0.66)} 0%, ${alpha(C.paperMuted, 0.22)} 34%, ${alpha(C.bgLift, 0.9)} 68%, ${C.bg} 100%)`,
+                background: `radial-gradient(76% 68% at 50% 30%, ${alpha(C.paperMuted, 0.66)} 0%, ${alpha(C.paperMuted, 0.22)} 34%, ${alpha(C.bgLift, 0.9)} 68%, ${C.bg} 100%)`,
               }}
             />
-            {/* 台面 + 台口线 */}
+            {/* 屏门（台后挡板）：一块带竖棂的木屏 */}
+            <div
+              style={{
+                position: 'absolute',
+                left: '20%',
+                right: '20%',
+                top: '7%',
+                height: '50%',
+                background: `linear-gradient(180deg, ${alpha(C.paperMuted, 0.3)} 0%, ${alpha(C.bgLift, 0.85)} 100%)`,
+                border: `1px solid ${alpha(C.ink, 0.45)}`,
+                boxShadow: `inset 0 0 18px ${alpha(C.ink, 0.35)}`,
+              }}
+            >
+              {[20, 40, 60, 80].map((x) => (
+                <div key={x} style={{ position: 'absolute', top: 0, bottom: 0, left: `${x}%`, width: 1, background: alpha(C.ink, 0.3) }} />
+              ))}
+            </div>
+            {/* 两根楹柱 */}
+            {[19, 79].map((x) => (
+              <div
+                key={x}
+                style={{
+                  position: 'absolute',
+                  left: `${x}%`,
+                  top: '4%',
+                  width: '2.4%',
+                  height: '58%',
+                  background: `linear-gradient(90deg, ${alpha(C.ink, 0.7)} 0%, ${alpha(C.accent, 0.42)} 46%, ${alpha(C.ink, 0.8)} 100%)`,
+                }}
+              />
+            ))}
+            {/* 顶光柱：从台口上方打下来 */}
+            <div
+              style={{
+                position: 'absolute',
+                left: '30%',
+                top: 0,
+                width: '40%',
+                height: '62%',
+                background: `linear-gradient(180deg, ${alpha(C.paper, 0.16)} 0%, ${alpha(C.paper, 0.04)} 70%, transparent 100%)`,
+                clipPath: 'polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%)',
+                filter: 'blur(6px)',
+              }}
+            />
+            {/* 台面 + 台口线 + 台板缝 */}
             <div
               style={{
                 position: 'absolute',
@@ -148,6 +192,9 @@ const S22: FC = () => {
                 background: `linear-gradient(180deg, ${alpha(C.paperMuted, 0.34)} 0%, ${alpha(C.bgLift, 0.5)} 38%, ${alpha(C.bg, 0.96)} 100%)`,
               }}
             />
+            {[66, 70.5, 75].map((y) => (
+              <div key={y} style={{ position: 'absolute', left: 0, right: 0, top: `${y}%`, height: 1, background: alpha(C.ink, 0.18) }} />
+            ))}
             <div style={{ position: 'absolute', left: 0, right: 0, top: '62%', height: 1, background: alpha(C.ink, 0.55) }} />
 
             {/* 两侧布幔：宽度 13%，竖褶 + 下摆压暗 */}
@@ -172,38 +219,47 @@ const S22: FC = () => {
 
             {/* 灯笼一左一右（gold 只当光，不画灯骨） */}
             {[26, 74].map((x) => (
-              <div key={x} style={{ position: 'absolute', left: `${x}%`, top: '14%', width: 34, height: 34 }}>
-                <div style={{ position: 'absolute', inset: -22, borderRadius: 44, background: alpha(C.gold, 0.3), filter: 'blur(16px)' }} />
-                <div style={{ position: 'absolute', left: 10, top: 10, width: 14, height: 14, borderRadius: 7, background: alpha(C.gold, 0.72) }} />
+              <div key={x} style={{ position: 'absolute', left: `${x}%`, top: '14%', width: 30, height: 30 }}>
+                <div style={{ position: 'absolute', inset: -20, borderRadius: 40, background: alpha(C.gold, 0.3), filter: 'blur(14px)' }} />
+                <div style={{ position: 'absolute', left: 9, top: 9, width: 12, height: 12, borderRadius: 6, background: alpha(C.gold, 0.75) }} />
               </div>
             ))}
 
-            {/* 将（持枪）与卒（跪）：纯剪影，落在台面上 */}
-            <div style={{ position: 'absolute', left: '28%', top: '61%', width: '24%', height: 14, background: alpha(C.ink, 0.42), filter: 'blur(6px)', borderRadius: '50%' }} />
-            <div style={{ position: 'absolute', left: '47.4%', top: '22%', width: 3, height: '39%', background: alpha(C.ink, 0.9), transform: 'rotate(10deg)', transformOrigin: '50% 100%' }} />
-            <div style={{ position: 'absolute', left: '33%', top: '35%', width: '20%', height: '27%', background: alpha(C.ink, 0.94), clipPath: 'polygon(50% 0%, 86% 100%, 14% 100%)' }} />
-            <div style={{ position: 'absolute', left: '34.2%', top: '42%', width: 7, height: '13%', borderRadius: 4, background: alpha(C.ink, 0.92), transform: 'rotate(-9deg)' }} />
-            <div style={{ position: 'absolute', left: '44.6%', top: '42%', width: 7, height: '13%', borderRadius: 4, background: alpha(C.ink, 0.92), transform: 'rotate(9deg)' }} />
-            <div style={{ position: 'absolute', left: '39.6%', top: '28.6%', width: 22, height: 22, borderRadius: 11, background: alpha(C.ink, 0.96) }} />
-            <div style={{ position: 'absolute', left: '37.4%', top: '26.4%', width: 38, height: 9, borderRadius: 2, background: alpha(C.ink, 0.98) }} />
-            <div style={{ position: 'absolute', left: '42.4%', top: '18%', width: 2, height: 22, background: alpha(C.accent, 0.6) }} />
+            {/* 武将（披风 + 盔缨 + 长枪）与旗手：纯剪影，落在台面上 */}
+            <div style={{ position: 'absolute', left: '27%', top: '61%', width: '26%', height: 13, background: alpha(C.ink, 0.42), filter: 'blur(6px)', borderRadius: '50%' }} />
+            {/* 披风 */}
+            <div style={{ position: 'absolute', left: '31%', top: '33%', width: '21%', height: '29%', background: alpha(C.ink, 0.72), clipPath: 'polygon(50% 0%, 100% 100%, 0% 100%)' }} />
+            {/* 长枪 */}
+            <div style={{ position: 'absolute', left: '46.6%', top: '19%', width: 2.5, height: '42%', background: alpha(C.ink, 0.95), transform: 'rotate(11deg)', transformOrigin: '50% 100%' }} />
+            {/* 甲身 */}
+            <div style={{ position: 'absolute', left: '33.6%', top: '36%', width: '15%', height: '26%', background: alpha(C.ink, 0.96), clipPath: 'polygon(50% 0%, 88% 100%, 12% 100%)' }} />
+            {/* 双臂 */}
+            <div style={{ position: 'absolute', left: '32%', top: '40%', width: 5, height: '13%', borderRadius: 3, background: alpha(C.ink, 0.95), transform: 'rotate(-12deg)' }} />
+            <div style={{ position: 'absolute', left: '45%', top: '40%', width: 5, height: '13%', borderRadius: 3, background: alpha(C.ink, 0.95), transform: 'rotate(12deg)' }} />
+            {/* 头 + 盔 + 缨 */}
+            <div style={{ position: 'absolute', left: '39.4%', top: '30.6%', width: 14, height: 14, borderRadius: 7, background: alpha(C.ink, 1) }} />
+            <div style={{ position: 'absolute', left: '37.2%', top: '28.6%', width: 27, height: 7, borderRadius: 2, background: alpha(C.ink, 1) }} />
+            <div style={{ position: 'absolute', left: '42.6%', top: '22%', width: 2, height: 14, background: alpha(C.accent, 0.72) }} />
 
-            <div style={{ position: 'absolute', left: '60%', top: '60.6%', width: '17%', height: 12, background: alpha(C.ink, 0.36), filter: 'blur(5px)', borderRadius: '50%' }} />
-            <div style={{ position: 'absolute', left: '62%', top: '49%', width: '13%', height: '14%', background: alpha(C.ink, 0.86), clipPath: 'polygon(18% 0%, 82% 0%, 100% 100%, 0% 100%)' }} />
-            <div style={{ position: 'absolute', left: '66%', top: '45.4%', width: 18, height: 18, borderRadius: 9, background: alpha(C.ink, 0.9) }} />
-            <div style={{ position: 'absolute', left: '65%', top: '43.2%', width: 26, height: 7, borderRadius: 2, background: alpha(C.ink, 0.92) }} />
+            {/* 旗手（右） */}
+            <div style={{ position: 'absolute', left: '66.5%', top: '61%', width: '17%', height: 11, background: alpha(C.ink, 0.36), filter: 'blur(5px)', borderRadius: '50%' }} />
+            <div style={{ position: 'absolute', left: '70.4%', top: '21%', width: 2.2, height: '40%', background: alpha(C.ink, 0.9), transform: 'rotate(3deg)', transformOrigin: '50% 100%' }} />
+            <div style={{ position: 'absolute', left: '70.8%', top: '23%', width: '9%', height: '12%', background: alpha(C.accent, 0.45), clipPath: 'polygon(0% 0%, 100% 12%, 100% 88%, 0% 100%)' }} />
+            <div style={{ position: 'absolute', left: '65.8%', top: '40%', width: '9.6%', height: '21%', background: alpha(C.ink, 0.9), clipPath: 'polygon(22% 0%, 78% 0%, 100% 100%, 0% 100%)' }} />
+            <div style={{ position: 'absolute', left: '68.6%', top: '36%', width: 12, height: 12, borderRadius: 6, background: alpha(C.ink, 0.94) }} />
+            <div style={{ position: 'absolute', left: '67.4%', top: '34.4%', width: 20, height: 6, borderRadius: 2, background: alpha(C.ink, 0.96) }} />
 
-            {/* 台字（港式字幕条） */}
+            {/* 台字（港式字幕条）+ 上下遮幅 */}
             <div
               style={{
                 position: 'absolute',
                 left: 0,
                 right: 0,
-                top: '68%',
+                top: '77%',
                 textAlign: 'center',
                 fontFamily: fontFamilies.serif,
                 fontWeight: 700,
-                fontSize: 26,
+                fontSize: 25,
                 letterSpacing: 8,
                 color: alpha(C.paper, 0.96),
                 textShadow: `0 2px 0 ${alpha(C.bg, 0.9)}`,
@@ -211,6 +267,8 @@ const S22: FC = () => {
             >
               精忠报国
             </div>
+            <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 6, background: alpha(C.bg, 0.92) }} />
+            <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 6, background: alpha(C.bg, 0.92) }} />
 
             {/* 扫描线 + 暗角 + 换台闪光 */}
             <div style={{ position: 'absolute', inset: 0, background: `repeating-linear-gradient(0deg, ${alpha(C.ink, 0.06)} 0 1px, transparent 1px 3px)`, opacity: 0.6 }} />
