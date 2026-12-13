@@ -56,13 +56,23 @@ const S10: FC = () => {
     <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
       <div style={{ position: 'absolute', inset: 0, transform: `scale(${cam})`, transformOrigin: '52% 62%' }}>
         <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
+        <AbsoluteFill
+          style={{
+            background: 'linear-gradient(124deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.16) 26%, rgba(255,255,255,0) 58%)',
+            mixBlendMode: 'screen',
+            opacity: 0.5,
+            pointerEvents: 'none',
+          }}
+        />
 
-        {/* 1) 地面影：贴地的一道影，穿过马腹、伸到马前 */}
+        {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（穿过马腹、伸到马前） */}
+        <ShadowWhip from={[rootX, 852]} to={[rootX + 210, 844]} bow={0} thickness={44} opacity={shadowOp * 1.05} blur={5} progress={1} />
         <ShadowWhip
-          from={[rootX, 846]}
+          from={[rootX + 190, 846]}
           to={[tipX, 818]}
-          bow={0.02}
-          thickness={34}
+          bow={0}
+          sBend={0.05}
+          thickness={28}
           opacity={shadowOp}
           blur={4.5}
           progress={1}

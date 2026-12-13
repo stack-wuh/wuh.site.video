@@ -40,24 +40,49 @@ export type ShadowWhipProps = {
   layers?: 2 | 3;
   /** 混合：纸面阴影用 multiply；化成光时用 screen */
   blend?: 'multiply' | 'screen';
-  /** 影子的“呼吸”抖动 px（默认 0，静止；扬在空中的鞭影给 2–3） */
+  /** 影子的“呼吸”抖动 px（默认 0） */
   wobble?: number;
+  /**
+   * S 形弯（鞭身躺在地上时自身的弯）：>0 时改用三次贝塞尔，
+   * 控制点沿法线一正一反偏移 sBend·弦长；0 = 原二次弧。真鞭影用 0.04–0.09。
+   */
+  sBend?: number;
 };
 
 type Pt = [number, number];
 
-/** 二次贝塞尔采样（弦中点上拱 bow·L） */
-const sample = (from: Pt, to: Pt, bow: number, n = 48): Pt[] => {
+/** 二次贝塞尔采样（弦中点上拱 bow·L）；sBend≠0 时走三次 S 弯 */
+const sample = (from: Pt, to: Pt, bow: number, sBend = 0, n = 56): Pt[] => {
   const [x0, y0] = from;
   const [x3, y3] = to;
-  const len = Math.hypot(x3 - x0, y3 - y0) || 1;
-  const cx = (x0 + x3) / 2;
-  const cy = (y0 + y3) / 2 - len * bow;
+  const dx = x3 - x0;
+  const dy = y3 - y0;
+  const len = Math.hypot(dx, dy) || 1;
   const pts: Pt[] = [];
+  if (sBend === 0) {
+    const cx = (x0 + x3) / 2;
+    const cy = (y0 + y3) / 2 - len * bow;
+    for (let i = 0; i <= n; i += 1) {
+      const t = i / n;
+      const mt = 1 - t;
+      pts.push([mt * mt * x0 + 2 * mt * t * cx + t * t * x3, mt * mt * y0 + 2 * mt * t * cy + t * t * y3]);
+    }
+    return pts;
+  }
+  // 法线（点到直线方向的左手侧）
+  const nx = -dy / len;
+  const ny = dx / len;
+  const b = len * sBend;
+  const c1: Pt = [x0 + dx * 0.34 + nx * b, y0 + dy * 0.34 + ny * b];
+  const c2: Pt = [x0 + dx * 0.68 - nx * b * 1.15, y0 + dy * 0.68 - ny * b * 1.15];
   for (let i = 0; i <= n; i += 1) {
     const t = i / n;
     const mt = 1 - t;
-    pts.push([mt * mt * x0 + 2 * mt * t * cx + t * t * x3, mt * mt * y0 + 2 * mt * t * cy + t * t * y3]);
+    const a = mt * mt * mt;
+    const bb = 3 * mt * mt * t;
+    const cc = 3 * mt * t * t;
+    const dd = t * t * t;
+    pts.push([a * x0 + bb * c1[0] + cc * c2[0] + dd * x3, a * y0 + bb * c1[1] + cc * c2[1] + dd * y3]);
   }
   return pts;
 };
@@ -74,13 +99,14 @@ export const ShadowWhip: FC<ShadowWhipProps> = ({
   layers = 3,
   blend = 'multiply',
   wobble = 0,
+  sBend = 0,
 }) => {
   // SVG filter id 必须全片唯一（同镜多次叠画时不能撞）
   const uid = useId().replace(/[:]/g, '');
   const softId = `sw-soft-${uid}`;
   const coreId = `sw-core-${uid}`;
 
-  const pts = sample(from, to, bow, 48);
+  const pts = sample(from, to, bow, sBend);
   const segs = pts.slice(1).map((p, i) => {
     const a = pts[i];
     const d = Math.hypot(p[0] - a[0], p[1] - a[1]);

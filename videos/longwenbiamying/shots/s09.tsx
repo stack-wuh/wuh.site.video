@@ -53,6 +53,15 @@ const S09: FC = () => {
   return (
     <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
       <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
+      {/* 左上斜射的日光：影子成立的前提（有光，才有投在地上的影） */}
+      <AbsoluteFill
+        style={{
+          background: 'linear-gradient(124deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.18) 26%, rgba(255,255,255,0) 58%)',
+          mixBlendMode: 'screen',
+          opacity: 0.55,
+          pointerEvents: 'none',
+        }}
+      />
 
       {/* 1) 马蹄下的接触影：先把“地”立住（没有它，后面那道影会像浮在空里） */}
       <div
@@ -71,12 +80,16 @@ const S09: FC = () => {
         }}
       />
 
-      {/* 2) 地面影：阳光投在纸地上的那道鞭影（比蹄线低，不越马头） */}
+      {/* 2) 地面影：鞭在画外左上方（光在左上），影投在地上 = 一截握柄影 + 一条 S 弯曲的梢影 */}
+      {/* 2a 握柄影：只在左缘露出短短一截，最厚最实——它说明“东西在画外”，不是凭空一道线 */}
+      <ShadowWhip from={[-140, 902]} to={[196, 892]} bow={0} thickness={46} opacity={shadowOp * 1.05} blur={5} progress={1} />
+      {/* 2b 梢影：贴地 S 弯、根粗梢细，扫到前蹄前停住 */}
       <ShadowWhip
-        from={[-180, 906]}
-        to={[tipX * tremble, 882]}
-        bow={0.03}
-        thickness={30}
+        from={[176, 894]}
+        to={[tipX * tremble, 868]}
+        bow={0}
+        sBend={0.045}
+        thickness={26}
         opacity={shadowOp}
         blur={4}
         progress={1}
