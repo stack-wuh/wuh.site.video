@@ -5,8 +5,8 @@ import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
 import { GroundCast } from '../components/GroundCast';
 import { Plate } from '../components/Plate';
-import { ShadowStroke } from '../components/ShadowStroke';
 import { ShadowWhip } from '../components/ShadowWhip';
+import { WhipShadow } from '../components/WhipShadow';
 import { SunPatch } from '../components/SunPatch';
 import { alpha } from '../components/ink';
 import { C, EASE, FN } from '../motion-tokens';
@@ -71,7 +71,7 @@ const S37: FC = () => {
       />
 
       {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（伸到小马前） */}
-      <ShadowStroke from={[rootX, 796]} to={[tipX, tipY]} curve={0.03} width={1.8} wash={56} opacity={shadowOp * 1.05} blur={2.8} dry={0.55} />
+      <WhipShadow from={[rootX, 794]} to={[tipX, tipY]} bend={0.055} thickness={84} opacity={shadowOp} blur={5.5} progress={1} dry={0.55} seed="s37-shadow" />
 
       {/* 2) 影痕：影没了，纸上还留着它来过的样子 */}
       {residue > 0.001 ? (

@@ -6,7 +6,7 @@ import { DustField } from '../components/DustField';
 import { GroundCast } from '../components/GroundCast';
 import { LightWash } from '../components/LightWash';
 import { Plate } from '../components/Plate';
-import { ShadowStroke } from '../components/ShadowStroke';
+import { WhipShadow } from '../components/WhipShadow';
 import { SunPatch } from '../components/SunPatch';
 import { alpha } from '../components/ink';
 import { C, EASE, FN } from '../motion-tokens';
@@ -70,7 +70,7 @@ const S10: FC = () => {
         />
 
         {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（穿过马腹、伸到马前） */}
-        <ShadowStroke from={[rootX, 906]} to={[tipX, 828]} curve={0.03} width={2.0} wash={62} opacity={shadowOp * 1.05} blur={3} dry={0.52} />
+        <WhipShadow from={[rootX, 900]} to={[tipX, 826]} bend={0.055} thickness={96} opacity={shadowOp} blur={6} progress={1} dry={0.52} seed="s10-shadow" />
 
         {/* 2) 影梢化成一道贴地的光：书就是那道光（细、短、只在梢部） */}
         <LightWash

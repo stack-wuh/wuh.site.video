@@ -4,7 +4,7 @@ import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
 import { GroundCast } from '../components/GroundCast';
 import { Plate } from '../components/Plate';
-import { ShadowStroke } from '../components/ShadowStroke';
+import { WhipShadow } from '../components/WhipShadow';
 import { SunPatch } from '../components/SunPatch';
 import { C, EASE, FN } from '../motion-tokens';
 
@@ -44,9 +44,9 @@ const S09: FC = () => {
   const see = FN.p(f, 84, 120, EASE.SLOW);
   const lift = FN.p(f, 120, 140, EASE.INKOUT);
   const step = FN.p(f, 140, 178, EASE.SETTLE);
-  const horseX = HORSE.dx + 18 * see + 52 * step;
-  const horseY = HORSE.dy - 6 * lift * (1 - 0.4 * step);
-  const lean = 3.6 * see - 1.2 * lift + 0.8 * step;
+  const horseX = HORSE.dx + 20 * see + 96 * step;
+  const horseY = HORSE.dy - 13 * lift * (1 - 0.5 * step);
+  const lean = 4.2 * see - 1.6 * lift + 0.6 * step;
 
   const dustKick = FN.p(f, 132, 172, EASE.INKOUT);
 
@@ -71,8 +71,18 @@ const S09: FC = () => {
         opacity={0.15}
       />
 
-      {/* 3) 鞭影：一笔拖出去的墨，根在画外左缘，梢部枯笔收锋，停在前蹄前 */}
-      <ShadowStroke from={[-240, 948]} to={[tipX, tipY]} curve={0.03} width={1.9} wash={58} opacity={shadowOp * 1.05} blur={2.8} dry={0.5} />
+      {/* 3) 鞭影：躺在地上的一条影——根粗在画外左缘，S 弯贴地，梢尖枯笔收锋 */}
+      <WhipShadow
+        from={[-260, 950]}
+        to={[tipX, tipY]}
+        bend={0.055}
+        thickness={92}
+        opacity={shadowOp}
+        blur={5.5}
+        progress={1}
+        dry={0.5}
+        seed="s09-shadow"
+      />
       {/* 3b) 影梢拍地：一星从影梢起的尘土（不是从鞭子起） */}
       <div
         style={{

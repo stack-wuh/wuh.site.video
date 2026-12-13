@@ -25,3 +25,7 @@ public/zhi-guo-xiang/bgm/*.mp3
 # 本机工具链（Blender 便携安装，不进仓库）
 .tools/
 *.blend1
+
+# 成片母版不走 git（37MB+，走 Git LFS 会给 CI 添麻烦）
+delivery/*/out/
+delivery/*/*.mp4
