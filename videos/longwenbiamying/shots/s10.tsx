@@ -3,11 +3,9 @@ import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
-import { GroundCast } from '../components/GroundCast';
 import { LightWash } from '../components/LightWash';
 import { Plate } from '../components/Plate';
-import { WhipShadow } from '../components/WhipShadow';
-import { SunPatch } from '../components/SunPatch';
+import { WhipShadowForm } from '../components/WhipShadowForm';
 import { alpha } from '../components/ink';
 import { C, EASE, FN } from '../motion-tokens';
 
@@ -43,8 +41,8 @@ const S10: FC = () => {
   ];
 
   /* 地面影：根部在画外左侧，梢部在马前 ~500px（贴地，y 812–846） */
-  const rootX = horseX - 260;
-  const tipX = horseX + 560 + 40 * runQ;
+  const rootX = horseX - 420;
+  const tipX = horseX + 430 + 40 * runQ;
   const shadowIn = FN.p(f, 0, 20, EASE.INKOUT);
   const toLight = FN.p(f, 96, 156, EASE.SLOW);
   const shadowOp = (0.28 - 0.2 * toLight) * shadowIn;
@@ -58,8 +56,6 @@ const S10: FC = () => {
     <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
       <div style={{ position: 'absolute', inset: 0, transform: `scale(${cam})`, transformOrigin: '52% 62%' }}>
         <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
-      {/* 日光：一道斜光铺在跑道上（影得以成立的前提） */}
-      <SunPatch cx={1000} cy={660} w={2600} h={1100} rotate={-6} opacity={0.5} blur={70} />
         <AbsoluteFill
           style={{
             background: 'linear-gradient(124deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.16) 26%, rgba(255,255,255,0) 58%)',
@@ -70,7 +66,7 @@ const S10: FC = () => {
         />
 
         {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（穿过马腹、伸到马前） */}
-        <WhipShadow from={[rootX, 762]} to={[tipX, 700]} bend={0.05} thickness={56} opacity={shadowOp * 0.92} blur={8} progress={1} dry={0} seed="s10-shadow" />
+        <WhipShadowForm from={[rootX, 890]} to={[tipX, 760]} curve={0.14} width={2.6} opacity={shadowOp * 0.85} blur={3.2} dry={0.42} seed="s10-shadow" />
 
         {/* 2) 影梢化成一道贴地的光：书就是那道光（细、短、只在梢部） */}
         <LightWash
@@ -111,20 +107,6 @@ const S10: FC = () => {
           })}
         </div>
 
-        {/* 3b) 马自己投在地上的长影：没有它，马会像在空纸上飞 */}
-        <GroundCast
-          src="longwenbiamying/elements/F01b-v3.png"
-          dx={horseX}
-          dy={horseY}
-          scale={0.56}
-          flatten={0.15}
-          skew={-50}
-          shiftX={230}
-          shiftY={66}
-          origin="50% 92%"
-          blur={12}
-          opacity={0.15}
-        />
 
         {/* 4) 马：踩在影上跑；影在前，它跟着 */}
         <div style={{ position: 'absolute', inset: 0, opacity: horseOp }}>

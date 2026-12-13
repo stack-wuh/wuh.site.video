@@ -3,11 +3,9 @@ import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
-import { GroundCast } from '../components/GroundCast';
 import { Plate } from '../components/Plate';
 import { ShadowWhip } from '../components/ShadowWhip';
-import { WhipShadow } from '../components/WhipShadow';
-import { SunPatch } from '../components/SunPatch';
+import { WhipShadowForm } from '../components/WhipShadowForm';
 import { alpha } from '../components/ink';
 import { C, EASE, FN } from '../motion-tokens';
 
@@ -45,9 +43,9 @@ const S37: FC = () => {
   ];
 
   /* 影：贴地，根部在画外左，梢部在马前 ~460px；马跑它也跟着“被投得更远” */
-  const rootX = 120;
-  const tipX = 1180;
-  const tipY = 724;
+  const rootX = 30;
+  const tipX = 1060;
+  const tipY = 766;
 
   /* 影痕：影消失后纸面还剩一道淡痕（196–236） */
   const residue = 0.07 * FN.p(f, 190, 232, EASE.SLOW);
@@ -59,8 +57,6 @@ const S37: FC = () => {
   return (
     <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
       <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
-      {/* 日光：偏右上的斜光，影朝右下拖 */}
-      <SunPatch cx={1040} cy={660} w={2600} h={1100} rotate={-7} opacity={0.48} blur={70} />
       <AbsoluteFill
         style={{
           background: 'linear-gradient(124deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.16) 26%, rgba(255,255,255,0) 58%)',
@@ -71,27 +67,13 @@ const S37: FC = () => {
       />
 
       {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（伸到小马前） */}
-      <WhipShadow from={[rootX, 806]} to={[tipX, tipY]} bend={0.055} thickness={60} opacity={shadowOp * 0.92} blur={8} progress={1} dry={0} seed="s37-shadow" />
+      <WhipShadowForm from={[rootX, 880]} to={[tipX, tipY]} curve={0.12} width={2.5} opacity={shadowOp * 0.85} blur={3.2} dry={0.4} seed="s37-shadow" />
 
       {/* 2) 影痕：影没了，纸上还留着它来过的样子 */}
       {residue > 0.001 ? (
         <ShadowWhip from={[620, 742]} to={[1240, 724]} bow={0.02} thickness={40} opacity={residue} blur={9} progress={1} layers={2} />
       ) : null}
 
-      {/* 2b) 马自己投在地上的长影 */}
-      <GroundCast
-        src="longwenbiamying/elements/F01b-v3.png"
-        dx={horseX}
-        dy={horseY}
-        scale={0.42}
-        flatten={0.16}
-        skew={-50}
-        shiftX={190}
-        shiftY={44}
-        origin="50% 92%"
-        blur={10}
-        opacity={0.15}
-      />
 
       {/* 3) 马：先看见，再自己跑；影没了它也还在跑 */}
       <div style={{ position: 'absolute', inset: 0, opacity: horseOp }}>
