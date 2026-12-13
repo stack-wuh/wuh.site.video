@@ -2,121 +2,172 @@ import type { FC } from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
-import { DustField } from '../components/DustField';
-import { PaperCard } from '../components/PaperCard';
 import { Plate } from '../components/Plate';
 import { alpha } from '../components/ink';
 import { C, COMP, EASE, EL, FN } from '../motion-tokens';
 
 /**
- * s15 · 72f · 1068–1140「四字一句，押韵——跟今天的口诀、歌词、洗脑循环，同一个逻辑」
+ * s24 · 72f · 1284–1356「我用手机搜『重华大孝』——搜索引擎答的和古书一模一样」
  *
- * 分层：G03 纸（底图）→ 四块「四字积木」2×2 扣合（10/18/26/34，LW-BLOCK-SNAP）
- *       → 34–46 整组收一下 → 手机 40–54 升起，屏幕里 12 条波形（48–72）。
- * 资产：G03-v1.jpg；积木/手机/波形全代码。
- * 转场：入 dipP 10 / 出 cut，归 ShotShell。
- * 纪律：连续弹入只用 SNAP（blockSnap），不用 POP 果冻感。
+ * 分层：G04a 古书页（4–28 LW-PAGE-DISSOLVE 溶解）→ 手机搜索界面 12–32 升起（COMP.uiRise）
+ *       → 搜索框逐字写入「重华大孝」36–48（4f/字，COMP.textWrite）→ 结果卡 52 弹出（cardPop）
+ *       → 卡片内容 56 起淡入；古页 12f 起 30% multiply 常驻，做「古今融合」底。
+ * 资产：G04a-v1.jpg；手机 UI 纯代码（storyboard 未给 G/F 图，登记为代码替代）。
+ * 转场：入 dipP 12 / 出 cut，归 ShotShell。
+ * 纪律：搜索框 4 字逐字写入、不整句滑入；结果卡只弹一次；古页只留 30% 不叠满。
  */
-const BLOCKS = [
-  { text: '四字一句', x: 760, y: 330, tab: true },
-  { text: '两句一联', x: 1160, y: 330, tab: false },
-  { text: '上下对仗', x: 760, y: 470, tab: true },
-  { text: '还 押 韵', x: 1160, y: 470, tab: false },
-];
+const SEARCH = ['重', '华', '大', '孝'];
 
-const S15: FC = () => {
+const S17: FC = () => {
   const rawFrame = useCurrentFrame();
   // v2 4 分钟版时长重映射：旧 72f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
-  const f = Math.min(71, Math.max(0, ((rawFrame - 16) * 71) / 158));
-
-  // 34–46 整组轻微回弹
-  const groupQ = FN.p(f, 34, 46, EASE.SLOW);
-  const groupScale = 1.02 - 0.02 * groupQ;
-
-  // 手机：40–54 升起
-  const phone = COMP.uiSlide(f, 40);
+  const f = Math.min(71, Math.max(0, ((rawFrame - 18) * 71) / 216));
+  const shown = COMP.textWrite(f, 36, 4);
+  const caret = COMP.caretBlink(f, 16);
+  const card = COMP.cardPop(f, 52);
+  const body = FN.p(f, 44, 56, EASE.SLOW);
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.paper }}>
-      <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
+      {/* 古书页：溶解 + 残留幽灵 */}
+      <div style={{ position: 'absolute', inset: 0, ...EL.pageDissolve(f, 4, 22) }}>
+        <Plate src="longwenbiamying/frames/G04a-v1.jpg" opacity={1} />
+      </div>
+      <Plate src="longwenbiamying/frames/G04a-v1.jpg" opacity={0.18 * FN.p(f, 12, 24)} blend="multiply" />
 
-      <div style={{ position: 'absolute', inset: 0, transform: `scale(${groupScale})`, transformOrigin: '50% 42%' }}>
-        {BLOCKS.map((b, i) => {
-          const snap = EL.blockSnap(f, 10 + i * 8);
-          return (
-            <div key={b.text} style={{ position: 'absolute', left: b.x, top: b.y, ...snap }}>
-              <PaperCard width={300} height={120} chars={b.text} layout="row" charSize={44} />
-              {/* 扣合凸榫（右） */}
-              {b.tab ? (
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: 300 - 72,
-                    top: -18,
-                    width: 26,
-                    height: 36,
-                    background: C.paper,
-                    boxShadow: `4px 4px 0 0 ${C.paperDeep}`,
-                  }}
-                />
-              ) : null}
-              {/* 积木分隔线：像乐高颗粒的浅槽 */}
-              <div
+      {/* 手机搜索界面 */}
+      <div style={{ position: 'absolute', left: 540, top: 92, width: 840, height: 752, ...COMP.uiRise(f, 12, 20) }}>
+        <div
+          style={{
+            width: '100%',
+            height: '100%',
+            background: C.paper,
+            borderRadius: 44,
+            border: `1px solid ${alpha(C.ink, 0.16)}`,
+            boxShadow: `0 30px 60px ${alpha(C.ink, 0.16)}`,
+            overflow: 'hidden',
+          }}
+        >
+          {/* 状态栏 */}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: '18px 34px 6px',
+              fontFamily: fontFamilies.sans,
+              fontSize: 18,
+              color: C.muted,
+            }}
+          >
+            <span>9:41</span>
+            <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <span style={{ width: 18, height: 10, border: `1px solid ${alpha(C.ink, 0.35)}`, borderRadius: 2 }} />
+              <span style={{ width: 22, height: 12, border: `1px solid ${alpha(C.ink, 0.35)}`, borderRadius: 2 }} />
+            </span>
+          </div>
+
+          {/* 搜索框 */}
+          <div
+            style={{
+              margin: '18px 30px 0',
+              height: 76,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              padding: '0 22px',
+              background: C.paperDeep,
+              borderRadius: 20,
+              border: `1px solid ${alpha(C.ink, 0.1)}`,
+            }}
+          >
+            {/* 放大镜 */}
+            <svg width="26" height="26" viewBox="0 0 26 26" style={{ flexShrink: 0 }}>
+              <circle cx="11" cy="11" r="7.5" fill="none" stroke={alpha(C.ink, 0.5)} strokeWidth="2" />
+              <line x1="16.5" y1="16.5" x2="23" y2="23" stroke={alpha(C.ink, 0.5)} strokeWidth="2" strokeLinecap="round" />
+            </svg>
+            <div style={{ display: 'flex', alignItems: 'center', fontFamily: fontFamilies.sans, fontSize: 38, color: C.ink }}>
+              {SEARCH.map((ch, i) => (
+                <span key={ch} style={{ opacity: shown > i ? 1 : 0 }}>
+                  {ch}
+                </span>
+              ))}
+              <span
                 style={{
-                  position: 'absolute',
-                  left: -150,
-                  top: -60,
-                  width: 300,
-                  height: 120,
-                  border: `1px solid ${alpha(C.ink, 0.1)}`,
-                  pointerEvents: 'none',
+                  display: 'inline-block',
+                  width: 3,
+                  height: 40,
+                  marginLeft: 2,
+                  background: C.ink,
+                  opacity: 0.75 * caret,
                 }}
               />
             </div>
-          );
-        })}
-      </div>
+          </div>
 
-      {/* 手机：洗脑循环波形 */}
-      <div style={{ position: 'absolute', left: 1530, top: 500, ...phone }}>
-        <div
-          style={{
-            width: 240,
-            height: 360,
-            background: C.ink,
-            borderRadius: 26,
-            padding: 9,
-            boxShadow: `0 22px 34px ${alpha(C.ink, 0.22)}`,
-          }}
-        >
-          <div style={{ position: 'relative', width: '100%', height: '100%', background: C.paper, borderRadius: 18, overflow: 'hidden' }}>
-            <div style={{ padding: '14px 14px 6px', fontFamily: fontFamilies.sans, fontSize: 13, color: C.muted, letterSpacing: 1 }}>
-              洗脑循环 · 单曲
+          {/* 分类行 */}
+          <div
+            style={{
+              display: 'flex',
+              gap: 30,
+              padding: '16px 34px 0',
+              fontFamily: fontFamilies.sans,
+              fontSize: 20,
+              letterSpacing: 1,
+            }}
+          >
+            <span style={{ color: C.ink, borderBottom: `2px solid ${C.ink}`, paddingBottom: 6 }}>全部</span>
+            <span style={{ color: C.muted }}>百科</span>
+            <span style={{ color: C.muted }}>图片</span>
+            <span style={{ color: C.muted }}>古籍</span>
+          </div>
+
+          {/* 结果卡 */}
+          <div style={{ margin: '18px 30px 0', ...card }}>
+            <div
+              style={{
+                border: `1px solid ${alpha(C.ink, 0.12)}`,
+                background: C.paper,
+                padding: '26px 28px',
+                boxShadow: `0 14px 26px ${alpha(C.ink, 0.08)}`,
+              }}
+            >
+              <div style={{ opacity: body }}>
+                <div style={{ fontFamily: fontFamilies.sans, fontSize: 18, color: C.muted, letterSpacing: 2 }}>
+                  百科 · 蒙学
+                </div>
+                <div style={{ marginTop: 10, fontFamily: fontFamilies.serif, fontWeight: 700, fontSize: 46, color: C.ink, letterSpacing: 4 }}>
+                  重华大孝
+                </div>
+                <div style={{ marginTop: 12, fontFamily: fontFamilies.serif, fontSize: 24, lineHeight: 1.7, color: alpha(C.ink, 0.8) }}>
+                  「重华」即虞舜之名，舜父顽母嚚，仍以孝闻。后世以「重华大孝」为蒙学典例，与「武穆精忠」对举。
+                </div>
+                <div style={{ marginTop: 14, fontFamily: fontFamilies.sans, fontSize: 19, color: C.muted, letterSpacing: 1 }}>
+                  《史记·五帝本纪》· 舜
+                </div>
+              </div>
             </div>
-            <div style={{ padding: '2px 14px', fontFamily: fontFamilies.serif, fontWeight: 700, fontSize: 24, color: C.ink }}>
-              四字一句
-            </div>
-            {/* 12 条波形 */}
-            <div style={{ position: 'absolute', left: 14, right: 14, top: 130, height: 110, display: 'flex', alignItems: 'flex-end', gap: 5 }}>
-              {EL.waveBars(f, 48, 12, 18).map((v, i) => (
-                <div
-                  key={i}
-                  style={{
-                    flex: 1,
-                    height: `${18 + v * 82}px`,
-                    background: alpha(C.ink, 0.35 + 0.4 * v),
-                  }}
-                />
-              ))}
-            </div>
+          </div>
+
+          {/* 底部搜索建议 */}
+          <div
+            style={{
+              margin: '18px 34px 0',
+              fontFamily: fontFamilies.sans,
+              fontSize: 19,
+              color: C.muted,
+              opacity: body * 0.9,
+              lineHeight: 2,
+            }}
+          >
+            相关搜索：武穆精忠 · 龙文鞭影 · 蒙学四字
           </div>
         </div>
       </div>
 
-      <DustField seed="s15-dust" count={8} goldRatio={0.12} wind={0.6} blend="multiply" />
       <CaptionInk cue="s24" />
     </AbsoluteFill>
   );
 };
 
-export default S15;
+export default S17;

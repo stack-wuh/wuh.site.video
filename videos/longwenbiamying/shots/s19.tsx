@@ -1,154 +1,293 @@
-/* 镜 19 · 两千个典故，四字一格 · 局部帧 [0,180) · 180f
+/* 镜 21 · 四字背后，是一个人的一生 · 局部帧 [0,150) · 150f
  *
- * 分层：C.bg 暖黑 + G02 暗场纸纹（0.42，非纯黑）→ 两侧 4px 网格点阵（金/纸色 4%）
- *       → 竖排 144px 纸色大字（右列「两千个典故」+ 顿点、左列「四字一格」）→ 极淡金色 bloom 当光。
- * 入场 dipD 12f / 出镜 fade 14f 由 ShotShell 负责；本文件不自叠转场遮罩。
- * **无字幕**：本镜不写 CaptionInk（黑场大字即信息，v2 规范 §4 s19）。
+ * 分层：G04a 刻本页（满幅底图）+ 缓慢推（1→1.025）
+ *       → PortraitSketch 舜（线稿，居中 960,540，size 380，藏在四字后）
+ *       → 四字「重华大孝」2×2 纸卡（右列「重华」/ 左列「大孝」，Serif 700 / 120px，中缝 x=960）
+ *       → 30–60 中缝裂开（左右各 ±90px、±2°）露出小像
+ *       → 70–110 叠右 1/3 暖纸现代 UI 卡（短视频标题「孝」+ 播放条 + 点赞数字，全代码、无 logo）
+ *       → 112–146 现代层淡出，只剩裂开的两半字与舜像。
+ * 0f 硬切（入 cut）；出镜 cut 由 ShotShell 负责，本文件不画转场遮罩。
  *
- * 关键帧：26 起逐字亮起（每字 4.5f 错峰、8f 淡入；右列读完再读左列），末字 70 落定；
- * 70–120 停一拍（大字呼吸）；120–150 整块淡出（EASE-IN）；150–180 纯黑留白 30f。
- * seed：s19-grid-<i>（点阵浓淡差异）；字无随机。
+ * 关键帧：12–30 中缝线自上而下生长；30–60 裂开；36–64 小像自中缝淡入（COMP.portraitFade）；
+ * 70–110 现代 UI 升起；112–146 UI 淡出；150 尾帧：裂字 + 小像，现代层已无。
+ * seed：s21-dust（DustField）；小像/裂字无随机。
  */
-import type { CSSProperties, FC } from 'react';
-import { AbsoluteFill, random, useCurrentFrame } from 'remotion';
+import type { FC } from 'react';
+import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
+import { CaptionInk } from '../components/CaptionInk';
+import { DustField } from '../components/DustField';
 import { LightWash } from '../components/LightWash';
+import { PaperCard } from '../components/PaperCard';
 import { Plate } from '../components/Plate';
+import { PortraitSketch } from '../components/PortraitSketch';
 import { alpha } from '../components/ink';
-import { C, EASE, FN } from '../motion-tokens';
+import { C, COMP, EASE, FN } from '../motion-tokens';
 
-/** 竖排版式：144px 字、12px 字距；两列右→左（右列 5 字、左列 4 字） */
-const TYPE = { size: 144, gap: 12, rightX: 1045, leftX: 875, top: 156 } as const;
-const RIGHT = ['两', '千', '个', '典', '故'] as const;
-const LEFT = ['四', '字', '一', '格'] as const;
+/** 四字纸卡：两列竖排，列宽 200、高 320、Serif 700 / 120px；中缝恰在 x=960 */
+const CARD = { w: 200, h: 320, charSize: 120, y: 540, off: 100 } as const;
+/** 中缝线：起止 y，2px */
+const SEAM = { x: 960, top: 384, bottom: 696 } as const;
+/** 现代 UI 卡：右 1/3（x 1320..1880），暖纸色 */
+const UI = { x: 1320, y: 140, w: 560, h: 800 } as const;
 
-/** 逐字亮起：右列读完接左列，下标 0..8 */
-const REVEAL = { start: 26, stagger: 4.5, dur: 8 } as const;
-const HOLD_END = 120;
-const FADE_END = 150;
-
-/** 两侧 4px 网格点阵（金/纸色 4%）：4 列 × 14 行，左右各一组 */
-const GRID_DOTS = Array.from({ length: 14 * 4 }, (_, i) => {
-  const col = i % 4;
-  const row = Math.floor(i / 4);
-  return {
-    x: 118 + col * 48,
-    y: 168 + row * 56,
-    gold: (i + row) % 5 === 0,
-  };
-});
-
-const S19: FC = () => {
+const S21: FC = () => {
   const f = useCurrentFrame();
 
-  const fadeOut = FN.p(f, HOLD_END, FADE_END, EASE.IN);
-  const gridIn = FN.p(f, 0, 30, EASE.INKOUT);
+  // 整镜慢推（origin 画面中心，裂字对称轴不漂）
+  const push = FN.p(f, 0, 150, EASE.SLOW);
+  const scale = 1 + 0.025 * push;
 
-  /** 单字样式：逐字亮起 + 整块淡出 */
-  const charStyle = (idx: number): CSSProperties => {
-    const appear = FN.p(f, REVEAL.start + idx * REVEAL.stagger, REVEAL.start + idx * REVEAL.stagger + REVEAL.dur, EASE.INKOUT);
-    return {
-      width: TYPE.size,
-      height: TYPE.size,
-      fontFamily: fontFamilies.serif,
-      fontWeight: 700,
-      fontSize: TYPE.size,
-      lineHeight: 1,
-      textAlign: 'center',
-      color: C.paper,
-      opacity: appear * (1 - fadeOut),
-    };
-  };
+  // 30–60 裂开；36–64 小像自中缝淡入
+  const splitQ = FN.p(f, 30, 60, EASE.SLOW);
+  const portrait = COMP.portraitFade(f, 36, 28);
+
+  // 中缝线：12–30 自上而下生长，裂开后隐去
+  const seamQ = FN.p(f, 12, 30, EASE.INKOUT);
+  const seamLen = SEAM.bottom - SEAM.top;
+
+  // 现代层：70 升起、112–146 淡出
+  const uiIn = COMP.uiSlide(f, 70);
+  const uiOut = FN.p(f, 112, 146, EASE.IN);
+  const uiOpacity = Number(uiIn.opacity ?? 0) * (1 - uiOut);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: C.bg, overflow: 'hidden' }}>
-      <Plate src="longwenbiamying/frames/G02-v1.jpg" opacity={0.36} scale={1.06} />
+    <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
+      <div style={{ position: 'absolute', inset: 0, transform: `scale(${scale})`, transformOrigin: '50% 50%' }}>
+        <Plate src="longwenbiamying/frames/G04a-v1.jpg" />
 
-      {/* 静止纸纹：黑场不是 #000 */}
-      <AbsoluteFill
-        style={{
-          pointerEvents: 'none',
-          opacity: 0.03,
-          mixBlendMode: 'overlay',
-          background: `repeating-linear-gradient(90deg, ${C.paper} 0 1px, transparent 1px 5px)`,
-        }}
-      />
+        {/* 小像后的极淡纸光（gold 只当光） */}
+        <LightWash
+          mode="bloom"
+          color="gold"
+          from={[960, 540]}
+          width={250}
+          opacity={0.1 * Number(portrait.opacity ?? 0)}
+          blur={34}
+        />
 
-      {/* 两侧 4px 网格点阵（金/纸色，极淡 4%） */}
-      {GRID_DOTS.map((dot, i) => {
-        const tone = dot.gold ? C.gold : C.paper;
-        const jitter = 0.03 + random(`s19-grid-${i}`) * 0.03;
-        return (
-          <div key={`gl-${i}`} style={{ position: 'absolute', left: dot.x, top: dot.y, width: 4, height: 4, borderRadius: 1, background: tone, opacity: jitter * gridIn }} />
-        );
-      })}
-      {GRID_DOTS.map((dot, i) => {
-        const tone = dot.gold ? C.gold : C.paper;
-        const jitter = 0.03 + random(`s19-grid-r${i}`) * 0.03;
-        return (
-          <div key={`gr-${i}`} style={{ position: 'absolute', left: 1920 - 118 - dot.x, top: dot.y, width: 4, height: 4, borderRadius: 1, background: tone, opacity: jitter * gridIn }} />
-        );
-      })}
+        {/* 舜：线稿，藏在四字后，从中缝透出 */}
+        <div style={{ position: 'absolute', left: 960, top: 540, transform: 'translate(-50%, -50%)' }}>
+          <PortraitSketch variant="shun" size={380} opacity={Number(portrait.opacity ?? 0)} style={portrait} />
+        </div>
 
-      {/* 极淡金色 bloom：只当光，不填字 */}
-      <LightWash mode="bloom" color="gold" from={[960, 540]} width={360} opacity={0.09 * (1 - fadeOut)} blur={40} />
+        {/* 四字 2×2：右列「重华」、左列「大孝」，列距 200（中缝 x=960） */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 960 + CARD.off,
+            top: CARD.y,
+            transform: `translateX(${90 * splitQ}px) rotate(${2 * splitQ}deg)`,
+          }}
+        >
+          <PaperCard width={CARD.w} height={CARD.h} chars="重华" layout="column" charSize={CARD.charSize} />
+        </div>
+        <div
+          style={{
+            position: 'absolute',
+            left: 960 - CARD.off,
+            top: CARD.y,
+            transform: `translateX(${-90 * splitQ}px) rotate(${-2 * splitQ}deg)`,
+          }}
+        >
+          <PaperCard width={CARD.w} height={CARD.h} chars="大孝" layout="column" charSize={CARD.charSize} />
+        </div>
 
-      {/* 竖排大字：右列「两千个典故」 */}
-      <div
-        style={{
-          position: 'absolute',
-          left: TYPE.rightX,
-          top: TYPE.top,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: TYPE.gap,
-          transform: 'translateX(-50%)',
-        }}
-      >
-        {RIGHT.map((ch, i) => (
-          <span key={ch} style={charStyle(i)}>
-            {ch}
-          </span>
-        ))}
+        {/* 中缝：2px 竖线，生长后随裂开隐去（裂缝的“预告”） */}
+        <div
+          style={{
+            position: 'absolute',
+            left: SEAM.x - 1,
+            top: SEAM.top,
+            width: 2,
+            height: seamLen * seamQ,
+            background: alpha(C.ink, 0.16),
+            opacity: 1 - splitQ,
+          }}
+        />
+
+        {/* 现代界面：右 1/3 暖纸 UI 卡（全代码、无 logo、无头像） */}
+        <div
+          style={{
+            position: 'absolute',
+            left: UI.x,
+            top: UI.y,
+            width: UI.w,
+            height: UI.h,
+            borderRadius: 12,
+            background: `linear-gradient(180deg, ${C.paper} 0%, ${C.paper} 72%, ${C.paperDeep} 100%)`,
+            border: `1px solid ${alpha(C.ink, 0.1)}`,
+            boxShadow: `0 26px 46px ${alpha(C.ink, 0.18)}`,
+            overflow: 'hidden',
+            opacity: uiOpacity,
+            transform: uiIn.transform,
+          }}
+        >
+          {/* 顶栏：平台说明 + 三个墨点 */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 44,
+              top: 32,
+              fontFamily: fontFamilies.sans,
+              fontWeight: 400,
+              fontSize: 15,
+              letterSpacing: 1,
+              color: alpha(C.ink, 0.48),
+            }}
+          >
+            短视频
+          </div>
+          <div style={{ position: 'absolute', right: 44, top: 40, display: 'flex', gap: 8 }}>
+            {[0, 1, 2].map((i) => (
+              <div key={i} style={{ width: 6, height: 6, borderRadius: 3, background: alpha(C.ink, 0.3) }} />
+            ))}
+          </div>
+
+          {/* 标题「孝」 */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 40,
+              top: 96,
+              fontFamily: fontFamilies.serif,
+              fontWeight: 700,
+              fontSize: 104,
+              lineHeight: 1,
+              letterSpacing: 4,
+              color: alpha(C.ink, 0.86),
+            }}
+          >
+            孝
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              left: 46,
+              top: 226,
+              fontFamily: fontFamilies.sans,
+              fontWeight: 400,
+              fontSize: 15,
+              letterSpacing: 0.5,
+              color: alpha(C.ink, 0.46),
+            }}
+          >
+            重华大孝 · 第 04 条
+          </div>
+          <div style={{ position: 'absolute', left: 44, right: 44, top: 286, height: 1, background: alpha(C.ink, 0.08) }} />
+
+          {/* 视频画面占位：抽象圆 + 两条底线，不画人物、不放 logo */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 44,
+              top: 310,
+              width: 472,
+              height: 250,
+              borderRadius: 6,
+              background: alpha(C.paperDeep, 0.35),
+              border: `1px solid ${alpha(C.ink, 0.06)}`,
+            }}
+          >
+            <div
+              style={{
+                position: 'absolute',
+                left: '50%',
+                top: 96,
+                width: 64,
+                height: 64,
+                marginLeft: -32,
+                borderRadius: 32,
+                border: `1px solid ${alpha(C.ink, 0.12)}`,
+              }}
+            />
+            <div style={{ position: 'absolute', left: 60, right: 60, top: 196, height: 1, background: alpha(C.ink, 0.07) }} />
+            <div style={{ position: 'absolute', left: 120, right: 120, top: 214, height: 1, background: alpha(C.ink, 0.05) }} />
+          </div>
+
+          {/* 播放条：底轨 + 已播段 + 把头 */}
+          <div style={{ position: 'absolute', left: 44, right: 44, top: 640, height: 3, borderRadius: 2, background: alpha(C.ink, 0.14) }}>
+            <div style={{ position: 'absolute', left: 0, top: 0, width: '42%', height: '100%', borderRadius: 2, background: alpha(C.ink, 0.55) }} />
+            <div
+              style={{
+                position: 'absolute',
+                left: '42%',
+                top: 3 / 2,
+                width: 11,
+                height: 11,
+                marginLeft: -5.5,
+                marginTop: -5.5,
+                borderRadius: 6,
+                background: alpha(C.ink, 0.78),
+              }}
+            />
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              left: 44,
+              top: 656,
+              fontFamily: fontFamilies.sans,
+              fontSize: 12,
+              color: alpha(C.ink, 0.4),
+            }}
+          >
+            00:08
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              right: 44,
+              top: 656,
+              fontFamily: fontFamilies.sans,
+              fontSize: 12,
+              color: alpha(C.ink, 0.4),
+            }}
+          >
+            00:21
+          </div>
+
+          {/* 点赞：代码画的墨色小心 + 数字（无图标库、无 logo） */}
+          <svg width={18} height={16} viewBox="0 0 18 16" style={{ position: 'absolute', left: 44, top: 722 }} aria-hidden>
+            <path
+              d="M9 15 C 4 11 2 8.5 2 6 C 2 3.6 4 2 6 2 C 7.4 2 8.5 2.9 9 4 C 9.5 2.9 10.6 2 12 2 C 14 2 16 3.6 16 6 C 16 8.5 14 11 9 15 Z"
+              fill={alpha(C.ink, 0.55)}
+            />
+          </svg>
+          <div
+            style={{
+              position: 'absolute',
+              left: 72,
+              top: 720,
+              fontFamily: fontFamilies.sans,
+              fontWeight: 400,
+              fontSize: 13,
+              color: alpha(C.ink, 0.45),
+            }}
+          >
+            点赞
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              left: 108,
+              top: 716,
+              fontFamily: fontFamilies.sans,
+              fontWeight: 700,
+              fontSize: 19,
+              letterSpacing: 0.5,
+              color: alpha(C.ink, 0.72),
+            }}
+          >
+            2.4 万
+          </div>
+        </div>
       </div>
 
-      {/* 竖排大字：左列「四字一格」 */}
-      <div
-        style={{
-          position: 'absolute',
-          left: TYPE.leftX,
-          top: TYPE.top,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: TYPE.gap,
-          transform: 'translateX(-50%)',
-        }}
-      >
-        {LEFT.map((ch, i) => (
-          <span key={ch} style={charStyle(5 + i)}>
-            {ch}
-          </span>
-        ))}
-      </div>
-
-      {/* 顿点：竖排读句的逗号，落在右列末字下方（非字幕、非朱色） */}
-      <div
-        style={{
-          position: 'absolute',
-          left: TYPE.rightX + 50,
-          top: TYPE.top + 5 * (TYPE.size + TYPE.gap) + 10,
-          width: 3,
-          height: 16,
-          borderRadius: 2,
-          background: C.paper,
-          transform: 'rotate(18deg)',
-          opacity: 0.5 * FN.p(f, REVEAL.start + 4 * REVEAL.stagger, REVEAL.start + 4 * REVEAL.stagger + REVEAL.dur, EASE.INKOUT) * (1 - fadeOut),
-        }}
-      />
+      <DustField seed="s21-dust" count={8} goldRatio={0.12} wind={0.5} blend="multiply" opacity={0.55} />
+      <CaptionInk cue="s19" />
     </AbsoluteFill>
   );
 };
 
-export default S19;
+export default S21;

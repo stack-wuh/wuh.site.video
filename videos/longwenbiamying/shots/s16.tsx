@@ -1,150 +1,169 @@
+/* 镜 18 · 更像一本——典故速查手册 · 局部帧 [0,150) · 150f
+ *
+ * 分层：G03 纸面（满幅底图）→ 14 张索引纸片（PaperCard 窄条 150×200，四字竖排 28px）
+ *       → 每片右下 1 颗 4px 朱点（每片 ≤1 点，朱面积合计 <0.02%，远低于 0.5% 上限）
+ *       → 13 片自右向左高速掠过（位移模糊 1.6px，仅运动段）→ 第 14 片翻落停在 (1100,600)。
+ * 0f 硬切（入 cut）；出镜 dipD 12f 由 ShotShell 负责，本文件不画转场遮罩。
+ *
+ * 关键帧：2–106 纸片连续掠过（起始 2+i*2.4f、行程 46+i*2.4f，逐片减速 = 时间上的速度衰减，
+ * 相邻片首尾相接成一条索引带）；74–116 最后一片自右上翻落、减速落定 (1100,600)（EASE-INKOUT），
+ * 116–130 落定微颤后静止；116–150 收势（P1 返工，解决末段空镜）：
+ *   ① 三张「余片」70/78/86f 起从左右两缘极缓滑入、134–150f 停住（64f EASE-SLOW，opacity 顶到
+ *      ~0.5、scale 0.94，停位 x=132 / 1792 / 196，都不进主体区、不盖落定片的朱点）；
+ *   ② 116–136f 一道极淡纸面余光（LightWash bloom paper 5%，20f 正弦包络）压在落定片上方。
+ * 尾帧：最后一片停在纸面偏右、朱点朝下，左右两缘各停一张虚位余片，纸上有一层未散的光。
+ * seed：s18-strip-<i>-y / -rot / -rot0（每片固定一次，只用 random('seed')）；
+ *       余片沿用同批 seed（s18-strip-<i>-y / -rot0）不引入新随机源。
+ */
 import type { FC } from 'react';
-import { AbsoluteFill, useCurrentFrame } from 'remotion';
-import { fontFamilies } from '../../../brand/tokens';
+import { AbsoluteFill, random, useCurrentFrame } from 'remotion';
 import { CaptionInk } from '../components/CaptionInk';
-import { DustField } from '../components/DustField';
+import { LightWash } from '../components/LightWash';
 import { PaperCard } from '../components/PaperCard';
 import { Plate } from '../components/Plate';
-import { alpha } from '../components/ink';
-import { C, EASE, EL, FN } from '../motion-tokens';
+import { C, EASE, FN } from '../motion-tokens';
 
-/**
- * s12 · 36f · 864–900「更像一本典故速查手册」
- *
- * 分层：G03 纸（底图）→ 三本并排书（三字经薄 / 百家姓中 / 龙文鞭影厚）
- *       → 厚书封面左移 90px 翻开（8–18）露内页 → 7 枚典故标签从右飞入（18–30）。
- * 资产：G03-v1.jpg；书与标签全代码（art-direction §6.1 s12 无生图需求）。
- * 转场：入 cut / 出 cut（36f 短镜，硬切进硬切出）。
- * 运镜：横移 x 0→−64、scale 1.02→1.06（0–12），短镜只给一段位移。
- */
-const BOOKS = [
-  { title: '三字经', x: 380, y: 660, w: 190, h: 300, rot: -3.5 },
-  { title: '百家姓', x: 592, y: 640, w: 232, h: 352, rot: 1.2 },
-  { title: '龙文鞭影', x: 1060, y: 602, w: 330, h: 452, rot: -1 },
-];
+/** 四字一句的索引词条（取全片用过的典故/体例句） */
+const PHRASES = [
+  '重华大孝',
+  '武穆精忠',
+  '粗成四字',
+  '诲尔童蒙',
+  '四字一句',
+  '两句一联',
+  '上下对仗',
+  '韵脚相协',
+  '经史子集',
+  '神话传说',
+  '名人轶事',
+  '尧眉八彩',
+  '舜目重瞳',
+  '两千余条',
+] as const;
 
-const TAGS = ['典 故', '经 史', '神 话', '名 人', '押 韵', '对 仗', '速 查'];
+const CARD = { w: 150, h: 200, charSize: 28 } as const;
+/** 掠过带：所有纸片自画框右外 (2100) 进、到画框左外 (−400) 出 */
+const FLOW = { startX: 2100, endX: -400 } as const;
+/** 第 14 片（索引 13）落定位置/角度 */
+const LAND = { x: 1100, y: 600, rot: -3 } as const;
 
-const S12: FC = () => {
-  const rawFrame = useCurrentFrame();
-  // v2 4 分钟版时长重映射：旧 36f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
-  const f = Math.min(35, Math.max(0, ((rawFrame - 18) * 35) / 96));
+/** 余片（116–150f 收势）：只在两缘极缓停住，不进主体区、不盖落定片的朱点 */
+const RESIDUAL = [
+  { phrase: '经史子集', x: 132, y: 252, rot: -7, from: -120, start: 70 },
+  { phrase: '尧眉八彩', x: 1792, y: 700, rot: 6.5, from: 2040, start: 78 },
+  { phrase: '韵脚相协', x: 196, y: 780, rot: 3.5, from: -140, start: 86 },
+] as const;
 
-  const camQ = FN.p(f, 0, 12, EASE.SLOW);
-  const camX = -64 * camQ;
-  const camScale = 1.02 + 0.04 * camQ;
+/** 移动中的纸片：2px 位移模糊，落定后归零（只对运动段） */
+const motionBlur = (moving: boolean): string | undefined => (moving ? 'blur(2px)' : undefined);
 
-  const open = EL.coverOpen(f, 8, 10);
-  const innerQ = FN.p(f, 8, 18, EASE.INKOUT);
+const S18: FC = () => {
+  const f = useCurrentFrame();
 
   return (
-    <AbsoluteFill style={{ backgroundColor: C.paper }}>
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          transform: `translateX(${camX}px) scale(${camScale})`,
-          transformOrigin: '50% 50%',
-        }}
-      >
-        <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
+    <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
+      <Plate src="longwenbiamying/frames/G03-v1.jpg" />
 
-        {/* 前两本：薄 / 中 */}
-        {BOOKS.slice(0, 2).map((b) => (
-          <div key={b.title} style={{ position: 'absolute', left: b.x, top: b.y }}>
-            <PaperCard
-              width={b.w}
-              height={b.h}
-              chars={b.title}
-              layout="column"
-              charSize={34}
-              rotate={b.rot}
-              style={{ left: -b.w / 2, top: -b.h / 2, border: `1px solid ${alpha(C.ink, 0.12)}` }}
-            />
-          </div>
-        ))}
-
-        {/* 厚书 + 翻开的封面 + 内页 */}
-        <div style={{ position: 'absolute', left: BOOKS[2].x, top: BOOKS[2].y }}>
-          {/* 内页（被封面遮住，翻开后露出） */}
+      {/* 余片收势：左右两缘各一张极缓滑入、142f 停住（压在主索引带之下，不抢主体） */}
+      {RESIDUAL.map((r) => {
+        const q = FN.p(f, r.start, r.start + 64, EASE.SLOW);
+        const x = r.from + (r.x - r.from) * q;
+        const op = 0.5 * FN.p(f, r.start + 6, r.start + 40, EASE.SLOW);
+        return (
           <div
+            key={`residual-${r.phrase}`}
             style={{
               position: 'absolute',
-              left: -165,
-              top: -226,
-              width: 330,
-              height: 452,
-              background: C.paperDeep,
-              transform: `scale(${innerQ * 0.04 + 0.96})`,
-              boxShadow: `0 18px 30px ${alpha(C.ink, 0.16)}`,
+              left: x,
+              top: r.y,
+              transform: `translate(-50%, -50%) rotate(${r.rot}deg) scale(0.94)`,
+              opacity: op,
+              filter: 'blur(0.4px)',
             }}
           >
-            {[0, 1, 2, 3].map((r) => (
+            <PaperCard width={CARD.w} height={CARD.h} chars={r.phrase} layout="column" charSize={CARD.charSize} />
+          </div>
+        );
+      })}
+
+      {PHRASES.map((phrase, i) => {
+        const isLast = i === PHRASES.length - 1;
+
+        // 每片固定的纵向/旋转差异（确定性随机）
+        const yBase = 470 + (random(`s18-strip-${i}-y`) - 0.5) * 170;
+        const rot0 = (random(`s18-strip-${i}-rot0`) - 0.5) * 9;
+        const yDrift = (random(`s18-strip-${i}-rot`) - 0.5) * 40;
+
+        let x: number;
+        let y: number;
+        let rot: number;
+        let scale = 1;
+        let blur: string | undefined;
+
+        if (isLast) {
+          // 最后一片：从右上方翻落，减速落定在 (1100,600)，落定后 1.5f 微颤
+          const landQ = FN.p(f, 74, 116, EASE.INKOUT);
+          const settleQ = FN.p(f, 116, 130, EASE.SETTLE);
+          const overshoot = (1 - settleQ) * 2.2 * Math.sin(Math.PI * landQ);
+          x = 2200 + (LAND.x - 2200) * landQ;
+          y = 430 + (LAND.y - 430) * landQ + overshoot;
+          rot = 9 + (LAND.rot - 9) * landQ;
+          scale = 1.04 - 0.04 * landQ;
+          blur = landQ < 0.97 ? 'blur(1.4px)' : undefined;
+        } else {
+          // 掠过片：起始 2+i*2.4f，行程 46+i*2.4f（越往后越慢 = 时间上的速度衰减；相邻片首尾相接成一条索引带）
+          const start = 2 + i * 2.4;
+          const dur = 46 + i * 2.4;
+          const q = FN.p(f, start, start + dur, EASE.SLOW);
+          x = FLOW.startX + (FLOW.endX - FLOW.startX) * q;
+          y = yBase + yDrift * q;
+          rot = rot0 + (rot0 * 0.4 - rot0) * q;
+          blur = motionBlur(q > 0.01 && q < 0.995);
+        }
+
+        return (
+          <div
+            key={phrase}
+            style={{
+              position: 'absolute',
+              left: x,
+              top: y,
+              transform: `translate(-50%, -50%) rotate(${rot}deg) scale(${scale})`,
+              filter: blur,
+            }}
+          >
+            <PaperCard width={CARD.w} height={CARD.h} chars={phrase} layout="column" charSize={CARD.charSize}>
+              {/* 每片右下唯一朱点：4px，朱面积 ≤0.5% */}
               <div
-                key={r}
                 style={{
                   position: 'absolute',
-                  left: 22,
-                  right: 22,
-                  top: 70 + r * 88,
-                  height: 1,
-                  background: alpha(C.ink, 0.1),
+                  right: 16,
+                  bottom: 16,
+                  width: 4,
+                  height: 4,
+                  borderRadius: 2,
+                  background: C.seal,
+                  opacity: 0.9,
                 }}
               />
-            ))}
+            </PaperCard>
           </div>
-          {/* 封面：左移 90px */}
-          <PaperCard
-            width={330}
-            height={452}
-            chars="龙文鞭影"
-            layout="column"
-            charSize={46}
-            rotate={-1}
-            style={{
-              left: -165 + open.x,
-              top: -226,
-              boxShadow: `8px 8px 0 0 ${C.paperDeep}, ${-14 * open.shadow}px 16px 26px ${alpha(C.ink, 0.18)}`,
-              border: `1px solid ${alpha(C.ink, 0.12)}`,
-            }}
-          />
-        </div>
+        );
+      })}
 
-        {/* 七枚典故标签：从右飞入内页（18–30，错峰 2f） */}
-        {TAGS.map((tag, i) => {
-          const slotX = BOOKS[2].x + (i % 2 === 0 ? -52 : 58);
-          const slotY = BOOKS[2].y - 150 + Math.floor(i / 2) * 74;
-          const fl = EL.tagFly(f, 18 + i * 2, 13, `s12-tag-${i}`);
-          return (
-            <div key={tag} style={{ position: 'absolute', left: slotX, top: slotY, transform: 'translate(-50%, -50%)' }}>
-              <div style={{ ...fl, position: 'absolute', left: -62, top: -18 }}>
-                <div
-                  style={{
-                    width: 124,
-                    height: 36,
-                    background: C.paper,
-                    boxShadow: `3px 3px 0 0 ${C.paperDeep}, 0 8px 12px ${alpha(C.ink, 0.12)}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontFamily: fontFamilies.serif,
-                    fontWeight: 700,
-                    fontSize: 21,
-                    color: C.ink,
-                  }}
-                >
-                  {tag}
-                </div>
-              </div>
-            </div>
-          );
-        })}
+      {/* 收势余光：116–136f 一道极淡纸面反光（paper 5%，20f 包络），只提亮、不盖朱点 */}
+      <LightWash
+        mode="bloom"
+        color="paper"
+        from={[LAND.x - 30, LAND.y - 10]}
+        width={560}
+        opacity={0.05 * Math.sin(Math.PI * FN.p(f, 116, 136, EASE.INKOUT))}
+        blur={96}
+      />
 
-        <DustField seed="s12-dust" count={8} goldRatio={0.12} wind={0.7} blend="multiply" />
-      </div>
       <CaptionInk cue="s16" />
     </AbsoluteFill>
   );
 };
 
-export default S12;
+export default S18;

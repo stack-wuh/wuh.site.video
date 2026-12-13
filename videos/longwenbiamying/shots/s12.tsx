@@ -1,142 +1,137 @@
-/* 镜 12 · 押韵编排，读起来像顺口溜 · 局部帧 [0,150) · 150f（v2 4 分钟版）
- *
- * 分层：G04a 刻本单页（同页延续）+ X 四列四字（同 s07 末帧状态、全部点亮）+ 16 条页底波形。
- * 0f 硬切（入 cut）；出镜 dipP 12f 由 ShotShell 负责。页位继承 s07 末帧：本镜内容层写死
- * translateY(−34px) scale(1.10)（与 s07 收尾 transform 完全一致），不跨文件共享状态。
- *
- * 关键帧：24/48 两记鼓点（锚点 600/624）→ 整块弹 + SHAKE-MICRO ±1px/6f 衰减；字块 y 振幅 ≤6px
- * 不破行距；60–72 dipP。
- * seed：s08-bars-phase。
- */
 import type { FC } from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
+import { DustField } from '../components/DustField';
 import { Plate } from '../components/Plate';
-import { C, EASE, FN } from '../motion-tokens';
+import { PortraitSketch } from '../components/PortraitSketch';
+import { alpha } from '../components/ink';
+import { C, COMP, EASE, EL, FN } from '../motion-tokens';
 
-/** 同 s07 末帧：页位继承（y=−34、scale 1.10） */
-const PAGE = { dy: -34, scale: 1.1 } as const;
+/**
+ * s12 · 270f · 2055–2325「“重华大孝”是舜，“武穆精忠”是岳飞 / 每一句背后，一个典故」（双 cue）
+ *
+ * 分层：G04a 版框页（底图）→ 左右两列竖排四字（刀刻墨字）→ 裂开露画像（PortraitSketch 线稿）
+ *       → 中间竖分隔线 2px（6–20 从中心向两端生长）。
+ * 版式：两列竖排如对联，左「重华大孝」右「武穆精忠」，中线 x=960。
+ * 节奏：左列先裂（6–16）→ 舜像；右列后裂（30–40）→ 岳飞像。
+ * 资产：G04a-v1.jpg 已定稿；画像为代码线稿（art-direction §6.1 s10 无 AI 人像）。
+ * 转场：入 cut / 出 dipP 12，归 ShotShell。纪律：裂开是平移不是爆炸；本镜无朱、无白闪。
+ *
+ * v2 时长重映射：旧 72f 内容压进 raw 6–252（f = (raw−6)×71/246），窗口外保持首/末帧；270f 不变。
+ * P1-D（导播复审，节奏/噪声）：
+ * - 双小像错峰揭示：两像各在旧内容口径上后移 20f（raw 口径 +20f），即左像 raw≈61 起、右像 raw≈144 起，
+ *   左像落定正好落在 cue1 尾（143）、右像在 cue2 窗（155–246）内完成，不再「两像同时在场」地挤开头。
+ * - 竖分隔线保留，但墨从 ruleInk 0.14 降到 0.08（减弱一档），不与双 cue 抢层级；几何不动（页面中线对称）。
+ * - 裂字语法（±28px 平移）、列位、270f 时长均未改。
+ */
+const COLS = [
+  { chars: ['重', '华', '大', '孝'], x: 520, split: 6, portrait: 10, variant: 'shun' as const },
+  { chars: ['武', '穆', '精', '忠'], x: 1400, split: 30, portrait: 34, variant: 'yue' as const },
+];
 
-const GRID = { charSize: 64, pitch: 86.4, blockTop: 327, centerX: 960 } as const;
+/** P1：两像各后移 20f（raw 口径）；旧内容帧口径 +20×71/246 ≈ +5.77 内容帧 */
+const PORTRAIT_DELAY = 20 * (71 / 246);
 
-const COLUMNS = [
-  { text: '粗成四字', x: GRID.centerX + 1.5 * GRID.pitch },
-  { text: '诲尔童蒙', x: GRID.centerX + 0.5 * GRID.pitch },
-  { text: '重华大孝', x: GRID.centerX - 0.5 * GRID.pitch },
-  { text: '武穆精忠', x: GRID.centerX - 1.5 * GRID.pitch },
-] as const;
+const CHAR_SIZE = 84;
+const CHAR_GAP = 16;
+const COL_TOP = 308;
 
-const COL_H = GRID.pitch * 4;
-
-/** 页底波形：16 条，高 18–64px、周期 24f、相位 i×0.55、ink 0.3 */
-const BARS = 16;
-const BAR_BASE = 855;
-const BAR_X0 = 240;
-const BAR_STEP = 96;
-
-/** 24/48 两拍 SHAKE-MICRO：±1px、6f 衰减 */
-const beatShake = (frame: number, beat: number): number => {
-  if (frame < beat) return 0;
-  const decay = 1 - FN.p(frame, beat, beat + 6, EASE.LINEAR);
-  return decay * Math.sin((frame - beat) * Math.PI);
-};
-
-const S08: FC = () => {
+const S10: FC = () => {
   const rawFrame = useCurrentFrame();
   // v2 4 分钟版时长重映射：旧 72f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
-  const frame = Math.min(71, Math.max(0, ((rawFrame - 6) * 71) / 138));
-  const amp = FN.p(frame, 8, 16, EASE.INKOUT);
-  const shakeX = beatShake(frame, 24) + beatShake(frame, 48);
+  const f = Math.min(71, Math.max(0, ((rawFrame - 6) * 71) / 246));
+
+  // 竖分隔线：从中心向两端生长（2px，P1 墨 0.08；保留分隔但降一档，不抢双 cue）
+  const divQ = FN.p(f, 6, 20, EASE.INKOUT);
+  const divLen = 370;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          transform: `translate(${shakeX}px, ${PAGE.dy}px) scale(${PAGE.scale})`,
-        }}
-      >
-        <Plate src="longwenbiamying/frames/G04a-v1.jpg" />
+    <AbsoluteFill style={{ backgroundColor: C.paper }}>
+      <Plate src="longwenbiamying/frames/G04a-v1.jpg" opacity={0.92} />
 
-        {COLUMNS.map((col, i) => {
-          const phase = (frame / 24) * Math.PI * 2 + i * 0.8;
-          const dy = Math.sin(phase) * 6 * amp;
-          const sy = 1 + 0.012 * Math.sin(phase);
-          return (
-            <div key={col.text}>
-              {/* 金 underlay 8%（延续 s07 全亮状态） */}
-              <div
-                style={{
-                  position: 'absolute',
-                  left: col.x - GRID.charSize / 2,
-                  top: GRID.blockTop,
-                  width: GRID.charSize,
-                  height: COL_H,
-                  background: C.gold,
-                  opacity: 0.08,
-                }}
-              />
-              <div
-                style={{
-                  position: 'absolute',
-                  left: col.x - GRID.pitch / 2,
-                  top: GRID.blockTop,
-                  width: GRID.pitch,
-                  height: COL_H,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  transform: `translateY(${dy}px) scaleY(${sy})`,
-                  transformOrigin: '50% 100%',
-                }}
-              >
-                {col.text.split('').map((ch) => (
-                  <span
-                    key={ch}
-                    style={{
-                      width: GRID.pitch,
-                      height: GRID.pitch,
-                      fontFamily: fontFamilies.serif,
-                      fontWeight: 700,
-                      fontSize: GRID.charSize,
-                      lineHeight: `${GRID.pitch}px`,
-                      textAlign: 'center',
-                      color: C.ink,
-                    }}
-                  >
-                    {ch}
-                  </span>
-                ))}
-              </div>
+      {/* 中线：两段 line，各从 (960,540) 向外生长 */}
+      <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0 }} aria-hidden>
+        <line
+          x1={960}
+          y1={540}
+          x2={960}
+          y2={540 - divLen}
+          stroke={alpha(C.ink, 0.08)}
+          strokeWidth={2}
+          strokeDasharray={divLen}
+          strokeDashoffset={divLen * (1 - divQ)}
+        />
+        <line
+          x1={960}
+          y1={540}
+          x2={960}
+          y2={540 + divLen}
+          stroke={alpha(C.ink, 0.08)}
+          strokeWidth={2}
+          strokeDasharray={divLen}
+          strokeDashoffset={divLen * (1 - divQ)}
+        />
+      </svg>
+
+      {COLS.map((col) => {
+        const crack = EL.splitCrack(f, col.split, 9);
+        const portrait = COMP.portraitFade(f, col.portrait + PORTRAIT_DELAY, 24);
+        // 4 分钟版：裂口放大到 ~123px，让小像真正落在两半之间（原 56px 会让线稿压在字上）
+        const half = crack.half * 2.2;
+        return (
+          <div key={col.chars.join('')}>
+            {/* 画像在字后 */}
+            <div style={{ position: 'absolute', left: col.x, top: 520, transform: 'translate(-50%, -50%)' }}>
+              <PortraitSketch variant={col.variant} size={300} opacity={Number(portrait.opacity ?? 0)} style={portrait} />
             </div>
-          );
-        })}
 
-        {/* 16 条页底波形：一条线，不是全屏频谱 */}
-        {Array.from({ length: BARS }, (_, i) => {
-          const h = 18 + 46 * Math.abs(Math.sin((frame / 24) * Math.PI * 2 + i * 0.55));
-          return (
+            {/* 竖排四字：上半 −half、下半 +half；裂开时字压暗到 0.72 让线稿透出 */}
             <div
-              key={`bar-${i}`}
               style={{
                 position: 'absolute',
-                left: BAR_X0 + i * BAR_STEP,
-                top: BAR_BASE - h,
-                width: 10,
-                height: h,
-                background: C.ink,
-                opacity: 0.3,
+                left: col.x,
+                top: COL_TOP,
+                transform: 'translateX(-50%)',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: CHAR_GAP,
+                fontFamily: fontFamilies.serif,
+                fontWeight: 700,
+                fontSize: CHAR_SIZE,
+                lineHeight: 1,
+                color: C.ink,
+                opacity: 1 - 0.28 * crack.seam,
+              }}
+            >
+              {col.chars.map((ch, i) => (
+                <span key={ch} style={{ transform: `translateY(${i < 2 ? -half : half}px)` }}>
+                  {ch}
+                </span>
+              ))}
+            </div>
+
+            {/* 裂缝：1px shadowInk 横线 */}
+            <div
+              style={{
+                position: 'absolute',
+                left: col.x - CHAR_SIZE * 0.62,
+                top: COL_TOP + CHAR_SIZE * 2 + CHAR_GAP - 1,
+                width: CHAR_SIZE * 1.24,
+                height: 1,
+                background: alpha(C.ink, 0.18),
+                opacity: crack.seam,
               }}
             />
-          );
-        })}
-      </div>
+          </div>
+        );
+      })}
 
+      <DustField seed="s10-dust" count={8} goldRatio={0.1} wind={0.6} blend="multiply" />
       <CaptionInk cue="s12" />
     </AbsoluteFill>
   );
 };
 
-export default S08;
+export default S10;

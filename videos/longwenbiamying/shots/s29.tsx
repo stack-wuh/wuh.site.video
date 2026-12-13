@@ -1,196 +1,270 @@
-/* 镜 29 · 这本书还在，不厚 · 局部帧 [0,90) · 90f（全片 F1440–1530）
+/* 镜 31 · 搜它的句子，联想词是空的 · 局部帧 [0,150) · 150f（全片 F5355–5505）
  *
- * 分层（§6.1 映射 27 镜的 23 镜口径）：
- *   G03 宣纸底（桌面/纸面）+ G12 封面合拢 multiply（新版书平放，柔边 mask 只留书与影）
- *   X 代码摆件：纸色茶杯 + 3 条热气 STEAM + 14 颗金尘 + accent 4% 暖光
+ * 分层（全代码暖纸 UI / storyboard X12，禁 logo、禁真人脸、禁蓝白冷光）：
+ *   P  暖纸屏：C.paper → C.paperDeep 微渐变 + 左上柔光 + 四角压暗（纸 + 墨 + 光）
+ *   X1 搜索框：圆角 10 / 1px 墨 12% 边 / 自绘放大镜（SVG 线，不用图标库）
+ *   X2 输入文本：逐字「重华大孝」→ 70–88 逐字退格删空 → 95–122 重打
+ *   X3 联想区：5 条空白占位（1px 墨 8% 横线，无文字）+「猜你想搜」小标；空白是构图主体
+ *   X4 光标：2px 墨条，20f 周期方波（COMP.caretBlink）
  *
- * 入场 fade 14f / 出镜 dipP 12f 由 ShotShell 负责（§3.2 B20-B21），本文件不自叠转场遮罩。
+ * 入场 cut 0f / 出镜 cut 0f 由 ShotShell 负责（manifest s31），本文件不自叠转场遮罩。
  *
- * 资产替代登记（Lead 2026-11-29 批准）：
- * - storyboard s20 要求「木桌 / 新版书 / 茶」，三者均无登记 G/F 资产（art-direction §7 资产缺口）。
- *   替代：G03 宣纸底打底（不做木纹，避免同色相渐变违规）+ G12「封面合拢」以 multiply 合成作
- *   「新版书平放」（书 4 与 s19 的「较新」封面同一读本语汇）+ 代码纸色茶杯/热气。
- *   资产到位后只换 staticFile（G03→木桌、G12→新版书），动效参数不动（motion-spec §7.3-2）。
- * - accent 暖光：全幅 uniform multiply、强度 4%（≤6% 上限，按强度口径；不做木纹/不铺渐变），
- *   纸面 ΔE00 控制在 ≤2.5（brand 纸色不偏移）。
- * - 坐标（1920 坐标）：G12 书本体实测 x660..1252 / y97..984，缩放 0.72 后书 x673..1169 / y221..860，
- *   再左移 70 → 书落在左半，右半留白；茶杯中心 (1436,660)。
+ * 版式口径：UI 按 1440×810 设计坐标实现（规范字号 34 / 26 为设计值），整层 ×1.3333 铺满
+ * 1920×1080，再叠 1.6% 慢推 —— 正俯特写的取景系数；s33 结果页用原生 1920 版式，远近有别。
  *
- * 关键帧：10–80 微推 scale 1.000→1.028（EASE-SLOW，§5；落定 f80 = F1520 锚）；
- * 0–90 热气 3 条细带（上升 58px / 90f 循环、sway 6px、opacity 0.10–0.14、blur 2px）；
- * 10–90 金尘 DUST-4 14 颗（gold 0.45）；BREATHE amp0.5 常驻；78–90 dipP（ShotShell）。
- * seed：s20-dust / s20-steam-0..2（§6.2）。
+ * 关键帧：0–10 chrome 起（opacity 0→1、y +4→0）；6–18 搜索框聚焦（边 12%→18%）；
+ * 10–49 逐字「重华大孝」（错峰 12f、3f/字）；49–70 停一拍；70–88 退格删空（自末字起、
+ * 每字 5f、3f 淡出）；88–95 空框 blink；95–122 重打（错峰 8f）；122–150 停，联想区仍空。
+ * seed：无 —— 本镜为纯确定性 UI，无粒子 / 无随机（光标走方波）。
  */
 import type { FC } from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
-import { CameraRig } from '../../../brand/film-kit/CameraRig';
+import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
-import { DustField } from '../components/DustField';
-import { Plate } from '../components/Plate';
 import { alpha } from '../components/ink';
-import { C, EASE, EL, FN } from '../motion-tokens';
+import { C, COMP, EASE, FN } from '../motion-tokens';
 
-/** 茶杯（1920 坐标） */
-const CUP = { cx: 1520, cy: 660, saucer: 168, body: 112, tea: 90 } as const;
+/** 设计画布 1440×810 → 画幅 1920×1080（×1.3333）：正俯特写取景系数 */
+const SCALE = 4 / 3;
 
-const S20: FC = () => {
-  const rawFrame = useCurrentFrame();
-  // v2 4 分钟版时长重映射：旧 84f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
-  const frame = Math.min(83, Math.max(0, ((rawFrame - 20) * 83) / 142));
+/** 搜索框（设计坐标）：占上 1/3、左右各留 128 */
+const FIELD = { x: 128, y: 84, w: 1184, h: 116 } as const;
+/** 联想区（设计坐标）：小标 + 5 条 52px 空行 */
+const LIST = { x: 128, w: 1184, headY: 258, top: 296, rowH: 52, rows: 5 } as const;
+/** 设计画布底部提示 */
+const FOOT = { x: 132, y: 752 } as const;
 
-  // 10–80 微推 1.000→1.028（§5；f80 落定 = F1520）
-  const push = FN.p(frame, 10, 80, EASE.SLOW);
-  const cam = { scale: 1 + 0.028 * push, x: 0, y: 0, rot: 0 };
+const CHARS = ['重', '华', '大', '孝'] as const;
+
+const S31: FC = () => {
+  const f = useCurrentFrame();
+
+  // 正俯慢推 1.6%（EASE-SLOW，全镜），chrome 起 0–10f，搜索框聚焦 6–18f
+  const push = FN.p(f, 0, 150, EASE.SLOW);
+  const chrome = FN.p(f, 0, 10, EASE.INKOUT);
+  const focus = FN.p(f, 6, 18, EASE.INKOUT);
+  const blink = COMP.caretBlink(f, 20);
+  const placeholder = 1 - FN.p(f, 6, 10, EASE.IN);
+
+  // 逐字：10f 起、错峰 12f；70f 起自末字退格（每字 5f、3f 淡出）；95f 起重打（错峰 8f）
+  const chars = CHARS.map((ch, i) => {
+    const typed = FN.charOpacity(f, 10, i, 12, 3);
+    const delStart = 70 + (CHARS.length - 1 - i) * 5;
+    const erased = 1 - FN.p(f, delStart, delStart + 3, EASE.IN);
+    const retyped = FN.charOpacity(f, 95, i, 8, 3);
+    const op = Math.max(typed * erased, retyped);
+    return { ch, op: Math.max(0, Math.min(1, op)) };
+  });
+  const shown = chars.reduce((sum, c) => sum + c.op, 0);
+  const clearOp = Math.min(1, shown) * FN.p(f, 8, 16, EASE.INKOUT);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: C.bg, overflow: 'hidden' }}>
-      <CameraRig cam={cam}>
-        {/* BREATHE amp0.5 常驻（慢镜不静止） */}
-        <AbsoluteFill style={FN.breathe(frame)}>
-          <Plate src="longwenbiamying/frames/G03-v1.jpg" />
+    <AbsoluteFill style={{ backgroundColor: C.paperDeep, overflow: 'hidden' }}>
+      {/* 暖纸屏底：paper → paperDeep 微渐变（§4 s31 口径） */}
+      <AbsoluteFill
+        style={{ background: `linear-gradient(168deg, ${C.paper} 0%, ${C.paper} 34%, ${C.paperDeep} 100%)` }}
+      />
+      {/* 左上柔光（纸 + 墨 + 光，不铺动态 radial） */}
+      <AbsoluteFill
+        style={{
+          background: `radial-gradient(ellipse 980px 720px at 15% 4%, ${alpha(C.paper, 0.7)}, transparent 62%)`,
+        }}
+      />
+      {/* 四角压暗：留白有边界，不塑料 */}
+      <AbsoluteFill
+        style={{
+          background:
+            `radial-gradient(ellipse 1180px 860px at 52% 46%, transparent 56%, ${alpha(C.ink, 0.08)} 100%)`,
+        }}
+      />
 
-          {/* 书下接触阴影（先落影，再落书） */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: 1440,
+          height: 810,
+          transform: `scale(${SCALE})`,
+          transformOrigin: '0 0',
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            transform: `scale(${1 + 0.016 * push})`,
+            transformOrigin: '50% 50%',
+          }}
+        >
           <div
             style={{
               position: 'absolute',
-              left: 890,
-              top: 688,
-              width: 462,
-              height: 56,
-              borderRadius: '50%',
-              backgroundColor: C.ink,
-              opacity: 0.13,
-              filter: 'blur(20px)',
+              inset: 0,
+              opacity: chrome,
+              transform: `translateY(${(1 - chrome) * 4}px)`,
             }}
-          />
-          {/* 新版书平放：G12 封面抠底 v2，转 90° 平放在纸面（书脊/四眼线装朝上） */}
-          <Plate src="longwenbiamying/frames/G12-cutout-v2.png" scale={0.505} rotate={-92.5} x={160} y={-10} />
-          {/* 页口：书底沿 3 层纸页边（“不厚”要读得出） */}
-          {[0, 1, 2].map((i) => (
+          >
+            {/* 搜索框 */}
             <div
-              key={`edge-${i}`}
               style={{
                 position: 'absolute',
-                left: 898 + i * 2,
-                top: 678 + i * 5,
-                width: 444 - i * 4,
-                height: 2,
-                backgroundColor: i === 0 ? C.paperMuted : C.paperDeep,
-                opacity: 0.9 - i * 0.2,
+                left: FIELD.x,
+                top: FIELD.y,
+                width: FIELD.w,
+                height: FIELD.h,
+                borderRadius: 10,
+                border: `1px solid ${alpha(C.ink, 0.12 + 0.06 * focus)}`,
+                backgroundColor: C.paper,
+                boxShadow: `inset 0 1px 0 ${alpha(C.paper, 0.9)}, 0 10px 26px ${alpha(C.ink, 0.05)}`,
+                display: 'flex',
+                alignItems: 'center',
+                paddingLeft: 34,
+                paddingRight: 28,
               }}
-            />
-          ))}
+            >
+              {/* 放大镜（自绘，不用图标库） */}
+              <svg width={26} height={26} viewBox="0 0 26 26" style={{ flexShrink: 0 }}>
+                <circle cx={11} cy={11} r={7.5} fill="none" stroke={alpha(C.ink, 0.45)} strokeWidth={2} />
+                <line
+                  x1={16.5}
+                  y1={16.5}
+                  x2={23}
+                  y2={23}
+                  stroke={alpha(C.ink, 0.45)}
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                />
+              </svg>
 
-          {/* accent 暖光：uniform multiply 4%（≤6%，不做木纹/渐变） */}
-          <AbsoluteFill style={{ backgroundColor: C.accent, opacity: 0.04, mixBlendMode: 'multiply' }} />
+              {/* 输入文本 + 光标 + 占位 */}
+              <div
+                style={{
+                  position: 'relative',
+                  marginLeft: 18,
+                  height: 44,
+                  display: 'flex',
+                  alignItems: 'center',
+                  fontFamily: fontFamilies.serif,
+                  fontWeight: 400,
+                  fontSize: 34,
+                  lineHeight: 1,
+                  letterSpacing: '0.02em',
+                  color: alpha(C.ink, 0.8),
+                }}
+              >
+                {chars.map((c) => (
+                  <span key={c.ch} style={{ display: c.op > 0.001 ? 'inline-block' : 'none', opacity: c.op }}>
+                    {c.ch}
+                  </span>
+                ))}
+                <span
+                  style={{
+                    display: 'inline-block',
+                    width: 2,
+                    height: 36,
+                    marginLeft: 2,
+                    borderRadius: 1,
+                    backgroundColor: alpha(C.ink, 0.9),
+                    opacity: blink,
+                    zIndex: 2,
+                  }}
+                />
+                <span
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 4,
+                    opacity: placeholder,
+                    color: alpha(C.ink, 0.3),
+                    whiteSpace: 'nowrap',
+                    zIndex: 1,
+                  }}
+                >
+                  搜一个典故
+                </span>
+              </div>
 
-          {/* 茶杯（纸色摆件；书与茶不动）。阴影 → 碟 → 杯柄 → 杯身 → 茶面 → 高光 */}
-          <div
-            style={{
-              position: 'absolute',
-              left: CUP.cx - 112,
-              top: CUP.cy + 38,
-              width: 224,
-              height: 74,
-              borderRadius: '50%',
-              backgroundColor: C.ink,
-              opacity: 0.1,
-              filter: 'blur(12px)',
-            }}
-          />
-          <div
-            style={{
-              position: 'absolute',
-              left: CUP.cx - CUP.saucer / 2,
-              top: CUP.cy - CUP.saucer / 2,
-              width: CUP.saucer,
-              height: CUP.saucer,
-              borderRadius: CUP.saucer,
-              backgroundColor: C.paperDeep,
-              border: `1px solid ${alpha(C.ink, 0.1)}`,
-              boxShadow: `0 8px 22px ${alpha(C.ink, 0.16)}`,
-            }}
-          />
-          {/* 杯柄：右侧小耳（叠在杯身后面，仅露出外圈） */}
-          <div
-            style={{
-              position: 'absolute',
-              left: CUP.cx + CUP.body / 2 - 18,
-              top: CUP.cy - 36,
-              width: 62,
-              height: 72,
-              borderRadius: '50%',
-              border: `11px solid ${C.paperMuted}`,
-            }}
-          />
-          <div
-            style={{
-              position: 'absolute',
-              left: CUP.cx - CUP.body / 2,
-              top: CUP.cy - CUP.body / 2,
-              width: CUP.body,
-              height: CUP.body,
-              borderRadius: CUP.body,
-              backgroundColor: C.paper,
-              border: `1.5px solid ${alpha(C.ink, 0.22)}`,
-              boxShadow: `inset 0 2px 6px ${alpha(C.ink, 0.08)}, 0 2px 6px ${alpha(C.ink, 0.09)}`,
-            }}
-          />
-          <div
-            style={{
-              position: 'absolute',
-              left: CUP.cx - CUP.tea / 2,
-              top: CUP.cy - CUP.tea / 2,
-              width: CUP.tea,
-              height: CUP.tea,
-              borderRadius: CUP.tea,
-              backgroundColor: C.accent,
-              opacity: 0.55,
-              boxShadow: `inset 0 0 12px ${alpha(C.ink, 0.22)}, inset 0 6px 8px ${alpha(C.paper, 0.5)}`,
-            }}
-          />
-          {/* 茶面一道极淡高光 */}
-          <div
-            style={{
-              position: 'absolute',
-              left: CUP.cx - CUP.tea / 2 + 12,
-              top: CUP.cy - CUP.tea / 2 + 10,
-              width: 34,
-              height: 12,
-              borderRadius: 8,
-              backgroundColor: C.paper,
-              opacity: 0.5,
-              transform: 'rotate(-18deg)',
-              filter: 'blur(2px)',
-            }}
-          />
+              {/* 清除钮（自绘两条线，随文本出现） */}
+              <div style={{ position: 'relative', width: 22, height: 22, marginLeft: 'auto', opacity: 0.4 * clearOp }}>
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 10,
+                    width: 22,
+                    height: 1.5,
+                    backgroundColor: alpha(C.ink, 0.8),
+                    transform: 'rotate(45deg)',
+                  }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 10,
+                    width: 22,
+                    height: 1.5,
+                    backgroundColor: alpha(C.ink, 0.8),
+                    transform: 'rotate(-45deg)',
+                  }}
+                />
+              </div>
+            </div>
 
-          {/* LW-STEAM：3 条细带（上升 58px、sway 6px、opacity 0.10–0.14、blur 2px） */}
-          {[0, 1, 2].map((i) => (
+            {/* 联想区小标：有标无词，空白才是这一镜的信息 */}
             <div
-              key={`s20-steam-${i}`}
               style={{
                 position: 'absolute',
-                left: CUP.cx - 52 + i * 40,
-                top: CUP.cy - CUP.body / 2 - 86,
-                width: 22,
-                height: 86,
-                borderRadius: 8,
-                background: `linear-gradient(180deg, transparent 0%, ${alpha(C.ink, 0.34)} 60%, transparent 100%)`,
-                mixBlendMode: 'multiply',
-                ...EL.steam(frame, 0, i),
+                left: LIST.x + 4,
+                top: LIST.headY,
+                fontFamily: fontFamilies.sans,
+                fontWeight: 400,
+                fontSize: 16,
+                letterSpacing: '0.16em',
+                color: alpha(C.ink, 0.42),
               }}
-            />
-          ))}
-        </AbsoluteFill>
-      </CameraRig>
+            >
+              猜你想搜
+            </div>
 
-      {/* DUST-4：14 颗，金 0.45（纸面用 screen 提亮，不引入朱/冷色） */}
-      <DustField seed="s20-dust" count={14} goldRatio={0.45} wind={0.5} blend="screen" opacity={0.7} />
+            {/* 5 条空白占位：只有 1px 墨 8% 横线，无任何文字 */}
+            {Array.from({ length: LIST.rows }).map((_, i) => (
+              <div
+                key={`row-${i}`}
+                style={{
+                  position: 'absolute',
+                  left: LIST.x,
+                  top: LIST.top + i * LIST.rowH,
+                  width: LIST.w,
+                  height: 1,
+                  backgroundColor: alpha(C.ink, 0.08),
+                }}
+              />
+            ))}
+
+            {/* 底部提示 */}
+            <div
+              style={{
+                position: 'absolute',
+                left: FOOT.x,
+                top: FOOT.y,
+                fontFamily: fontFamilies.sans,
+                fontWeight: 400,
+                fontSize: 14,
+                letterSpacing: '0.08em',
+                color: alpha(C.ink, 0.3),
+              }}
+            >
+              按回车，开始搜索
+            </div>
+          </div>
+        </div>
+      </div>
 
       <CaptionInk cue="s29" />
     </AbsoluteFill>
   );
 };
 
-export default S20;
+export default S31;

@@ -1,119 +1,168 @@
+/* 镜 11 · 它教什么？四字一句，两句一联 · 局部帧 [0,195) · 195f（v2 4 分钟版）
+ *
+ * 分层：G04a 刻本单页（满幅）+ X 四行四字（代码竖排 T3 64px）+ 金色 underlay + 2 条配对下划线 + 4 颗朱点。
+ * 0f 硬切（入 cut）；出镜 dipP 12f 由 ShotShell 负责。
+ *
+ * 偏差登记（Lead 2026-11-29 裁定）：G04a 版框按实测（外框 x105..1816/y90..929、内框 x122..1799/
+ * y107..912、竖界行 340/547/754/960/1167/1374/1581），与 art-direction「1560×840/left180/top120」不符；
+ * 本镜四列落版心内：列距 86.4（T3 列距=字号×1.35）、块顶 327、列心 1089.6/1003.2/916.8/830.4。
+ * 文本「粗成四字／诲尔童蒙／重华大孝／武穆精忠」右→左；两两配对（右两列为第一对、左两列为第二对）。
+ * 朱点仅本镜与 s02：8px×4、每列末字下，面积 <0.4% 画面；金只做光/underlay 8% 不填字。
+ *
+ * 关键帧：8–64 TILT-V 页面上移 34px（EASE-SLOW）；8/20/32/44 四列依次点亮（每列 8f：活动列 ink 1.0、
+ * 其余 0.45，金 underlay 竖向擦亮 8f）；40 第一对下划线（7f，2px）；44 第一对朱点；52 第二对下划线
+ * （锚点 556）；56 第二对朱点；60–72 dipP。
+ * seed：s07-dot-phase。
+ */
 import type { FC } from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
+import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
-import { DustField } from '../components/DustField';
-import { GroundCast } from '../components/GroundCast';
 import { Plate } from '../components/Plate';
-import { WhipShadowForm } from '../components/WhipShadowForm';
-import { C, EASE, FN } from '../motion-tokens';
+import { C, EASE, EL, FN } from '../motion-tokens';
 
-/**
- * s09 · 180f · 1200–1380「“龙文”，是好马。“鞭影”，是鞭子的影子」
- *
- * 导演口径（v3.2，2026-12-13）：鞭影是**阳光投在地上的影**，只可能在地上。
- * 于是这一镜先立"光"再立"影"：纸地上有一块斜射进来的日光（SunPatch），
- * 日光里躺着一道细长、根粗梢尖、略带 S 弯的影子（那是画外那条鞭的投影），
- * 马站在日光边上，低头看见地上的影 → 前蹄抬起 → 自己踏进那道影里。
- * 鞭子自始至终在画外，没有一处落在马身上。
- *
- * 为什么加日光块：白纸上一道灰带会被读成"线/地平线"，只有先有亮，暗才成立为影。
- *
- * 分层：G03 纸 → 日光块 → 马自身长影 → 鞭影（根在画外左缘）→ 蹄下接触影 → 马 → 蹄尘 → 字幕。
- * 转场：入 fade·14f / 出 fade·10f。
- */
-const S09: FC = () => {
-  const f = useCurrentFrame();
+/** 刻本版心（实测）：T3 竖排 64px，列距 86.4 = 字号×1.35 */
+const GRID = { charSize: 64, pitch: 86.4, blockTop: 327, centerX: 960 } as const;
 
-  const HORSE = { dx: 90, dy: -220, scale: 0.66 } as const;
-  const breath = 1 + 0.004 * Math.sin((f / 48) * Math.PI * 2);
+const COLUMNS = [
+  { text: '粗成四字', x: GRID.centerX + 1.5 * GRID.pitch },
+  { text: '诲尔童蒙', x: GRID.centerX + 0.5 * GRID.pitch },
+  { text: '重华大孝', x: GRID.centerX - 0.5 * GRID.pitch },
+  { text: '武穆精忠', x: GRID.centerX - 1.5 * GRID.pitch },
+] as const;
 
-  /* 鞭影：从画外左缘扫入，根粗梢尖，停在前蹄前；66–80f 空抽一记拍回地面 */
-  const enter = FN.p(f, 20, 40, EASE.INKOUT);
-  const sweep = FN.p(f, 24, 74, EASE.SLOW);
-  const slide = FN.p(f, 26, 92, EASE.SLOW);
-  const tipX = 940 + 380 * slide;
-  const snap = FN.p(f, 62, 74, EASE.INKOUT) * (1 - FN.p(f, 74, 86, EASE.IN));
-  const tipY = 784 - 30 * snap;
-  const land = FN.p(f, 74, 88, EASE.IN);
-  const shadowOp = 0.34 * enter * (0.85 + 0.15 * land) * (0.2 + 0.8 * sweep);
+/** 点亮帧：右→左四列 */
+const LIT = [8, 20, 32, 44] as const;
+/** 下划线：第一对（右两列）40f、第二对（左两列）52f；y=700、2px */
+const UNDERLINES = [
+  { x1: 968, x2: 1132.8, start: 40 },
+  { x1: 787.2, x2: 952, start: 52 },
+] as const;
+const UNDERLINE_Y = 700;
+/** 朱点：8px，每列末字下（y=684）；第一对 44f、第二对 56f */
+const DOTS = [
+  { x: GRID.centerX + 1.5 * GRID.pitch, start: 44 },
+  { x: GRID.centerX + 0.5 * GRID.pitch, start: 44 },
+  { x: GRID.centerX - 0.5 * GRID.pitch, start: 56 },
+  { x: GRID.centerX - 1.5 * GRID.pitch, start: 56 },
+] as const;
 
-  /* 马：看见 → 抬蹄 → 自己踏半步（不抽它，它自己走） */
-  const see = FN.p(f, 84, 120, EASE.SLOW);
-  const lift = FN.p(f, 120, 140, EASE.INKOUT);
-  const step = FN.p(f, 140, 178, EASE.SETTLE);
-  const horseX = HORSE.dx + 20 * see + 96 * step;
-  const horseY = HORSE.dy - 13 * lift * (1 - 0.5 * step);
-  const lean = 4.2 * see - 1.6 * lift + 0.6 * step;
+const COL_H = GRID.pitch * 4;
 
-  const dustKick = FN.p(f, 132, 172, EASE.INKOUT);
+const activeAmount = (frame: number, index: number): number => {
+  const start = LIT[index];
+  const grow = FN.p(frame, start, start + 8, EASE.INKOUT);
+  const next = index < LIT.length - 1 ? LIT[index + 1] : Number.POSITIVE_INFINITY;
+  const fade = Number.isFinite(next) ? 1 - FN.p(frame, next, next + 8, EASE.INKOUT) : 1;
+  return grow * fade;
+};
+
+const S07: FC = () => {
+  const rawFrame = useCurrentFrame();
+  // v2 4 分钟版时长重映射：旧 72f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
+  const frame = Math.min(71, Math.max(0, ((rawFrame - 16) * 71) / 173));
+  const tilt = -34 * FN.p(frame, 8, 64, EASE.SLOW);
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
-      <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
+      <div style={{ position: 'absolute', inset: 0, transform: `translateY(${tilt}px) scale(1.10)` }}>
+        <Plate src="longwenbiamying/frames/G04a-v1.jpg" />
 
+        {COLUMNS.map((col, i) => {
+          const amount = activeAmount(frame, i);
+          return (
+            <div key={col.text}>
+              {/* 金 underlay 8%：竖向擦亮（clipPath 自上而下，8f/列） */}
+              <div
+                style={{
+                  position: 'absolute',
+                  left: col.x - GRID.charSize / 2,
+                  top: GRID.blockTop,
+                  width: GRID.charSize,
+                  height: COL_H,
+                  background: C.gold,
+                  opacity: 0.08 * amount,
+                  clipPath: `inset(${(1 - amount) * 100}% 0 0 0)`,
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  left: col.x - GRID.pitch / 2,
+                  top: GRID.blockTop,
+                  width: GRID.pitch,
+                  height: COL_H,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                }}
+              >
+                {col.text.split('').map((ch) => (
+                  <span
+                    key={ch}
+                    style={{
+                      width: GRID.pitch,
+                      height: GRID.pitch,
+                      fontFamily: fontFamilies.serif,
+                      fontWeight: 700,
+                      fontSize: GRID.charSize,
+                      lineHeight: `${GRID.pitch}px`,
+                      textAlign: 'center',
+                      color: C.ink,
+                      opacity: 0.45 + 0.55 * amount,
+                    }}
+                  >
+                    {ch}
+                  </span>
+                ))}
+              </div>
+            </div>
+          );
+        })}
 
+        {/* 2 条配对下划线：SVG 2px 生长（7f / 条），不缩放 */}
+        <svg width="1920" height="1080" style={{ position: 'absolute', inset: 0 }}>
+          {UNDERLINES.map((line) => {
+            const len = line.x2 - line.x1;
+            const q = FN.p(frame, line.start, line.start + 7, EASE.SETTLE);
+            return (
+              <line
+                key={`ul-${line.start}`}
+                x1={line.x1}
+                y1={UNDERLINE_Y}
+                x2={line.x2}
+                y2={UNDERLINE_Y}
+                stroke={C.ink}
+                strokeWidth={2}
+                opacity={0.85}
+                strokeDasharray={len}
+                strokeDashoffset={len * (1 - q)}
+              />
+            );
+          })}
+        </svg>
 
-      {/* 3) 鞭影：鞭的形，压淡压虚贴在地上——根在画外左，梢尖停在马蹄前 */}
-      <WhipShadowForm
-        from={[-980 + 680 * sweep, 806]}
-        to={[tipX, tipY]}
-        curve={0.11}
-        width={1.9}
-        opacity={shadowOp * 1.15}
-        blur={4.6}
-        dry={0}
-        seed="s09-shadow"
-      />
-
-
-      {/* 5) 马自己的长影：光从左上来，影朝右下拖——这一层是"地"的凭证 */}
-      <GroundCast
-        src="longwenbiamying/elements/F01c-v2.png"
-        dx={horseX}
-        dy={horseY}
-        scale={HORSE.scale}
-        origin="50% 95%"
-        flatten={0.17}
-        skew={-52}
-        shiftX={160}
-        shiftY={40}
-        blur={13}
-        opacity={0.11}
-      />
-      {/* 5b) 蹄下影池：贴地的一小片暗，马蹄才踩得住纸 */}
-      <div
-        style={{
-          position: 'absolute',
-          left: horseX + 960 - 300,
-          top: 735,
-          width: 600,
-          height: 76,
-          borderRadius: '50%',
-          background: `radial-gradient(ellipse at 50% 50%, ${C.ink}2e 0%, ${C.ink}12 46%, ${C.ink}00 74%)`,
-          filter: 'blur(9px)',
-          mixBlendMode: 'multiply',
-          opacity: 0.9,
-        }}
-      />
-
-      {/* 6) 马：看见地上的影之后自己动 */}
-      <div
-        style={{
-          position: 'absolute',
-          inset: 0,
-          transform: `translate(${horseX}px, ${horseY}px) scale(${HORSE.scale}) rotate(${lean.toFixed(3)}deg)`,
-          transformOrigin: '50% 82%',
-        }}
-      >
-        <Plate src="longwenbiamying/elements/F01c-v2.png" blend="multiply" opacity={0.97} style={{ transform: `scaleY(${breath})` }} />
+        {/* 朱点 8px ×4（SNAP 4f） */}
+        {DOTS.map((dot) => (
+          <div
+            key={`dot-${dot.x}`}
+            style={{
+              position: 'absolute',
+              left: dot.x - 4,
+              top: 680,
+              width: 8,
+              height: 8,
+              borderRadius: '50%',
+              background: C.seal,
+              ...EL.sealDot(frame, dot.start),
+            }}
+          />
+        ))}
       </div>
-
-      {/* 6) 蹄尘：踏进影里的那半步落下时一扬即收 */}
-      <DustField seed="s09-dust" count={10} goldRatio={0.06} wind={0.35} blend="multiply" opacity={0.22 + 0.4 * dustKick} />
 
       <CaptionInk cue="s09" />
     </AbsoluteFill>
   );
 };
 
-export default S09;
+export default S07;

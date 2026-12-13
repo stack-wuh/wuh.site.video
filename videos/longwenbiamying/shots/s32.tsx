@@ -1,308 +1,231 @@
-/* 镜 32 · 搜《三字经》，联想词是满的 · 局部帧 [0,150) · 150f（全片 F5505–5655）
+/* 镜 34 · 你知道它存在，可你没读过 · 局部帧 [0,150) · 150f（全片 F5805–5955）
  *
- * 分层（全代码暖纸 UI / storyboard X12，与 s31 同一版式参数；禁 logo / 真人脸 / 冷光）：
- *   P  暖纸屏：C.paper → C.paperDeep 微渐变 + 左上柔光 + 四角压暗
- *   X1 搜索框：与 s31 同尺寸（圆角 10 / 1px 墨 12% 边 / 自绘放大镜）
- *   X2 输入「三字经」：8f 起、错峰 8f、3f/字（27f 打完）
- *   X3 联想词 8 条（serif 26 墨 70%）：40–98f 自下而上密集滚入，末尾停住；满屏对拍 s31 的空
- *   X4 光标：2px 墨条，20f 周期方波（COMP.caretBlink）
+ * 分层（storyboard：特写·固定，屏亮→暗；素材 G11 真人手 + 深色屏）：
+ *   G  G11-v1.jpg：特写裁切 1.56×（以拇指触屏点为轴，镜头固定，只有 BREATHE 常驻微呼吸）
+ *   L1 左上逆光：126° 纸色柔光（screen）+ 手背 LightWash bloom paper 12%（掩膜避开屏区）
+ *   X2 屏层：暖纸色矩形（屏亮，1.0）+ 极淡屏内容（搜索框 + 3×2 缩略，与 s31–s33 同构）
+ *   X3 屏暗：14–60f 纸层 1→0.08；14–58f 暖墨 0→.75（压掉素材屏的冷灰，禁蓝白冷光）；
+ *      18–46f 屏内容退净；16–62f 屏光外溢 1→0.1 —— 不锁屏：屏只是暗下去
  *
- * 入场 cut 0f / 出镜 cut 0f 由 ShotShell 负责（manifest s32），本文件不自叠转场遮罩。
+ * 入场 cut 0f / 出镜 dipD 12f 由 ShotShell 负责（manifest s34）；屏暗在 f90 已落定，
+ * 末 12f 转场窗口内无关键信息。
  *
- * 版式口径：与 s31 完全同一套 1440×810 设计坐标（×1.3333 铺满 + 1.6% 慢推）；
- * 「同版式」靠参数一致，不抽共享组件（§1.10）。
- * 对拍设计：0–40f 联想区仍是 s31 尾帧那 5 条空横线，输入完成后第 40f 起词条把空行填满 ——
- * 前镜的「空」与后镜的「满」在同一机位、同一灰度上被看见。
+ * 屏幕实测（1920 坐标）：对 G11 做色域掩膜（屏色 ≈ 47,54,61）量得 x 783..1126 / y 152..909，
+ * 内缩 2px 取整为 x 785 / y 154 / w 339 / h 753 / 圆角 24；G11 为 2048×1152、与画幅同比，
+ * Plate cover 后 1:1 无裁切。（s30 记的 759/141/357/778 略偏左偏大，本镜按素材实测走。）
  *
- * 关键帧：0–8 chrome 起；8–27 输入「三字经」；40–98 八条联想词错峰滚入（6f 间隔、16f、
- * y +46→0）；98–150 停住（光标 blink，词条满屏）。
- * seed：无 —— 纯确定性 UI，无粒子 / 无随机。
+ * 关键帧：0–14 屏全亮（纸层 1.0、屏内容可见）；14–60 纸层 1→0.08（EASE-INKOUT，先快后慢）；
+ * 14–58 暖墨 0→.75（压掉素材屏冷蓝灰）；18–46 屏内容 1→0；16–62 屏光外溢 1→.1；
+ * 60–100 起暗屏残光极轻呼吸（0.08↔~0.10，不锁屏）；0–150 手背左上光常驻（屏光退去后手背
+ * 纹路成为唯一受光面）；120–150 停（屏暗、手还在屏上）。
+ * 字幕口径：caption-cues s34 为 paper 色、12–126f 可见，亮屏期（0–14f）纸白字幕对比不足，
+ * 故压暗提前到 14f 起（低对比窗口压在 ~0.6s 内，屏暗后字幕为全片最清楚的元素）。
+ * seed：s34-dust（浮尘 14 颗，screen，gold 0.25）。
  */
 import type { FC } from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
+import { DustField } from '../components/DustField';
+import { LightWash } from '../components/LightWash';
+import { Plate } from '../components/Plate';
 import { alpha } from '../components/ink';
-import { C, COMP, EASE, FN } from '../motion-tokens';
+import { C, EASE, FN } from '../motion-tokens';
 
-/** 设计画布 1440×810 → 画幅 1920×1080（×1.3333）：与 s31 同一取景口径 */
-const SCALE = 4 / 3;
+/** 屏区（1920 坐标，实测）：x 785 / y 154 / 339×753 / 圆角 24 */
+const SCR = { x: 785, y: 154, w: 339, h: 753, r: 24 } as const;
 
-/** 搜索框（设计坐标）：与 s31 逐值一致 */
-const FIELD = { x: 128, y: 84, w: 1184, h: 116 } as const;
-/** 联想区（设计坐标）：8 条 52px 词条（与 s31 的 5 条空行同一行距） */
-const LIST = { x: 128, w: 1184, headY: 258, top: 296, rowH: 52 } as const;
-/** 设计画布底部提示 */
-const FOOT = { x: 132, y: 752 } as const;
+/** 特写取景：1.56× 固定，原点在拇指触屏点（镜头固定，不做推拉） */
+const VIEW = { scale: 1.56, ox: 1080, oy: 390 } as const;
 
-const CHARS = ['三', '字', '经'] as const;
+/** 屏内极淡内容（屏坐标，等比缩小的小小结果页） */
+const UI = { pad: 18, fieldY: 46, fieldH: 30, cardW: 95, cardH: 56, cardY: 94, cardGapY: 66 } as const;
 
-/** 8 条联想词：全是《三字经》的商品化入口，没有一条通向这本旧书 */
-const SUGG = [
-  '三字经 全文',
-  '三字经 原文 注音',
-  '人之初 性本善',
-  '三字经 朗读 童声',
-  '三字经 讲解 三分钟',
-  '三字经 儿歌',
-  '三字经 教案',
-  '三字经 背诵 跟读',
-] as const;
+/** 手背光（屏坐标换算后在 1920 画幅上的位置，供 LightWash bloom 使用） */
+const HAND = { x: 1210, y: 610, r: 250 } as const;
 
-const S32: FC = () => {
+const S34: FC = () => {
   const f = useCurrentFrame();
 
-  // 前 5 条空行从 0f 就在（= s31 尾帧同版式），第 40f 起才有词滚进来
-  const push = FN.p(f, 0, 150, EASE.SLOW);
-  const chrome = FN.p(f, 0, 8, EASE.INKOUT);
-  const focus = FN.p(f, 6, 16, EASE.INKOUT);
-  const blink = COMP.caretBlink(f, 20);
-  const placeholder = 1 - FN.p(f, 4, 8, EASE.IN);
-
-  const chars = CHARS.map((ch, i) => ({ ch, op: FN.charOpacity(f, 8, i, 8, 3) }));
-  const shown = chars.reduce((sum, c) => sum + c.op, 0);
-  const clearOp = Math.min(1, shown) * FN.p(f, 8, 16, EASE.INKOUT);
+  // 屏亮 → 暗：14–60f（EASE-INKOUT，先快后慢）。字幕是 paper 色（caption-cues s34，12–126f），
+  // 亮屏期纸白字幕对比不足，故压暗提前到 14f 起、60f 落定，把低对比窗口压到 ~0.6s。
+  const lit = 1 - 0.92 * FN.p(f, 14, 60, EASE.INKOUT); // 纸色屏 1 → 0.08
+  const dim = FN.p(f, 14, 58, EASE.INKOUT); // 暖墨压冷灰 0 → 1
+  const content = 1 - FN.p(f, 18, 46, EASE.IN); // 屏内容 18–46 退净
+  const spill = 1 - 0.9 * FN.p(f, 16, 62, EASE.SLOW); // 屏光外溢 1 → 0.1
+  // 暗屏残光：不锁屏 —— 暗定后极轻呼吸（0.08 ↔ ~0.10），读成「屏还亮着，只是暗了」
+  const residPulse = 0.5 + 0.5 * Math.sin((f / 26) * Math.PI * 2);
+  const screenOp = lit + 0.025 * residPulse * FN.p(f, 60, 100, EASE.SLOW);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: C.paperDeep, overflow: 'hidden' }}>
-      {/* 暖纸屏底 + 左上柔光 + 四角压暗（与 s31 同色同向） */}
-      <AbsoluteFill
-        style={{ background: `linear-gradient(168deg, ${C.paper} 0%, ${C.paper} 34%, ${C.paperDeep} 100%)` }}
-      />
-      <AbsoluteFill
-        style={{
-          background: `radial-gradient(ellipse 980px 720px at 15% 4%, ${alpha(C.paper, 0.7)}, transparent 62%)`,
-        }}
-      />
-      <AbsoluteFill
-        style={{
-          background:
-            `radial-gradient(ellipse 1180px 860px at 52% 46%, transparent 56%, ${alpha(C.ink, 0.08)} 100%)`,
-        }}
-      />
-
+    <AbsoluteFill style={{ backgroundColor: C.bg, overflow: 'hidden' }}>
+      {/* 特写裁切：整层 1.56×，原点 (1080,390) —— 拇指触屏点在画面上三分 */}
       <div
         style={{
           position: 'absolute',
-          left: 0,
-          top: 0,
-          width: 1440,
-          height: 810,
-          transform: `scale(${SCALE})`,
-          transformOrigin: '0 0',
+          inset: 0,
+          transform: `scale(${VIEW.scale})`,
+          transformOrigin: `${VIEW.ox}px ${VIEW.oy}px`,
         }}
       >
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            transform: `scale(${1 + 0.016 * push})`,
-            transformOrigin: '50% 50%',
-          }}
-        >
+        <div style={{ position: 'absolute', inset: 0, ...FN.breathe(f) }}>
+          <Plate src="longwenbiamying/frames/G11-v1.jpg" />
+
+          {/* 左上逆光：126° 纸色柔光（screen，暖光不冷白） */}
+          <AbsoluteFill
+            style={{
+              pointerEvents: 'none',
+              mixBlendMode: 'screen',
+              background:
+                `linear-gradient(126deg, ${alpha(C.paper, 0.16)} 0%, ${alpha(C.paper, 0.06)} 28%, transparent 54%)`,
+            }}
+          />
+
+          {/* 手背光：纸色 bloom 12%，掩膜从屏右缘才起光（屏幕不反光，§5 陷阱） */}
           <div
             style={{
               position: 'absolute',
               inset: 0,
-              opacity: chrome,
-              transform: `translateY(${(1 - chrome) * 4}px)`,
+              maskImage: `linear-gradient(90deg, transparent 0 1120px, black 1210px 100%)`,
+              WebkitMaskImage: `linear-gradient(90deg, transparent 0 1120px, black 1210px 100%)`,
             }}
           >
-            {/* 搜索框 */}
-            <div
-              style={{
-                position: 'absolute',
-                left: FIELD.x,
-                top: FIELD.y,
-                width: FIELD.w,
-                height: FIELD.h,
-                borderRadius: 10,
-                border: `1px solid ${alpha(C.ink, 0.12 + 0.06 * focus)}`,
-                backgroundColor: C.paper,
-                boxShadow: `inset 0 1px 0 ${alpha(C.paper, 0.9)}, 0 10px 26px ${alpha(C.ink, 0.05)}`,
-                display: 'flex',
-                alignItems: 'center',
-                paddingLeft: 34,
-                paddingRight: 28,
-              }}
-            >
-              <svg width={26} height={26} viewBox="0 0 26 26" style={{ flexShrink: 0 }}>
-                <circle cx={11} cy={11} r={7.5} fill="none" stroke={alpha(C.ink, 0.45)} strokeWidth={2} />
-                <line
-                  x1={16.5}
-                  y1={16.5}
-                  x2={23}
-                  y2={23}
-                  stroke={alpha(C.ink, 0.45)}
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                />
-              </svg>
+            <LightWash mode="bloom" color="paper" from={[HAND.x, HAND.y]} width={HAND.r} opacity={0.12} blur={52} />
+          </div>
 
+          {/* 屏光外溢：亮时向机身 / 手背洒暖光，随屏暗退去 */}
+          <div
+            style={{
+              position: 'absolute',
+              left: SCR.x,
+              top: SCR.y,
+              width: SCR.w,
+              height: SCR.h,
+              borderRadius: SCR.r,
+              boxShadow: `0 0 70px ${alpha(C.paper, 0.3 * spill)}, 0 0 160px ${alpha(C.paper, 0.13 * spill)}`,
+            }}
+          />
+
+          {/* 暖墨背层：屏暗时先压掉素材屏的冷蓝灰（禁蓝白冷光） */}
+          <div
+            style={{
+              position: 'absolute',
+              left: SCR.x,
+              top: SCR.y,
+              width: SCR.w,
+              height: SCR.h,
+              borderRadius: SCR.r,
+              backgroundColor: alpha(C.ink, 0.75 * dim),
+            }}
+          />
+
+          {/* 暖纸屏层：1.0（亮）→ 0.08（暗但不锁屏）；屏内内容极淡 */}
+          <div
+            style={{
+              position: 'absolute',
+              left: SCR.x,
+              top: SCR.y,
+              width: SCR.w,
+              height: SCR.h,
+              borderRadius: SCR.r,
+              overflow: 'hidden',
+              opacity: screenOp,
+              background: `linear-gradient(176deg, ${C.paper} 0%, ${C.paperDeep} 46%, ${C.paperMuted} 100%)`,
+              boxShadow: `inset 0 0 30px ${alpha(C.ink, 0.07)}`,
+            }}
+          >
+            <div style={{ position: 'absolute', inset: 0, opacity: content }}>
+              {/* 搜索框（极淡） */}
               <div
                 style={{
-                  position: 'relative',
-                  marginLeft: 18,
-                  height: 44,
-                  display: 'flex',
-                  alignItems: 'center',
+                  position: 'absolute',
+                  left: UI.pad,
+                  top: UI.fieldY,
+                  width: SCR.w - UI.pad * 2,
+                  height: UI.fieldH,
+                  borderRadius: 6,
+                  border: `1px solid ${alpha(C.ink, 0.16)}`,
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  left: UI.pad + 12,
+                  top: UI.fieldY + 8,
                   fontFamily: fontFamilies.serif,
-                  fontWeight: 400,
-                  fontSize: 34,
+                  fontSize: 12,
                   lineHeight: 1,
                   letterSpacing: '0.02em',
-                  color: alpha(C.ink, 0.8),
+                  color: alpha(C.ink, 0.4),
                 }}
               >
-                {chars.map((c) => (
-                  <span key={c.ch} style={{ display: c.op > 0.001 ? 'inline-block' : 'none', opacity: c.op }}>
-                    {c.ch}
-                  </span>
-                ))}
-                <span
-                  style={{
-                    display: 'inline-block',
-                    width: 2,
-                    height: 36,
-                    marginLeft: 2,
-                    borderRadius: 1,
-                    backgroundColor: alpha(C.ink, 0.9),
-                    opacity: blink,
-                    zIndex: 2,
-                  }}
-                />
-                <span
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: 4,
-                    opacity: placeholder,
-                    color: alpha(C.ink, 0.3),
-                    whiteSpace: 'nowrap',
-                    zIndex: 1,
-                  }}
-                >
-                  搜一个典故
-                </span>
+                三字经
               </div>
-
-              <div style={{ position: 'relative', width: 22, height: 22, marginLeft: 'auto', opacity: 0.4 * clearOp }}>
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: 10,
-                    width: 22,
-                    height: 1.5,
-                    backgroundColor: alpha(C.ink, 0.8),
-                    transform: 'rotate(45deg)',
-                  }}
-                />
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: 10,
-                    width: 22,
-                    height: 1.5,
-                    backgroundColor: alpha(C.ink, 0.8),
-                    transform: 'rotate(-45deg)',
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* 联想区小标（与 s31 同位同字，空白 vs 满屏在这一行下面发生） */}
-            <div
-              style={{
-                position: 'absolute',
-                left: LIST.x + 4,
-                top: LIST.headY,
-                fontFamily: fontFamilies.sans,
-                fontWeight: 400,
-                fontSize: 16,
-                letterSpacing: '0.16em',
-                color: alpha(C.ink, 0.42),
-              }}
-            >
-              猜你想搜
-            </div>
-
-            {/* 8 条联想词：自下而上密集滚入（容器裁切，读到「滚」而不是「弹」） */}
-            <div
-              style={{
-                position: 'absolute',
-                left: LIST.x,
-                top: LIST.top,
-                width: LIST.w,
-                height: SUGG.length * LIST.rowH,
-                overflow: 'hidden',
-              }}
-            >
-              {SUGG.map((text, i) => {
-                const start = 40 + i * 6;
-                const q = FN.p(f, start, start + 16, EASE.INKOUT);
-                // 前 5 行的横线从 0f 就在（= s31 尾帧的空行）；第 6 行起连横线一起滚进来
-                const lineOp = i < 5 ? 0.08 : 0.08 * q;
+              {/* 3×2 缩略（s33 结果页的微缩回响） */}
+              {[0, 1, 2, 3, 4, 5].map((i) => {
+                const col = i % 3;
+                const row = Math.floor(i / 3);
                 return (
                   <div
-                    key={text}
+                    key={`card-${i}`}
                     style={{
                       position: 'absolute',
-                      left: 0,
-                      top: i * LIST.rowH,
-                      width: LIST.w,
-                      height: LIST.rowH,
-                      overflow: 'hidden',
-                      borderBottom: `1px solid ${alpha(C.ink, lineOp)}`,
+                      left: UI.pad + col * (UI.cardW + 8),
+                      top: UI.cardY + row * UI.cardGapY,
+                      width: UI.cardW,
+                      height: UI.cardH,
+                      borderRadius: 2,
+                      border: `1px solid ${alpha(C.ink, 0.13)}`,
+                      backgroundColor: alpha(C.ink, 0.05),
                     }}
                   >
                     <div
                       style={{
                         position: 'absolute',
-                        left: 12,
-                        top: 0,
-                        height: LIST.rowH,
-                        display: 'flex',
-                        alignItems: 'center',
-                        fontFamily: fontFamilies.serif,
-                        fontWeight: 400,
-                        fontSize: 26,
-                        letterSpacing: '0.01em',
-                        color: alpha(C.ink, 0.7),
-                        opacity: q,
-                        transform: `translateY(${(1 - q) * 46}px)`,
+                        left: 10,
+                        top: 36,
+                        width: 44,
+                        height: 2,
+                        borderRadius: 1,
+                        backgroundColor: alpha(C.ink, 0.1),
                       }}
-                    >
-                      {text}
-                    </div>
+                    />
                   </div>
                 );
               })}
-            </div>
-
-            {/* 底部提示（与 s31 一致） */}
-            <div
-              style={{
-                position: 'absolute',
-                left: FOOT.x,
-                top: FOOT.y,
-                fontFamily: fontFamilies.sans,
-                fontWeight: 400,
-                fontSize: 14,
-                letterSpacing: '0.08em',
-                color: alpha(C.ink, 0.3),
-              }}
-            >
-              按回车，开始搜索
+              {/* 联想 / 结果行（极淡横线） */}
+              {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                <div
+                  key={`line-${i}`}
+                  style={{
+                    position: 'absolute',
+                    left: UI.pad,
+                    top: 236 + i * 42,
+                    width: SCR.w - UI.pad * 2,
+                    height: 1,
+                    backgroundColor: alpha(C.ink, 0.09),
+                  }}
+                />
+              ))}
             </div>
           </div>
         </div>
       </div>
+
+      {/* 浮尘（screen，14 颗） */}
+      <DustField seed="s34-dust" count={14} goldRatio={0.25} wind={0.5} blend="screen" opacity={0.4} />
+
+      {/* 四角压暗：手是画面里唯一受光的面 */}
+      <AbsoluteFill
+        style={{
+          pointerEvents: 'none',
+          background: `radial-gradient(ellipse 1200px 880px at 45% 42%, transparent 48%, ${alpha(C.bg, 0.62)} 100%)`,
+        }}
+      />
 
       <CaptionInk cue="s32" />
     </AbsoluteFill>
   );
 };
 
-export default S32;
+export default S34;

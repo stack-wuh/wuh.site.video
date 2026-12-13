@@ -1,302 +1,211 @@
-/* 镜 28 · 有出版社重印了它，叫传统文化读本 · 局部帧 [0,240) · 240f
+/* 镜 30 · 手指犹豫了一下，伸向书 · 局部帧 [0,210) · 210f（v2 4 分钟版）（全片 F1530–1620）
  *
- * 分层：C.bg 暖黑舞台
- *       → 右上角纸色角光（局部静态 radial，托住墨字；不铺全屏）+ 金色 bloom（金只当光）
- *       → G01-v1.jpg 旧封（左，水平镜像让题签朝内；径向 mask 把自带暗底融进暖黑）
- *       → G12-cutout-v2.png 新封（右，透明底；题签是透明洞 → 后垫纸色空白签纸）
- *       → 金桥（二次贝塞尔，连接两书题签，apex 拱起 ≈90px）
- *       → 六字「传统文化读本」逐字打出（Serif 400 / 48px / 墨 0.9）
- *       → DustField 浮尘。
+ * 分层（§6.1 映射 30 镜 X28 的 23 镜口径）：
+ *   G11 暗场手与手机（暖黑底、右手握深灰屏手机，满幅 cover）
+ *   X 手机屏 UI（暖纸色典故提问，局部静态 radial 屏光）+ 右缘代码书页叠（书页边缘 68–78 上翘 2px）
  *
- * 版式（1920×1080，源图 2048×1152 实测坐标见 FILE-GEO）：
- *   旧封书心 (700,460)，书 398×597；题签中心 (820.8,394.5)
- *   新封书心 (1220,460)，书 398×597；题签中心 (1103.9,401.8)
- *   两书内缘 gap 121.9px；金桥 P0(820.8,394.5) → P2(1103.9,401.8)，ctrl(962.4,218.2)，apex≈308
- *   六字中心 (1702,112)（右缘 1848），落在右上角光里（墨字需要亮底：本镜为暖黑，故用角光承托）
+ * 入场 dipP 12f / 出镜 dipP 12f 由 ShotShell 负责（§3.2 B21-B22），本文件不自叠转场遮罩。
  *
- * 入场 dipP 12f / 出镜 fade 12f 由 ShotShell 负责，本文件不自叠转场遮罩。
+ * 资产替代登记（Lead 2026-11-29 批准）：
+ * - **真实手部图层缺 F 资产**（art-direction §1.2 无「伸向书的手」），故「手指犹豫」以镜位两段式
+ *   漂移表现：26–38f x 0→−10px（12f）→ 38–50f 停住 ±0.5px 颤（8f 周期）→ 50–68f x −10→−34px
+ *   （18f，EASE-INKOUT，落定 f68 = 锚 1598）；镜头向右侧的书靠近（负 x = 取景右移），不启用未登记的 F05a。
+ * - 「手边的书」用右缘代码书页叠替代（书本以 s20 的旧暖纸读本语汇：深墨封面板 + 3 层纸页边），
+ *   68–78f 顶页上翘 2px（COMP.pageLift）。不引入品牌之外的实物素材。
+ * - 手机屏 UI 用代码画（§6.3 偏差登记 30：App 真界面→全代码 UI 暖纸色），屏光 4300K 暖白
+ *   （paper + gold，不用蓝/冷白），无屏幕反光（§5 陷阱）。
  *
- * 关键帧：4–30 两书落定（opacity 0→1、y +10→0，EASE-INKOUT）；8–36 右上角光淡入；
- * 16–40 金桥 draw（EASE-INKOUT，辉光层同步）；18–34 八颗 spark（seed 落点）；
- * 34–48 两题签端点光核亮起；42–66 六字逐字（4f/字、错峰 3f）；50–216 桥心游走光点（84f 周期，
- * 每周期 sin 包络淡入淡出）；16–216 3% 慢推（光桥亮起时起推）；228–239 fade（ShotShell）。
- * seed：s28-dust / s28-spark-<i> / s28-travel。
+ * 关键帧：6–66 相机 PULL-BACK scale 1.26→1.04，origin 手机屏中心 (960,420)（§5 写 1.00，
+ * 本镜收到 1.04：68f 后仍有 −34px 右移，1.00 时左缘会露 34px 黑边；1.04 余量 = 34px 平移覆盖，
+ * 收尾取景差 4% 需风格门确认）；
+ * 8–22 屏 UI 淡入；20 手入画（由拉镜自然揭示）；26–68 两段式犹豫（见上）；
+ * 68–78 书页边缘上翘 2px + shadow；78–90 dipP（ShotShell）。
+ * seed：s21-tremble-phase（§6.2，只用于相位偏移，不引入随机时间）。
  */
 import type { FC } from 'react';
-import { AbsoluteFill, random, useCurrentFrame } from 'remotion';
-import { fontFamilies } from '../../../brand/tokens';
+import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { CameraRig } from '../../../brand/film-kit/CameraRig';
+import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
-import { DustField } from '../components/DustField';
+import { alpha } from '../components/ink';
 import { LightWash } from '../components/LightWash';
 import { Plate } from '../components/Plate';
-import { alpha } from '../components/ink';
-import { C, EASE, FN } from '../motion-tokens';
+import { C, COMP, EASE, FN } from '../motion-tokens';
 
-/** 素材实测（2048×1152 源图坐标） */
-const FILE_GEO = {
-  old: { book: { x0: 748, y0: 132, x1: 1338, y1: 1016 }, slip: { cx: 864, cy: 477 } },
-  new: { book: { x0: 703, y0: 103, x1: 1335, y1: 1051 }, slip: { cx: 834.5, cy: 484.5, w: 116, h: 660 } },
-} as const;
+/** 手机屏实测（1920 坐标）：左上 (759,141)，357×778；屏中心 (937,430)；iPhone 圆角 44 */
+const SCREEN = { x: 759, y: 141, w: 357, h: 778, cx: 937, cy: 430 } as const;
 
-/** 源图 → 1920×1080：Plate 以 cover 铺满（同比例），映射系数 1920/2048 */
-const K = 1920 / 2048;
+/** 右缘书页叠（1920 坐标）：露出画框右/下缘，微转 −2° */
+const BOOK = { x: 1520, y: 800, w: 440, h: 360, rot: -6 } as const;
 
-/** 两书版位：书心 / 缩放到同一书高（597px 画面高） */
-const OLD = { cx: 700, cy: 460, s: 0.72, dx: -247.2, dy: -78.7 } as const;
-const NEW = { cx: 1220, cy: 460, s: 0.6714, dx: 263.1, dy: -80.6 } as const;
+const S21: FC = () => {
+  const rawFrame = useCurrentFrame();
+  // v2 4 分钟版时长重映射：旧 90f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
+  const frame = Math.min(89, Math.max(0, ((rawFrame - 18) * 89) / 186));
 
-/** 题签中心（画面坐标，用于金桥端点/端点光核/签纸位置） */
-const SLIP_OLD: [number, number] = [820.8, 394.5];
-const SLIP_NEW: [number, number] = [1103.9, 401.8];
+  // 6–66 拉镜 1.26→1.04（收到 1.04 以承载 68f 后 34px 右移，见头注），origin 手机屏中心（§5）
+  const pull = FN.p(frame, 6, 66, EASE.SLOW);
+  const scale = 1.26 - 0.22 * pull;
 
-/** 新封透明题签洞 → 后垫纸色空白签纸（尺寸 = 洞 + 3px 出血，藏进 G12 自带米色印框下） */
-const LABEL = { w: 80, h: 423 } as const;
+  // 两段式犹豫：26–38 x 0→10（12f）；50–68 x 10→34（18f，EASE-INKOUT）
+  const seg1 = FN.p(frame, 26, 38, EASE.INKOUT);
+  const seg2 = FN.p(frame, 50, 68, EASE.INKOUT);
+  // 38–50 停住：±0.5px 颤（8f 周期），两端 2f 包络避免切点跳变
+  const holdEnv = FN.p(frame, 38, 40, EASE.INKOUT) * (1 - FN.p(frame, 48, 50, EASE.INKOUT));
+  const wobble = Math.sin((frame / 8) * Math.PI * 2 + FN.seedPhase('s21-tremble-phase')) * 0.5 * holdEnv;
+  const cam = { scale, x: -(10 * seg1 + 24 * seg2) + wobble, y: 0, rot: 0, origin: '50% 38.9%' };
 
-/** 金桥：二次贝塞尔，ctrl 上提 180 → 视觉 apex 高出弦 ≈90px */
-const BRIDGE = { p0: SLIP_OLD, ctrl: [962.4, 218.2] as [number, number], p2: SLIP_NEW } as const;
-
-const bezierAt = (t: number): [number, number] => {
-  const u = 1 - t;
-  return [
-    u * u * BRIDGE.p0[0] + 2 * u * t * BRIDGE.ctrl[0] + t * t * BRIDGE.p2[0],
-    u * u * BRIDGE.p0[1] + 2 * u * t * BRIDGE.ctrl[1] + t * t * BRIDGE.p2[1],
-  ];
-};
-
-/** 路径长度（80 段采样求和，确定性） */
-const BRIDGE_LEN = (() => {
-  let len = 0;
-  let prev = bezierAt(0);
-  for (let i = 1; i <= 80; i += 1) {
-    const p = bezierAt(i / 80);
-    len += Math.hypot(p[0] - prev[0], p[1] - prev[1]);
-    prev = p;
-  }
-  return len;
-})();
-
-const BRIDGE_D =
-  `M ${BRIDGE.p0[0]} ${BRIDGE.p0[1]} Q ${BRIDGE.ctrl[0]} ${BRIDGE.ctrl[1]} ` + `${BRIDGE.p2[0]} ${BRIDGE.p2[1]}`;
-
-/** 六字（Serif 400 / 48px，右缘 1848） */
-const TEXT = { chars: '传统文化读本', size: 48, center: [1702, 112] as [number, number], start: 42 } as const;
-
-/** 旧封径向 mask：只留书体（书心在元素内坐标 = 1024×576 系），背景暖光柔边融进暖黑 */
-const OLD_MASK = `radial-gradient(ellipse 390px 600px at ${(FILE_GEO.old.book.x0 + FILE_GEO.old.book.x1) / 2 * K}px ${
-  (FILE_GEO.old.book.y0 + FILE_GEO.old.book.y1) / 2 * K
-}px, ${C.ink} 75%, transparent 100%)`;
-
-const S28: FC = () => {
-  const f = useCurrentFrame();
-
-  // 4–30 两书落定；16–216 3% 慢推（光桥亮起时起推）
-  const arrive = FN.p(f, 4, 30, EASE.INKOUT);
-  const bookOpacity = arrive;
-  const rise = 10 * (1 - arrive);
-  const push = FN.p(f, 16, 216, EASE.SLOW);
-  const cam = { scale: 1 + 0.03 * push, x: 0, y: 0, rot: 0 };
-
-  // 8–36 右上角光淡入
-  const cornerLight = FN.p(f, 8, 36, EASE.INKOUT);
-
-  // 16–40 金桥 draw
-  const bridgeQ = FN.p(f, 16, 40, EASE.INKOUT);
-  const dash = BRIDGE_LEN * (1 - bridgeQ);
-
-  // 34–48 两题签端点光核（呼吸）
-  const glowEnv = FN.p(f, 34, 48, EASE.INKOUT);
-  const pulse = 0.78 + 0.22 * Math.sin((f / 44) * Math.PI * 2 + FN.seedPhase('s28-travel'));
-
-  // 50–216 桥心游走光点（84f 周期）
-  const travelT = f >= 50 ? ((f - 50) % 84) / 84 : 0;
-  const travelOn = f >= 50 ? Math.sin(Math.PI * travelT) : 0;
-  const travelP = bezierAt(travelT);
+  // 8–22 屏 UI 淡入
+  const uiIn = FN.p(frame, 8, 22, EASE.INKOUT);
+  // 68–78 书页边缘上翘 2px
+  const lift = COMP.pageLift(frame, 68, 10);
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.bg, overflow: 'hidden' }}>
       <CameraRig cam={cam}>
-        {/* 右上角纸色光晕：承托六字（本镜暖黑底，墨字 0.9 需要亮底；gold 只作暖调） */}
-        <AbsoluteFill
-          style={{
-            pointerEvents: 'none',
-            opacity: cornerLight,
-            background: `radial-gradient(circle 600px at 1702px 60px, ${alpha(C.paper, 0.55)} 0%, ${alpha(
-              C.paper,
-              0.24,
-            )} 40%, transparent 72%)`,
-          }}
-        />
-        <LightWash mode="bloom" color="gold" from={[1702, 96]} width={330} opacity={0.26 * cornerLight} blur={44} />
+        <Plate src="longwenbiamying/frames/G11-v1.jpg" />
 
-        {/* 旧封：G01 水平镜像（题签朝内）+ 径向 mask 融底 */}
-        <Plate
-          src="longwenbiamying/frames/G01-v1.jpg"
-          opacity={bookOpacity}
-          style={{
-            transform: `translate(${OLD.dx}px, ${OLD.dy + rise}px) scaleX(-1) scale(${OLD.s})`,
-            maskImage: OLD_MASK,
-            WebkitMaskImage: OLD_MASK,
-          }}
-        />
+        {/* 局部暖白屏光（GLOW amp0.4 / 60f；小面积静态 radial，不铺全屏） */}
+        <LightWash mode="bloom" color="paper" from={[SCREEN.cx, SCREEN.cy]} width={240} opacity={0.16 * FN.glow(frame, 60).opacity} blur={34} />
 
-        {/* 新封题签：G12 的题签是透明洞 → 后垫纸色空白签纸（留白待字） */}
+        {/* 机身：深色边框环（衬出屏幕，读成设备而不是白卡） */}
         <div
           style={{
             position: 'absolute',
-            left: SLIP_NEW[0] - LABEL.w / 2,
-            top: SLIP_NEW[1] - LABEL.h / 2 + rise,
-            width: LABEL.w,
-            height: LABEL.h,
-            background: `linear-gradient(180deg, ${C.paper} 0%, ${C.paperDeep} 100%)`,
-            boxShadow: `inset 0 0 22px ${alpha(C.ink, 0.1)}, inset 0 1px 2px ${alpha(C.ink, 0.12)}`,
-            opacity: bookOpacity,
+            left: SCREEN.x - 13,
+            top: SCREEN.y - 13,
+            width: SCREEN.w + 26,
+            height: SCREEN.h + 26,
+            borderRadius: 56,
+            backgroundColor: C.ink,
+            boxShadow: `0 26px 48px ${alpha(C.ink, 0.32)}, inset 0 0 0 1px ${alpha(C.paper, 0.06)}`,
+            opacity: uiIn,
           }}
         />
-
-        {/* 新封：G12 透明底 */}
-        <Plate
-          src="longwenbiamying/frames/G12-cutout-v2.png"
-          opacity={bookOpacity}
-          style={{ transform: `translate(${NEW.dx}px, ${NEW.dy + rise}px) scale(${NEW.s})` }}
-        />
-
-        {/* 金桥：辉光层 + 主线（自绘二次贝塞尔；金只当光） */}
-        <AbsoluteFill style={{ pointerEvents: 'none' }}>
-          <svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{ position: 'absolute', inset: 0 }}>
-            <path
-              d={BRIDGE_D}
-              fill="none"
-              stroke={C.gold}
-              strokeWidth={22}
-              strokeLinecap="round"
-              strokeDasharray={BRIDGE_LEN}
-              strokeDashoffset={dash}
-              opacity={0.42 * bridgeQ}
-              filter="blur(12px)"
-              style={{ mixBlendMode: 'screen' }}
-            />
-            <path
-              d={BRIDGE_D}
-              fill="none"
-              stroke={C.gold}
-              strokeWidth={8}
-              strokeLinecap="round"
-              strokeDasharray={BRIDGE_LEN}
-              strokeDashoffset={dash}
-              opacity={0.5 * bridgeQ}
-              filter="blur(3px)"
-              style={{ mixBlendMode: 'screen' }}
-            />
-            <path
-              d={BRIDGE_D}
-              fill="none"
-              stroke={C.gold}
-              strokeWidth={4.2}
-              strokeLinecap="round"
-              strokeDasharray={BRIDGE_LEN}
-              strokeDashoffset={dash}
-              opacity={0.95 * Math.min(1, bridgeQ * 1.4)}
-            />
-
-            {/* 两题签端点光核：桥落笔后亮起，呼吸 */}
-            {[SLIP_OLD, SLIP_NEW].map(([x, y], i) => (
-              <g key={`glint-${i}`} style={{ mixBlendMode: 'screen' }}>
-                <circle cx={x} cy={y} r={13} fill={C.gold} opacity={0.16 * glowEnv * pulse} filter="blur(6px)" />
-                <circle cx={x} cy={y} r={4.5} fill={C.gold} opacity={0.85 * glowEnv * pulse} />
-              </g>
-            ))}
-
-            {/* 桥心游走光点：每 84f 从旧题签移到新题签（sin 包络，不闪） */}
-            {travelOn > 0.02 ? (
-              <g style={{ mixBlendMode: 'screen' }}>
-                <circle
-                  cx={travelP[0]}
-                  cy={travelP[1]}
-                  r={11}
-                  fill={C.gold}
-                  opacity={0.22 * travelOn}
-                  filter="blur(5px)"
-                />
-                <circle cx={travelP[0]} cy={travelP[1]} r={3.6} fill={C.gold} opacity={0.8 * travelOn} />
-              </g>
-            ) : null}
-          </svg>
-
-          {/* 8 颗 spark：seed 落点，沿桥面亮起后轻微上浮 */}
-          {Array.from({ length: 8 }).map((_, i) => {
-            const t = 0.06 + random(`s28-spark-${i}`) * 0.88;
-            const [x, y] = bezierAt(t);
-            const start = 18 + i * 2;
-            const q = FN.p(f, start, start + 16, EASE.INKOUT);
-            const size = 2.5 + random(`s28-spark-${i}-size`) * 2.5;
-            return (
-              <div
-                key={`spark-${i}`}
-                style={{
-                  position: 'absolute',
-                  left: x - size / 2,
-                  top: y - size / 2,
-                  width: size,
-                  height: size,
-                  borderRadius: size,
-                  backgroundColor: C.gold,
-                  opacity: 0.6 * Math.sin(Math.PI * q),
-                  transform: `translateY(${-8 * q}px)`,
-                  mixBlendMode: 'screen',
-                }}
-              />
-            );
-          })}
-        </AbsoluteFill>
-
-        {/* 六字「传统文化读本」：逐字打出（墨 0.9，落在右上角光里） */}
+        {/* X 手机屏 UI：典故提问（暖纸色，无蓝/无冷白/无反光） */}
         <div
           style={{
             position: 'absolute',
-            left: TEXT.center[0],
-            top: TEXT.center[1],
-            display: 'flex',
-            flexDirection: 'row',
-            alignItems: 'center',
-            transform: 'translate(-50%, -50%)',
-            fontFamily: fontFamilies.serif,
-            fontWeight: 400,
-            fontSize: TEXT.size,
-            lineHeight: 1,
-            letterSpacing: '0.02em',
-            color: alpha(C.ink, 0.9),
-            whiteSpace: 'pre',
+            left: SCREEN.x,
+            top: SCREEN.y,
+            width: SCREEN.w,
+            height: SCREEN.h,
+            opacity: uiIn,
+            borderRadius: 44,
+            background: `linear-gradient(180deg, ${C.paper} 0%, ${C.paper} 74%, ${C.paperDeep} 100%)`,
+            boxShadow: `inset 0 0 0 1px ${alpha(C.ink, 0.08)}, inset 0 0 60px ${alpha(C.ink, 0.06)}`,
+          }}
+        />
+        {/* iPhone 识别符号：灵动岛 + 状态栏（全代码，墨色；不引入冷白/蓝光） */}
+        <div
+          style={{
+            position: 'absolute',
+            left: SCREEN.cx - 53,
+            top: SCREEN.y + 16,
+            width: 106,
+            height: 30,
+            borderRadius: 16,
+            backgroundColor: C.ink,
+            opacity: uiIn,
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            left: SCREEN.x + 30,
+            top: SCREEN.y + 24,
+            fontSize: 15,
+            letterSpacing: '0.04em',
+            fontFamily: fontFamilies.sans,
+            fontWeight: 600,
+            color: alpha(C.ink, 0.72),
+            opacity: uiIn,
           }}
         >
-          {TEXT.chars.split('').map((ch, i) => {
-            const q = FN.charOpacity(f, TEXT.start, i, 3, 4);
-            return (
-              <span
-                key={`${ch}-${i}`}
-                style={{ display: 'inline-block', opacity: q, transform: `translateY(${(1 - q) * 4}px)` }}
-              >
-                {ch}
-              </span>
-            );
-          })}
+          9:41
+        </div>
+        <div
+          style={{
+            position: 'absolute',
+            left: SCREEN.x + SCREEN.w - 92,
+            top: SCREEN.y + 26,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 5,
+            opacity: uiIn,
+          }}
+        >
+          {[6, 9, 12, 15].map((h, i) => (
+            <div key={i} style={{ width: 3, height: h, borderRadius: 1, backgroundColor: alpha(C.ink, 0.62) }} />
+          ))}
+          <div style={{ width: 22, height: 10, border: `1.5px solid ${alpha(C.ink, 0.62)}`, borderRadius: 2.5, marginLeft: 4 }} />
+        </div>
+        <div
+          style={{
+            position: 'absolute',
+            left: SCREEN.x,
+            top: SCREEN.y,
+            width: SCREEN.w,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            height: SCREEN.h,
+            opacity: 0.85 * uiIn,
+            fontFamily: fontFamilies.sans,
+            fontWeight: 400,
+            color: alpha(C.ink, 0.86),
+            textAlign: 'center',
+            lineHeight: 1.55,
+          }}
+        >
+          <div style={{ fontSize: 22, letterSpacing: '0.02em' }}>这一句，出自哪本书？</div>
+          <div style={{ height: 18 }} />
+          <div style={{ fontSize: 18, opacity: 0.55 }}>《龙文鞭影》</div>
+          <div style={{ height: 6 }} />
+          <div style={{ fontSize: 18, opacity: 0.4 }}>《幼学琼林》</div>
+        </div>
+
+        {/* 手边的书：右下角平放的书（书页厚度 + 深墨封面 + 竖题签），只露一角，不做画框 */}
+        <div style={{ position: 'absolute', left: BOOK.x, top: BOOK.y, transform: `rotate(${BOOK.rot}deg)` }}>
+          {/* 纸页块：右/下各露 3 层纸边 */}
+          {[0, 1, 2].map((i) => (
+            <div
+              key={`page-${i}`}
+              style={{
+                position: 'absolute',
+                left: 6 + i * 3,
+                top: 8 + i * 4,
+                width: BOOK.w,
+                height: BOOK.h,
+                borderRadius: 3,
+                backgroundColor: i === 2 ? C.paperDeep : C.paperMuted,
+                ...(i === 0 ? { boxShadow: `0 22px 38px ${alpha(C.ink, 0.24)}` } : {}),
+                ...lift,
+              }}
+            />
+          ))}
+          {/* 封面 */}
+          <div style={{ position: 'absolute', left: 0, top: 0, width: BOOK.w, height: BOOK.h, borderRadius: 3, backgroundColor: C.ink, boxShadow: `0 14px 28px ${alpha(C.ink, 0.26)}` }} />
+          {/* 题签：竖排、细边、纸上压一道浅影（与 s20 的读本同一语汇） */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 40,
+              top: 58,
+              width: 52,
+              height: 146,
+              border: `1px solid ${alpha(C.paper, 0.3)}`,
+              backgroundColor: C.paperDeep,
+              opacity: 0.92,
+            }}
+          />
         </div>
       </CameraRig>
 
-      {/* 静止纸纹：暖黑不是 #000 */}
-      <AbsoluteFill
-        style={{
-          pointerEvents: 'none',
-          opacity: 0.025,
-          mixBlendMode: 'overlay',
-          background: `repeating-linear-gradient(90deg, ${C.paper} 0 1px, transparent 1px 5px)`,
-        }}
-      />
-
-      <DustField seed="s28-dust" count={12} goldRatio={0.3} wind={0.6} blend="screen" opacity={0.55} />
       <CaptionInk cue="s28" />
     </AbsoluteFill>
   );
 };
 
-export default S28;
+export default S21;

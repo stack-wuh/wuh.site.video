@@ -1,168 +1,126 @@
-/* 镜 11 · 它教什么？四字一句，两句一联 · 局部帧 [0,195) · 195f（v2 4 分钟版）
+/* 镜 13 · “粗成四字，诲尔童蒙” · 局部帧 [0,150) · 150f（v2 4 分钟版）
  *
- * 分层：G04a 刻本单页（满幅）+ X 四行四字（代码竖排 T3 64px）+ 金色 underlay + 2 条配对下划线 + 4 颗朱点。
- * 0f 硬切（入 cut）；出镜 dipP 12f 由 ShotShell 负责。
+ * 分层：G04a 刻本页（满幅）+ X 八字（Serif 700 / 104px / 两行 4+4，代码字）+ 浮尘。
+ * 入场 dipP 12f 由 ShotShell 负责；出镜 cut（末字 56 定、62–72 硬切前保持静止）。
  *
- * 偏差登记（Lead 2026-11-29 裁定）：G04a 版框按实测（外框 x105..1816/y90..929、内框 x122..1799/
- * y107..912、竖界行 340/547/754/960/1167/1374/1581），与 art-direction「1560×840/left180/top120」不符；
- * 本镜四列落版心内：列距 86.4（T3 列距=字号×1.35）、块顶 327、列心 1089.6/1003.2/916.8/830.4。
- * 文本「粗成四字／诲尔童蒙／重华大孝／武穆精忠」右→左；两两配对（右两列为第一对、左两列为第二对）。
- * 朱点仅本镜与 s02：8px×4、每列末字下，面积 <0.4% 画面；金只做光/underlay 8% 不填字。
- *
- * 关键帧：8–64 TILT-V 页面上移 34px（EASE-SLOW）；8/20/32/44 四列依次点亮（每列 8f：活动列 ink 1.0、
- * 其余 0.45，金 underlay 竖向擦亮 8f）；40 第一对下划线（7f，2px）；44 第一对朱点；52 第二对下划线
- * （锚点 556）；56 第二对朱点；60–72 dipP。
- * seed：s07-dot-phase。
+ * 关键帧：10–62 PUSH-SLOW 1.000→1.050（origin 50% 43.5%）；12+i×4（i=0..7）八字依次浮起
+ * （每字 16f：y 14→0、scale .96→1、opacity 0→.95、投影 2→7px）；落定后 10f INK-BLEED（scale 1→1.02、
+ * 墨迹微晕 blur .35px）；56 末字定（锚点 704）；62–72 硬切。
+ * 确定性：浮起/墨晕全部来自 EL.charFloat / EL.inkBleed；墨晕用 mask + 静态 blur（不走 turbulence 类滤镜）。
+ * seed：s09-char-0..7。
  */
 import type { FC } from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
 import { CaptionInk } from '../components/CaptionInk';
+import { DustField } from '../components/DustField';
 import { Plate } from '../components/Plate';
 import { C, EASE, EL, FN } from '../motion-tokens';
 
-/** 刻本版心（实测）：T3 竖排 64px，列距 86.4 = 字号×1.35 */
-const GRID = { charSize: 64, pitch: 86.4, blockTop: 327, centerX: 960 } as const;
+/** 八字：两行 4+4，字 104px、字距 120、行 y 430/570 */
+const CHARS = ['粗', '成', '四', '字', '诲', '尔', '童', '蒙'] as const;
+const CHAR_SIZE = 104;
+const PITCH = 120;
+const CHAR_ROW_Y = [430, 570] as const;
+const CHAR_X0 = 780;
 
-const COLUMNS = [
-  { text: '粗成四字', x: GRID.centerX + 1.5 * GRID.pitch },
-  { text: '诲尔童蒙', x: GRID.centerX + 0.5 * GRID.pitch },
-  { text: '重华大孝', x: GRID.centerX - 0.5 * GRID.pitch },
-  { text: '武穆精忠', x: GRID.centerX - 1.5 * GRID.pitch },
-] as const;
-
-/** 点亮帧：右→左四列 */
-const LIT = [8, 20, 32, 44] as const;
-/** 下划线：第一对（右两列）40f、第二对（左两列）52f；y=700、2px */
-const UNDERLINES = [
-  { x1: 968, x2: 1132.8, start: 40 },
-  { x1: 787.2, x2: 952, start: 52 },
-] as const;
-const UNDERLINE_Y = 700;
-/** 朱点：8px，每列末字下（y=684）；第一对 44f、第二对 56f */
-const DOTS = [
-  { x: GRID.centerX + 1.5 * GRID.pitch, start: 44 },
-  { x: GRID.centerX + 0.5 * GRID.pitch, start: 44 },
-  { x: GRID.centerX - 0.5 * GRID.pitch, start: 56 },
-  { x: GRID.centerX - 1.5 * GRID.pitch, start: 56 },
-] as const;
-
-const COL_H = GRID.pitch * 4;
-
-const activeAmount = (frame: number, index: number): number => {
-  const start = LIT[index];
-  const grow = FN.p(frame, start, start + 8, EASE.INKOUT);
-  const next = index < LIT.length - 1 ? LIT[index + 1] : Number.POSITIVE_INFINITY;
-  const fade = Number.isFinite(next) ? 1 - FN.p(frame, next, next + 8, EASE.INKOUT) : 1;
-  return grow * fade;
-};
-
-const S07: FC = () => {
+const S09: FC = () => {
   const rawFrame = useCurrentFrame();
   // v2 4 分钟版时长重映射：旧 72f 的内容压进本镜净窗口（in+6 → dur−out−6），窗口外保持首/末帧
-  const frame = Math.min(71, Math.max(0, ((rawFrame - 16) * 71) / 173));
-  const tilt = -34 * FN.p(frame, 8, 64, EASE.SLOW);
+  const frame = Math.min(71, Math.max(0, ((rawFrame - 6) * 71) / 138));
+  const push = 1 + 0.055 * FN.p(frame, 10, 62, EASE.SLOW);
 
   return (
     <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
-      <div style={{ position: 'absolute', inset: 0, transform: `translateY(${tilt}px) scale(1.10)` }}>
+      <div style={{ position: 'absolute', inset: 0, transform: `scale(${push})`, transformOrigin: '50% 43.5%' }}>
         <Plate src="longwenbiamying/frames/G04a-v1.jpg" />
 
-        {COLUMNS.map((col, i) => {
-          const amount = activeAmount(frame, i);
+        {CHARS.map((ch, i) => {
+          const row = Math.floor(i / 4);
+          const col = i % 4;
+          const start = 12 + i * 4;
+          const q = FN.p(frame, start, start + 16, EASE.INKOUT);
+          const bleed = FN.p(frame, start + 16, start + 26, EASE.SLOW);
           return (
-            <div key={col.text}>
-              {/* 金 underlay 8%：竖向擦亮（clipPath 自上而下，8f/列） */}
+            <div
+              key={ch}
+              style={{ position: 'absolute', left: CHAR_X0 + col * PITCH, top: CHAR_ROW_Y[row], transform: 'translate(-50%, -50%)' }}
+            >
+              {/* ink-bleed 只作用外层（落定后 10f 外扩 + 微晕），避免覆盖 charFloat 的 opacity/transform */}
               <div
                 style={{
-                  position: 'absolute',
-                  left: col.x - GRID.charSize / 2,
-                  top: GRID.blockTop,
-                  width: GRID.charSize,
-                  height: COL_H,
-                  background: C.gold,
-                  opacity: 0.08 * amount,
-                  clipPath: `inset(${(1 - amount) * 100}% 0 0 0)`,
-                }}
-              />
-              <div
-                style={{
-                  position: 'absolute',
-                  left: col.x - GRID.pitch / 2,
-                  top: GRID.blockTop,
-                  width: GRID.pitch,
-                  height: COL_H,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
+                  position: 'relative',
+                  width: CHAR_SIZE,
+                  height: CHAR_SIZE,
+                  transform: `scale(${1 + 0.02 * bleed})`,
+                  filter: `blur(${0.35 * bleed}px)`,
                 }}
               >
-                {col.text.split('').map((ch) => (
-                  <span
-                    key={ch}
-                    style={{
-                      width: GRID.pitch,
-                      height: GRID.pitch,
-                      fontFamily: fontFamilies.serif,
-                      fontWeight: 700,
-                      fontSize: GRID.charSize,
-                      lineHeight: `${GRID.pitch}px`,
-                      textAlign: 'center',
-                      color: C.ink,
-                      opacity: 0.45 + 0.55 * amount,
-                    }}
-                  >
-                    {ch}
-                  </span>
-                ))}
+                {/* 静态墨晕：mask + 静态 blur（不用 turbulence 类滤镜 / 逐帧噪声） */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: -8,
+                    top: -8,
+                    width: CHAR_SIZE + 16,
+                    height: CHAR_SIZE + 16,
+                    borderRadius: '50%',
+                    background: C.ink,
+                    opacity: 0.04 * bleed,
+                    filter: 'blur(6px)',
+                  }}
+                />
+                {/* 投影副本：offset 2→7px，随浮起加深 */}
+                <span
+                  aria-hidden
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: 0,
+                    display: 'block',
+                    width: CHAR_SIZE,
+                    height: CHAR_SIZE,
+                    fontFamily: fontFamilies.serif,
+                    fontWeight: 700,
+                    fontSize: CHAR_SIZE,
+                    lineHeight: 1,
+                    textAlign: 'center',
+                    color: C.ink,
+                    opacity: 0.12 * q,
+                    transform: `translate(${1 + 2 * q}px, ${2 + 5 * q}px)`,
+                  }}
+                >
+                  {ch}
+                </span>
+                <span
+                  style={{
+                    display: 'block',
+                    width: CHAR_SIZE,
+                    height: CHAR_SIZE,
+                    fontFamily: fontFamilies.serif,
+                    fontWeight: 700,
+                    fontSize: CHAR_SIZE,
+                    lineHeight: 1,
+                    textAlign: 'center',
+                    color: C.ink,
+                    textShadow: `0 ${2 + 5 * q}px ${4 + 8 * q}px ${C.ink}33`,
+                    ...EL.charFloat(frame, start, 16),
+                  }}
+                >
+                  {ch}
+                </span>
               </div>
             </div>
           );
         })}
-
-        {/* 2 条配对下划线：SVG 2px 生长（7f / 条），不缩放 */}
-        <svg width="1920" height="1080" style={{ position: 'absolute', inset: 0 }}>
-          {UNDERLINES.map((line) => {
-            const len = line.x2 - line.x1;
-            const q = FN.p(frame, line.start, line.start + 7, EASE.SETTLE);
-            return (
-              <line
-                key={`ul-${line.start}`}
-                x1={line.x1}
-                y1={UNDERLINE_Y}
-                x2={line.x2}
-                y2={UNDERLINE_Y}
-                stroke={C.ink}
-                strokeWidth={2}
-                opacity={0.85}
-                strokeDasharray={len}
-                strokeDashoffset={len * (1 - q)}
-              />
-            );
-          })}
-        </svg>
-
-        {/* 朱点 8px ×4（SNAP 4f） */}
-        {DOTS.map((dot) => (
-          <div
-            key={`dot-${dot.x}`}
-            style={{
-              position: 'absolute',
-              left: dot.x - 4,
-              top: 680,
-              width: 8,
-              height: 8,
-              borderRadius: '50%',
-              background: C.seal,
-              ...EL.sealDot(frame, dot.start),
-            }}
-          />
-        ))}
       </div>
+
+      {/* DUST-2：12 颗，纸面 multiply */}
+      <DustField seed="s09-dust" count={12} goldRatio={0.15} wind={0.8} blend="multiply" opacity={0.55} />
 
       <CaptionInk cue="s11" />
     </AbsoluteFill>
   );
 };
 
-export default S07;
+export default S09;

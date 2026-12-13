@@ -1,146 +1,161 @@
+/* 镜 40 · 合上书，封面题签朝上（空白）· 局部帧 [0,165) · 165f（全片 F6840–7005）
+ *
+ * 分层：暖黑底 C.bg + G03 暗桌面（opacity .12，四周深）+ 静态暗角 + 书下纸色光池
+ *   + G12-cutout-v2 新版书封面平放（scale .56 / rotate −4°，中心 960,540，题签空白朝上）
+ *   + F05a 白描手（0–40f 自右侧退出画框；暗场转纸色线稿）
+ *   + 结尾光扫过题签（96–132 sweep → 120–152 题签定光）。
+ * 入场 cut / 出镜 dipD 12f 由 ShotShell 负责，本文件不自叠转场遮罩。
+ *
+ * 依据：storyboard s23c「中景·正俯；书居中，四周桌面深；封面题签空白居中，最后一帧光扫过」。
+ * 手：F05a 原生指向左、腕在右下，scale .72 后指尖落封面右缘 (1080,580)，腕出右/下画框；
+ * 暗场用 invert+sepia 把墨线转成暖纸色线稿（黑底场景的「纸色线」语汇，非发光描边），
+ * 30–44f 随退出淡出，绝不在题签上停留。
+ * 题签几何：G12 抠像实测书体 x701–1337 / y101–1053（2048 坐标），题签中心经 .56 缩放 + −4° 旋转后
+ * 落在 (849,492)，结尾定光对准该点。
+ *
+ * 关键帧：0 手已在书右缘（承接 s39 后的动作）；0–40 手向右下退出（EASE-IN）+ 30–44 淡出；
+ * 40–140 书静止（BREATHE amp0.5）+ 光池 10% 常驻；96–132 纸色光带自左上扫过封面；
+ * 120–152 题签定光 12% 并保持到尾帧。尾帧：封面题签空白居中，光停在题签上。
+ * seed：s40-dust。
+ */
 import type { FC } from 'react';
-import { AbsoluteFill, useCurrentFrame } from 'remotion';
-import { fontFamilies } from '../../../brand/tokens';
+import { AbsoluteFill, Img, staticFile, useCurrentFrame } from 'remotion';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
-import { GroundCast } from '../components/GroundCast';
+import { LightWash } from '../components/LightWash';
 import { Plate } from '../components/Plate';
-import { ShadowWhip } from '../components/ShadowWhip';
-import { WhipShadowForm } from '../components/WhipShadowForm';
 import { alpha } from '../components/ink';
 import { C, EASE, FN } from '../motion-tokens';
 
-/**
- * s37 · 240f · 6255–6495「它一直在那儿，只是你没注意过」
- *
- * 导演口径（v3.1，2026-12-13）：鞭影 = 阳光投在地上的一道影 = 自驱。
- * 收束写法：影一直躺在地上（它一直在那儿），马看见它自己跑过整个画面；
- * 150–200 影被云/物遮住先消失，马并没有停——因为它已经不需要被抽了（全片唯一一处「影没了马还在跑」）。
- *
- * 物理：影贴地，y 锁在 700–746（小马蹄线 ≈ 726）；根部永远在画外左侧；
- * 马 scale .42、y=+10 → 蹄线 = 540 + .42*(952−540) + 10 ≈ 723。
- *
- * 分层：G03 纸 → 地面影（ShadowWhip multiply）→ 马（F01b-v3 multiply）→ 书名轮廓（描边）
- *       → 蹄尘 → 字幕。转场：入 fade·14f / 出 fade·12f。
- */
-const S37: FC = () => {
-  const f = useCurrentFrame();
+/** 封面平放：scale .56 / rotate −4°（G12 抠像 2048×1152，书体 636×952 → 356×533） */
+const BOOK = { scale: 0.56, rotate: -4 } as const;
+/** 题签中心（缩放 + 旋转后实测落点） */
+const SLIP = [849, 492] as const;
+/** 题签补面（G12 抠像题签内部是透明窗）：纸签外框 + 可见窗（1920 坐标，缩放/旋转前） */
+const SLIP_FILL = { left: 710, top: 130, w: 140, h: 650 } as const;
+const SLIP_HOLE = { left: 730, top: 145, w: 104, h: 618 } as const;
 
-  /* 地面影：一直在那儿；150–200 淡出（被遮住），马不停 */
-  const shadowIn = FN.p(f, 0, 30, EASE.INKOUT);
-  const shadowFade = FN.p(f, 150, 202, EASE.SLOW);
-  const shadowOp = 0.26 * shadowIn * (1 - 0.96 * shadowFade);
+/** 白描手：F05a scale .72，指尖 native(544,384)·screen(544,384) → 目标 (1080,580) */
+const HAND = { scale: 0.72, x: 419.5, y: 152.3 } as const;
 
-  /* 马：40f 入画，自驱跑过整幅；220f 前出右缘 */
-  const runQ = FN.p(f, 40, 224, EASE.IN);
-  const horseX = -430 + 1080 * runQ;
-  const horseY = 10 + 14 * runQ;
-  const horseOp = 0.94 * FN.p(f, 36, 64, EASE.INKOUT);
+const S40: FC = () => {
+  const frame = useCurrentFrame();
 
-  const trail = FN.p(f, 84, 180, EASE.SLOW);
-  const trails = [
-    { x: horseX - 26 * trail, op: 0.16 * trail },
-    { x: horseX - 50 * trail, op: 0.07 * trail },
-  ];
+  // 0–40 手退出：向右下加速离画（EASE-IN），30–44 淡出
+  const exit = FN.p(frame, 0, 40, EASE.IN);
+  const handX = HAND.x + 340 * exit;
+  const handY = HAND.y + 48 * exit;
+  const handOut = 1 - FN.p(frame, 30, 44, EASE.INKOUT);
 
-  /* 影：贴地，根部在画外左，梢部在马前 ~460px；马跑它也跟着“被投得更远” */
-  const rootX = 30;
-  const tipX = 1060;
-  const tipY = 742;
-
-  /* 影痕：影消失后纸面还剩一道淡痕（196–236） */
-  const residue = 0.07 * FN.p(f, 190, 232, EASE.SLOW);
-
-  /* 书名轮廓：200–240 显影（“它一直在那儿”的答案） */
-  const titleQ = FN.p(f, 198, 238, EASE.SLOW);
-  const OUTLINE = ['龙', '文', '鞭', '影'];
+  // 96–132 纸色光带自左上扫过封面；120–152 题签定光（尾帧光在题签上）
+  const sweep = FN.p(frame, 96, 132, EASE.SLOW);
+  const sweepGlow = 0.13 * Math.sin(Math.PI * sweep);
+  const slipLight = 0.14 * FN.p(frame, 120, 152, EASE.INKOUT);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
-      <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
+    <AbsoluteFill style={{ backgroundColor: C.bg, overflow: 'hidden' }}>
+      {/* 暗桌面：G03 压到 12%（四周深，保留纸纤维读感） */}
+      <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={0.12} scale={1.05} />
+
+      {/* 书下光池（静态）+ 暗角：书从暗桌里浮出来，题签最亮 */}
+      <LightWash mode="bloom" color="paper" from={[960, 545]} width={720} opacity={0.1} blur={96} />
       <AbsoluteFill
         style={{
-          background: 'linear-gradient(124deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.16) 26%, rgba(255,255,255,0) 58%)',
-          mixBlendMode: 'screen',
-          opacity: 0.5,
           pointerEvents: 'none',
+          background: `radial-gradient(ellipse 980px 760px at 50% 49%, transparent 42%, ${alpha(C.bg, 0.62)} 78%, ${alpha(C.bg, 0.88)} 100%)`,
         }}
       />
 
-      {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（伸到小马前） */}
-      <WhipShadowForm from={[rootX, 842]} to={[tipX, tipY]} curve={0.1} width={2} opacity={shadowOp * 1.15} blur={4.6} dry={0} seed="s37-shadow" />
-      {/* 马自身的长影：先立"地" */}
-      <GroundCast
-        src="longwenbiamying/elements/F01b-v3.png"
-        dx={horseX}
-        dy={horseY}
-        scale={0.42}
-        origin="50% 95%"
-        flatten={0.16}
-        skew={-54}
-        shiftX={120}
-        shiftY={24}
-        blur={11}
-        opacity={0.1}
-      />
-      {/* 蹄下影池 */}
+      {/* 书：G12 封面抠像平放（题签空白朝上），BREATHE 常驻 */}
+      <AbsoluteFill style={FN.breathe(frame)}>
+        {/* 接触阴影：书底沿一圈（暗桌也能读出书压着桌面） */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 960 - 210,
+            top: 812,
+            width: 420,
+            height: 54,
+            borderRadius: '50%',
+            backgroundColor: C.bg,
+            opacity: 0.62,
+            filter: 'blur(24px)',
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            transform: `scale(${BOOK.scale}) rotate(${BOOK.rotate}deg)`,
+          }}
+        >
+          {/* 题签补面：G12 抠像题签内部为透明窗，先铺一张空白旧纸签（题签空白朝上母题） */}
+          <div
+            style={{
+              position: 'absolute',
+              left: SLIP_FILL.left,
+              top: SLIP_FILL.top,
+              width: SLIP_FILL.w,
+              height: SLIP_FILL.h,
+              backgroundColor: C.paperDeep,
+            }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              left: SLIP_HOLE.left,
+              top: SLIP_HOLE.top,
+              width: SLIP_HOLE.w,
+              height: SLIP_HOLE.h,
+              background: `linear-gradient(90deg, ${alpha(C.ink, 0.12)} 0%, transparent 16%, transparent 84%, ${alpha(C.ink, 0.12)} 100%), linear-gradient(180deg, ${alpha(C.ink, 0.1)} 0%, transparent 12%, transparent 88%, ${alpha(C.ink, 0.1)} 100%)`,
+            }}
+          />
+          <Plate src="longwenbiamying/frames/G12-cutout-v2.png" opacity={0.98} />
+        </div>
+      </AbsoluteFill>
+
+      {/* 白描手：暗场转纸色线稿（墨线 invert → 暖纸色），自右侧退出画框 */}
       <div
         style={{
           position: 'absolute',
-          left: horseX + 960 - 220,
-          top: 700,
-          width: 440,
-          height: 58,
-          borderRadius: '50%',
-          background: `radial-gradient(ellipse at 50% 50%, ${C.ink}2a 0%, ${C.ink}00 72%)`,
-          filter: 'blur(8px)',
-          mixBlendMode: 'multiply',
-          opacity: 0.85 * FN.p(f, 10, 30, EASE.INKOUT),
-        }}
-      />
-
-      {/* 2) 影痕：影没了，纸上还留着它来过的样子 */}
-      {residue > 0.001 ? (
-        <ShadowWhip from={[620, 742]} to={[1240, 724]} bow={0.02} thickness={40} opacity={residue} blur={9} progress={1} layers={2} />
-      ) : null}
-
-
-      {/* 3) 马：先看见，再自己跑；影没了它也还在跑 */}
-      <div style={{ position: 'absolute', inset: 0, opacity: horseOp }}>
-        {trails.map((tr, i) => (
-          <Plate key={i} src="longwenbiamying/elements/F01b-v3.png" blend="multiply" scale={0.42} x={tr.x} y={horseY} opacity={tr.op} />
-        ))}
-        <Plate src="longwenbiamying/elements/F01b-v3.png" blend="multiply" scale={0.42} x={horseX} y={horseY} opacity={0.95} />
-      </div>
-
-      {/* 4) 书名轮廓：影的来处。极淡、只描边 */}
-      <div
-        style={{
-          position: 'absolute',
-          left: 960,
-          top: 400,
-          transform: 'translate(-50%, -50%)',
-          display: 'flex',
-          fontFamily: fontFamilies.serif,
-          fontWeight: 700,
-          fontSize: 132,
-          lineHeight: 1,
-          letterSpacing: 30,
-          color: 'transparent',
-          WebkitTextStroke: `1.5px ${alpha(C.ink, 0.48)}`,
-          opacity: titleQ,
+          inset: 0,
+          opacity: handOut,
+          transform: `translate(${handX}px, ${handY}px) scale(${HAND.scale})`,
         }}
       >
-        {OUTLINE.map((ch) => (
-          <span key={ch}>{ch}</span>
-        ))}
+        <Img
+          src={staticFile('longwenbiamying/elements/F05a-v1.png')}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            filter: 'invert(1) sepia(0.6) saturate(0.55) brightness(0.9)',
+            opacity: 0.42,
+          }}
+        />
       </div>
 
-      <DustField seed="s37-dust" count={12} goldRatio={0.08} wind={0.6} blend="multiply" opacity={0.24} />
+      {/* 结尾：纸色光带自左上扫过封面 → 定在题签上 */}
+      <LightWash
+        mode="sweep"
+        color="paper"
+        from={[420, 30]}
+        to={[1250, 1010]}
+        width={190}
+        opacity={sweepGlow}
+        progress={sweep}
+        blur={32}
+      />
+      <LightWash mode="bloom" color="paper" from={[SLIP[0], SLIP[1]]} width={260} opacity={slipLight} blur={46} />
+
+      {/* DUST-4：10 颗，金 0.3（暗场只有 paper / gold，零朱） */}
+      <DustField seed="s40-dust" count={10} goldRatio={0.3} wind={0.35} blend="screen" opacity={0.5} />
 
       <CaptionInk cue="s37" />
     </AbsoluteFill>
   );
 };
 
-export default S37;
+export default S40;

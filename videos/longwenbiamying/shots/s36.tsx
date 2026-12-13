@@ -1,102 +1,145 @@
-/* 镜 36 · 黑场竖排大字「你不知道，它一直在」· 局部帧 [0,150) · 150f（全片 F6105–6255）
+/* 镜 39 · 重印本内页目录页 · 局部帧 [0,165) · 165f（全片 F6675–6840）
  *
- * 分层：暖黑底（非 #000）+ 竖排两列代码大字（Serif 700 / 144px / 字间 12 / 列距 48）+ 纸纹 + 金辉 + 10 颗尘。
- * 入场 dipD 12f / 出镜 fade 14f 由 ShotShell 负责，本文件不自叠转场遮罩；末 30f 只留黑场呼吸。
+ * 分层：G04b 空白版框纸页（满幅，实测外框 x104–1816 / y89–929、内框 x122–1798 / y107–911）
+ *   + X 目录字（4 列 × 8 行四字句 = 32 句 / 16 联；Serif 700 / 34px / 行高 1.9 / 墨 82%）
+ *   + 页边索引编号（Sans 400 / 14px / 墨 45%，8 枚，逐行对齐）
+ *   + 缓降 1.000→1.045 + 极淡扫描光 + 纸纹吃光。
+ * 入场 dipD 12f / 出镜 cut 由 ShotShell 负责，本文件不自叠转场遮罩。
  *
- * 排字：竖排两列、右起——右列「你不知道，」5 字（144×5 + 12×4 = 768，首字顶 y=156）、
- * 左列「它一直在」4 字（同顶对齐）；块宽 2×144+48=336，块心 x=960。
+ * 目录文案取《龙文鞭影》卷一「一东」原文前 16 联（公有领域，逐字校对维基文库），按
+ * 「四字一句、两句一联」排：每行 4 句 = 2 联，行内第 2–3 句之间留联距，右页边编号对齐行心。
+ * 版式：文字块 left 230 / top 252 / 行距 64.6 / 句列 x 230·470·750·990（句宽 140），
+ * 目录占版心左 2/3，右侧留白 + 页边编号（x1680）。
  *
- * 关键帧：18/22/26/30/34（右列）与 38/42/46/50（左列）逐字 INK-REVEAL（每字 6f，上→下墨迹遮罩）；
- * 50–56 末字落定；56–96 停一拍（GLOW amp0.4 / BREATHE amp0.5 常驻）；
- * 96–116 整块 opacity 1→0；116–150 黑场留白（纸纹 + 12% 金辉 + 尘），出镜 fade 14f（ShotShell）。
- * 无字幕（storyboard s21g「无字幕，大字即信息」），故不渲染 CaptionInk。
- * seed：s36-dust / s36-glow-phase。
+ * 关键帧：10–130 缓降 scale 1.000→1.045（EASE-SLOW，100%→96% 相机下降口径）；
+ * 24–120 极淡扫描光（纸色 sweep，峰值 7%）；0–165 纸纹（overlay 2.2%）+ 边角微暗；
+ * 130–165 停稳（BREATHE amp0.5）。尾帧：目录页停稳、纸纹吃光。
+ * seed：s39-glow-phase。
  */
 import type { FC } from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { fontFamilies } from '../../../brand/tokens';
-import { DustField } from '../components/DustField';
+import { CaptionInk } from '../components/CaptionInk';
 import { LightWash } from '../components/LightWash';
-import { C, EASE, EL, FN } from '../motion-tokens';
+import { Plate } from '../components/Plate';
+import { alpha } from '../components/ink';
+import { C, EASE, FN } from '../motion-tokens';
 
-/** 竖排两列：右列在前（竖排右起），144px / 字间 12 / 列距 48 / 首字顶 156 */
-const TYPE = { size: 144, gap: 12, colGap: 48, top: 156 } as const;
-const COLUMNS = [
-  { chars: ['你', '不', '知', '道', '，'], start: 18 },
-  { chars: ['它', '一', '直', '在'], start: 38 },
+/** 页边索引编号（8 枚，逐行对齐；重印本目录页码） */
+const INDEX_NUMBERS = ['001', '006', '012', '019', '025', '031', '038', '044'] as const;
+
+/** 目录 8 行 × 4 句（每行 2 联）——《龙文鞭影》卷一「一东」前 16 联 */
+const ROWS: readonly (readonly string[])[] = [
+  ['粗成四字', '诲尔童蒙', '经书暇日', '子史须通'],
+  ['重华大孝', '武穆精忠', '尧眉八彩', '舜目重瞳'],
+  ['商王祷雨', '汉祖歌风', '秀巡河北', '策据江东'],
+  ['太宗怀鹞', '桓典乘骢', '嘉宾赋雪', '圣祖吟虹'],
+  ['邺仙秋水', '宣圣春风', '恺崇斗富', '浑濬争功'],
+  ['王伦使虏', '魏绛和戎', '恂留河内', '何守关中'],
+  ['曾除丁谓', '皓折贾充', '田骄贫贱', '赵别雌雄'],
+  ['王戎简要', '裴楷清通', '子尼名士', '少逸神童'],
 ] as const;
 
-const S36: FC = () => {
+/** 版式（1920×1080）：句列 x 留联距（第 2–3 句 140px，其余 100px） */
+const TYPE = {
+  top: 252,
+  pitch: 64.6,
+  size: 34,
+  colX: [230, 470, 750, 990] as const,
+  indexX: 1680,
+} as const;
+
+const S39: FC = () => {
   const frame = useCurrentFrame();
 
-  // 96–116 整块隐；50–56 落定后停一拍
-  const out = 1 - FN.p(frame, 96, 116, EASE.IN);
-  // 黑场呼吸：金辉只做极弱暖意（12% 峰值，不抢字）
-  const glow = FN.glow(frame, 120).opacity;
+  // 10–130 缓降：相机 100%→96% ≈ 纸面 scale 1.000→1.045（G 层 ≤1.06）
+  const descend = 1 + 0.045 * FN.p(frame, 10, 130, EASE.SLOW);
+  // 24–120 极淡扫描光：纸色 sweep，峰值 7%
+  const sweepQ = FN.p(frame, 24, 120, EASE.SLOW);
+  const sweepPeak = 0.07 * Math.sin(Math.PI * sweepQ);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: C.bg, overflow: 'hidden' }}>
-      {/* 竖直两列：右列「你不知道，」/ 左列「它一直在」；逐字 INK-REVEAL（上→下） */}
-      <AbsoluteFill style={{ opacity: out, ...FN.breathe(frame) }}>
-        {COLUMNS.map((col, ci) => (
-          <div
-            key={ci}
+    <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
+      <AbsoluteFill style={{ transform: `scale(${descend})`, ...FN.breathe(frame) }}>
+        <Plate src="longwenbiamying/frames/G04b-v1.jpg" />
+
+        {/* 目录字：8 行 × 4 句，Serif 700 / 34px / 行高 1.9 / 墨 82%（印刷微差由纸纹吃光） */}
+        {ROWS.map((row, r) =>
+          row.map((phrase, c) => (
+            <span
+              key={`${r}-${c}-${phrase}`}
+              style={{
+                position: 'absolute',
+                left: TYPE.colX[c],
+                top: TYPE.top + r * TYPE.pitch,
+                fontFamily: fontFamilies.serif,
+                fontWeight: 700,
+                fontSize: TYPE.size,
+                lineHeight: `${TYPE.pitch}px`,
+                letterSpacing: '0.04em',
+                whiteSpace: 'nowrap',
+                color: alpha(C.ink, 0.82),
+              }}
+            >
+              {phrase}
+            </span>
+          )),
+        )}
+
+        {/* 页边索引编号：Sans 400 / 14px / 墨 45%，逐行对齐（右侧页边） */}
+        {INDEX_NUMBERS.map((num, r) => (
+          <span
+            key={num}
             style={{
               position: 'absolute',
-              top: TYPE.top,
-              left: ci === 0 ? 960 + TYPE.colGap / 2 : 960 - TYPE.size - TYPE.colGap / 2,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: TYPE.gap,
+              left: TYPE.indexX,
+              top: TYPE.top + r * TYPE.pitch,
+              fontFamily: fontFamilies.sans,
+              fontWeight: 400,
+              fontSize: 14,
+              lineHeight: `${TYPE.pitch}px`,
+              letterSpacing: '0.08em',
+              whiteSpace: 'nowrap',
+              color: alpha(C.ink, 0.45),
+              fontVariantNumeric: 'tabular-nums',
             }}
           >
-            {col.chars.map((ch, i) => (
-              <span
-                key={`${ci}-${ch}-${i}`}
-                style={{
-                  width: TYPE.size,
-                  height: TYPE.size,
-                  fontFamily: fontFamilies.serif,
-                  fontWeight: 700,
-                  fontSize: TYPE.size,
-                  lineHeight: 1,
-                  letterSpacing: 0,
-                  textAlign: 'center',
-                  color: C.paper,
-                  // 竖排句读：全角逗号在 144 字身内上移右靠，读作竖排标点
-                  transform: ch === '，' ? `translate(${TYPE.size * 0.2}px, ${-TYPE.size * 0.24}px)` : undefined,
-                  ...EL.inkReveal(frame, col.start + i * 4, 6),
-                }}
-              >
-                {ch}
-              </span>
-            ))}
-          </div>
+            {num}
+          </span>
         ))}
       </AbsoluteFill>
 
-      {/* 字后金辉：静态 radial + GLOW 呼吸（amp0.4 / 120f），12% 上限；字隐则辉光同隐 */}
-      <LightWash mode="bloom" color="gold" from={[960, 500]} width={430} opacity={0.12 * glow * out} blur={44} />
-      {/* 黑场留白期的左上余光：纸色 5%（无字后画面仍有光与纸纹） */}
-      <LightWash mode="bloom" color="paper" from={[320, 150]} width={700} opacity={0.05} blur={92} />
+      {/* 极淡扫描光：纸色 sweep 自左上掠过（只提亮，不加冷色） */}
+      <LightWash
+        mode="sweep"
+        color="paper"
+        from={[-160, 20]}
+        to={[1900, 1040]}
+        width={230}
+        opacity={sweepPeak}
+        progress={sweepQ}
+        blur={40}
+      />
 
-      {/* 静态纸纹：黑场 2–4% 纸纹（不改 bg、非 #000） */}
+      {/* 纸纹吃光：静态竖纤维 2.2% overlay + 边角轻微压暗（近景纸面吃光） */}
       <AbsoluteFill
         style={{
           pointerEvents: 'none',
-          opacity: 0.03,
+          opacity: 0.022,
           mixBlendMode: 'overlay',
-          background: `repeating-linear-gradient(90deg, ${C.paper} 0 1px, transparent 1px 5px)`,
+          background: `repeating-linear-gradient(90deg, ${C.ink} 0 1px, transparent 1px 6px)`,
+        }}
+      />
+      <AbsoluteFill
+        style={{
+          pointerEvents: 'none',
+          background: `radial-gradient(ellipse 1200px 880px at 50% 47%, transparent 56%, ${alpha(C.ink, 0.08)} 100%)`,
         }}
       />
 
-      {/* DUST-4：10 颗，金 0.3（黑场只有 paper / gold，零朱） */}
-      <DustField seed="s36-dust" count={10} goldRatio={0.3} wind={0.4} blend="screen" opacity={0.5} />
-
-      {/* 无字幕：storyboard s21g「无字幕，大字即信息」——不渲染 CaptionInk */}
+      <CaptionInk cue="s36" />
     </AbsoluteFill>
   );
 };
 
-export default S36;
+export default S39;
