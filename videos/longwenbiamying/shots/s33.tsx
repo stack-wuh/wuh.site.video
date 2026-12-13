@@ -1,7 +1,6 @@
 /* 镜 35 · 双手合上那本旧书，纸页合拢压出一线浮尘 · 局部帧 [0,150) · 150f（全片 F5955–6105）
  *
  * 分层：G03 宣纸桌面（满幅，暗角压边）+ 代码旧书（深墨封面 + 刻本页 + 纸页侧边）
- *   + F05a 白描手 ×2（右手顺时针 40°、左手镜像逆 40°，前臂出下画框；双手自下两侧收拢）
  *   + 合拢光缝（纸色高光）+ 14 颗确定性浮尘 + 尘场 + 左上纸光。
  * 入场 dipD 12f / 出镜 dipD 12f 由 ShotShell 负责，本文件不自叠转场遮罩。
  *
@@ -11,18 +10,17 @@
  *   绕铰链 rotateY 0→−180°（70–100f）；另有一张错后 4f 的纸页薄片先合，读作「纸页合拢」。
  * - 合拢后书落在左半（封面 564–960，脊缝 = 合拢前的铰链线），**102–126f 整本右移 198px 回中**；
  *   书下投影同步从开本中心 960 收到合拢中心 762（宽度 840→470），书落定后投影正好在书下。
- * - 手：右手 40° 斜握，指尖在合拢时贴着封面自由边一起内摆（tipX = 950 + 386·cosθ，从 1336 收到 564，
- *   读作「推上封面」）；左手镜像稳住左封面，封面上盖前松开退出；双手 102–132f 淡出画外。
+ * - 无手：书自己合拢（导演 2026-12-13 指示「去掉手」）；合拢靠右半页绕铰链旋转完成。
  * - 浮尘：100f 起从折缝一线压出（14 颗，seed 确定性），向上飘 42f 淡出；书缝高光 96–104 起亮，
  *   118–140 回落到 18% 常驻（读作折缝）。页口 3 道纸色线读「不厚」。
  *
- * 关键帧：0–12 入镜（ShotShell）；0–62 双手入画 → 62 落位；70–100 右半合拢（封面自由边带着右手内摆）；
- * 96–104 书缝高光起；100 合拢瞬间压出浮尘；102–126 书右移回中；102–132 手淡出；
+ * 关键帧：0–12 入镜（ShotShell）；70–100 右半合拢；96–104 书缝高光起；100 合拢瞬间压出浮尘；
+ * 102–126 书右移回中；
  * 126–150 书落定（BREATHE amp0.5，尘在光里飘）。尾帧：书合拢居中、尘粒在光里。
  * seed：s35-dust-<i>-* / s35-wear-<i>-* / s35-dust（尘场）。
  */
 import type { FC } from 'react';
-import { AbsoluteFill, Img, random, staticFile, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, random, useCurrentFrame } from 'remotion';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
 import { LightWash } from '../components/LightWash';
@@ -47,13 +45,6 @@ const BOOK = {
   shiftEnd: 122,
   shiftX: 198,
 } as const;
-
-/** 手：F05a scale .62 / 右手顺时针 40°；指尖基准 = (824.6, 300.1)，dy 96.7 使指尖落在 y≈540 */
-const HAND = { scale: 0.62, rot: 40, tipBaseX: 824.6, tipBaseY: 300.1, dy: 250, pressTipX: 1336, sweep: 386 } as const;
-/** 右手入画起点（画面外，指尖 x≈1942） */
-const HAND_OUT_DX = 1117.9;
-/** 封面合拢前的自由边 x（合拢起点指尖） */
-const HAND_PRESS_DX = HAND.pressTipX - HAND.tipBaseX;
 
 /** 刻本页纹：44px 竖列 + 列内 20×15 字块（远看是竖排字，不是坐标纸） */
 const PAGE_TEXTURE = [
@@ -106,23 +97,6 @@ const S35: FC = () => {
   const leafP = FN.p(frame, BOOK.closeStart - 4, BOOK.closeEnd - 4, EASE.SLOW);
   const thetaRad = (Math.PI * thetaP);
   const stageX = BOOK.shiftX * FN.p(frame, BOOK.shiftStart, BOOK.shiftEnd, EASE.SLOW);
-
-  // 右手：0–62 入画 → 70–100 指尖贴着封面自由边内摆（tipX = 950 + 386·cosθ）→ 102–132 淡出画外
-  const inP = FN.p(frame, 6, 62, EASE.SLOW);
-  const relR = FN.p(frame, 102, 132, EASE.SLOW);
-  const dxR =
-    HAND_OUT_DX -
-    (HAND_OUT_DX - HAND_PRESS_DX) * inP +
-    Math.max(-646, HAND.sweep * (Math.cos(thetaRad) - 1)) +
-    120 * relR;
-  const dyR = HAND.dy + 46 * relR;
-  const handR = 1 - FN.p(frame, 104, 128, EASE.INKOUT);
-
-  // 左手：镜像稳住左封面，封面上盖前（88–114）松开退出
-  const outL = FN.p(frame, 88, 114, EASE.SLOW);
-  const dxL = -HAND_OUT_DX + (HAND_OUT_DX - HAND_PRESS_DX) * inP - 200 * outL;
-  const dyL = HAND.dy + 40 * outL;
-  const handL = 1 - FN.p(frame, 92, 118, EASE.INKOUT);
 
   // 书缝：96–104 起亮，118–140 回落到 18% 常驻；flash 只给合拢瞬间
   const seamIn = FN.p(frame, 96, 104, EASE.INKOUT);
@@ -471,49 +445,6 @@ const S35: FC = () => {
             blur={40}
           />
 
-          {/* 双手：右手原图顺时针 40°、左手镜像逆 40°（前臂出下画框） */}
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              opacity: handR,
-              transform: `translate(${dxR}px, ${dyR}px) rotate(${HAND.rot}deg) scale(${HAND.scale})`,
-            }}
-          >
-            <Img
-              src={staticFile('longwenbiamying/elements/F05a-v1.png')}
-              style={{
-                position: 'absolute',
-                inset: 0,
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                mixBlendMode: 'multiply',
-                opacity: 0.92,
-              }}
-            />
-          </div>
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              opacity: handL,
-              transform: `translate(${dxL}px, ${dyL}px) rotate(${-HAND.rot}deg) scale(${HAND.scale}) scaleX(-1)`,
-            }}
-          >
-            <Img
-              src={staticFile('longwenbiamying/elements/F05a-v1.png')}
-              style={{
-                position: 'absolute',
-                inset: 0,
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                mixBlendMode: 'multiply',
-                opacity: 0.92,
-              }}
-            />
-          </div>
         </div>
 
         {/* 左上纸光：书页上缘受光（静态 bloom + 极慢呼吸） */}

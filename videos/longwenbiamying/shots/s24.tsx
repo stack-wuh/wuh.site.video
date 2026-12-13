@@ -48,6 +48,18 @@ const S17: FC = () => {
             overflow: 'hidden',
           }}
         >
+          {/* 灵动岛（iPhone 识别符号；全代码、墨色） */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 420 - 53,
+              top: 14,
+              width: 106,
+              height: 30,
+              borderRadius: 16,
+              backgroundColor: C.ink,
+            }}
+          />
           {/* 状态栏 */}
           <div
             style={{

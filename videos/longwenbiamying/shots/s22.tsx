@@ -84,13 +84,22 @@ const S15: FC = () => {
             width: 240,
             height: 360,
             background: C.ink,
-            borderRadius: 26,
+            borderRadius: 44,
             padding: 9,
             boxShadow: `0 22px 34px ${alpha(C.ink, 0.22)}`,
           }}
         >
-          <div style={{ position: 'relative', width: '100%', height: '100%', background: C.paper, borderRadius: 18, overflow: 'hidden' }}>
-            <div style={{ padding: '14px 14px 6px', fontFamily: fontFamilies.sans, fontSize: 13, color: C.muted, letterSpacing: 1 }}>
+          <div style={{ position: 'relative', width: '100%', height: '100%', background: C.paper, borderRadius: 34, overflow: 'hidden' }}>
+            {/* 灵动岛 + 状态栏（iPhone 识别符号） */}
+            <div style={{ position: 'absolute', left: '50%', top: 7, width: 66, height: 18, marginLeft: -33, borderRadius: 10, backgroundColor: C.ink }} />
+            <div style={{ position: 'absolute', left: 13, top: 8, fontFamily: fontFamilies.sans, fontSize: 11, fontWeight: 600, color: alpha(C.ink, 0.72) }}>9:41</div>
+            <div style={{ position: 'absolute', right: 13, top: 10, display: 'flex', alignItems: 'center', gap: 3 }}>
+              {[5, 7, 9, 11].map((h, i) => (
+                <div key={i} style={{ width: 2, height: h, borderRadius: 1, backgroundColor: alpha(C.ink, 0.62) }} />
+              ))}
+              <div style={{ width: 16, height: 8, border: `1.2px solid ${alpha(C.ink, 0.62)}`, borderRadius: 2, marginLeft: 3 }} />
+            </div>
+            <div style={{ padding: '30px 14px 6px', fontFamily: fontFamilies.sans, fontSize: 13, color: C.muted, letterSpacing: 1 }}>
               洗脑循环 · 单曲
             </div>
             <div style={{ padding: '2px 14px', fontFamily: fontFamilies.serif, fontWeight: 700, fontSize: 24, color: C.ink }}>
