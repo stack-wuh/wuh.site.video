@@ -1,7 +1,7 @@
 /* 镜 06 · 它被归过档，然后没人再借 · 局部帧 [0,150) · 150f（全片 F750–900）
  *
  * 分层：G03 宣纸桌面（Plate 满幅，亮底均匀漫射）→ 书下柔影 → G12 封面平放
- *      （cutout，90° 正俯，scale 0.76 / rotate −4°）→ 馆藏卡 PaperCard（320×220 / tone paper /
+ *      （cutout，90° 正俯，scale 0.76 / rotate −4°）→ 题签只剩撕剩的下半段残纸（原签位是透明竖槽）→ 馆藏卡 PaperCard（320×220 / tone paper /
  *      knife=false）内含 3 条格线（alpha(ink,.12)）+ 两行褪色「手写体」年份（serif italic / ink 45%）。
  *      20–60 卡自右下轻推入位；60–90 右下卡角被光抬起（+2° 绕左上角 + 右下影子加长 + 角上纸白高光 /
  *      角外侧落影），左上 LightWash sweep 60–90 抬光。尾帧：卡角抬起、阴影在右下（落在桌面纸上）。
@@ -97,6 +97,26 @@ const S06: FC = () => {
           x={BOOK.cx - 960}
           y={BOOK.cy - 540}
         />
+
+        {/* 题签残边：G12 的题签位是透明竖槽（图内 x776–893 / y154–815），原签被撕走只剩下半段残纸 + 上缘毛边 + 两侧残屑 */}
+        <div style={{ position: 'absolute', left: 766, top: 204, width: 84, height: 471, pointerEvents: 'none' }}>
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 236,
+              width: 84,
+              height: 235,
+              background: `linear-gradient(180deg, ${C.paper} 0%, ${C.paperDeep} 100%)`,
+              clipPath:
+                'polygon(0 9%, 8% 2%, 17% 12%, 27% 3%, 38% 13%, 49% 4%, 60% 12%, 71% 3%, 82% 10%, 92% 2%, 100% 11%, 100% 100%, 0 100%)',
+              boxShadow: `inset 0 2px 7px ${alpha(C.ink, 0.2)}, inset 0 -1px 3px ${alpha(C.ink, 0.1)}`,
+            }}
+          />
+          <div style={{ position: 'absolute', left: 1, top: 208, width: 27, height: 15, background: C.paperDeep, opacity: 0.85, transform: 'rotate(-7deg)' }} />
+          <div style={{ position: 'absolute', right: 3, top: 222, width: 19, height: 11, background: C.paperDeep, opacity: 0.75, transform: 'rotate(10deg)' }} />
+          <div style={{ position: 'absolute', left: 30, top: 244, width: 34, height: 2, background: alpha(C.ink, 0.22) }} />
+        </div>
 
         {/* 馆藏卡：绕左上角旋转（抬角时右下角离开书封、影子落向右下桌面） */}
         <div

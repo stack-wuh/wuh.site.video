@@ -140,7 +140,7 @@ const S28: FC = () => {
           }}
         />
 
-        {/* 新封题签：G12 的题签是透明洞 → 后垫纸色空白签纸（留白待字） */}
+        {/* 新封题签：G12 的题签是透明洞 → 垫纸色签纸并**印上现代书名**（重印本 A：一眼是现代读本） */}
         <div
           style={{
             position: 'absolute',
@@ -152,7 +152,92 @@ const S28: FC = () => {
             boxShadow: `inset 0 0 22px ${alpha(C.ink, 0.1)}, inset 0 1px 2px ${alpha(C.ink, 0.12)}`,
             opacity: bookOpacity,
           }}
-        />
+        >
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              writingMode: 'vertical-rl',
+              fontFamily: fontFamilies.serif,
+              fontWeight: 700,
+              fontSize: 34,
+              letterSpacing: 6,
+              color: alpha(C.ink, 0.84),
+            }}
+          >
+            龙文鞭影
+          </div>
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              width: '100%',
+              bottom: 26,
+              textAlign: 'center',
+              fontFamily: fontFamilies.sans,
+              fontSize: 11,
+              letterSpacing: 1,
+              color: alpha(C.ink, 0.5),
+            }}
+          >
+            导读本
+          </div>
+        </div>
+
+        {/* 重印本的现代印签：腰封（横贯下半册）+ 条码 + 定价 —— 与左侧旧封形成「旧书/读本」对比 */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 1006,
+            top: 556 + rise,
+            width: 440,
+            height: 74,
+            opacity: bookOpacity,
+            background: `linear-gradient(180deg, ${C.paper} 0%, ${C.paperDeep} 100%)`,
+            boxShadow: `0 2px 6px ${alpha(C.ink, 0.16)}, inset 0 0 0 1px ${alpha(C.ink, 0.08)}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '0 18px',
+            boxSizing: 'border-box',
+          }}
+        >
+          <div style={{ fontFamily: fontFamilies.serif, fontWeight: 700, fontSize: 26, letterSpacing: 3, color: alpha(C.ink, 0.86) }}>
+            传统文化读本
+          </div>
+          <div style={{ fontFamily: fontFamilies.sans, fontSize: 11, letterSpacing: 0.5, color: alpha(C.ink, 0.5), textAlign: 'right', lineHeight: 1.5 }}>
+            全本全注 · 白话译解
+            <br />
+            中国典故索引
+          </div>
+        </div>
+        {/* 条码 + 定价：贴在新封右下角（重印本最直白的现代符号） */}
+        <div style={{ position: 'absolute', left: 1332, top: 704 + rise, opacity: bookOpacity, pointerEvents: 'none' }}>
+          <div
+            style={{
+              width: 84,
+              height: 34,
+              background: C.paper,
+              boxShadow: `inset 0 0 0 1px ${alpha(C.ink, 0.2)}`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 1.5,
+              overflow: 'hidden',
+            }}
+          >
+            {[3, 1, 2, 1, 3, 2, 1, 2, 3, 1, 2, 1, 3, 1, 2, 3, 1, 2, 1, 3, 1, 2].map((w, i) => (
+              <div key={i} style={{ width: w, height: 24, background: C.ink, opacity: i % 3 === 1 ? 0.5 : 0.9 }} />
+            ))}
+          </div>
+          <div style={{ marginTop: 4, fontFamily: fontFamilies.sans, fontSize: 9.5, letterSpacing: 0.4, color: alpha(C.ink, 0.55), textAlign: 'center' }}>
+            定价 28.00 元
+          </div>
+        </div>
 
         {/* 新封：G12 透明底 */}
         <Plate

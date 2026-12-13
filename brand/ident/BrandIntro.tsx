@@ -10,15 +10,15 @@ const serif = fontFamilies.serif;
 const mono = fontFamilies.mono;
 
 /** 片头默认 120f；duration 可按 entry 覆盖——节点按 duration/INTRO 等比后移。
- *  墨滴坠落（8–20）→ 墨晕触纸（22–44）→ 标题落笔与片名打字（38–71）→ episode（72）→ 钤印落定（82）→ 停留 38f。 */
+ *  墨滴坠落（8–20）→ 墨晕触纸（22–40，带可见湿边）→ 标题落笔与片名打字（38–71）→ episode（72）→ 钤印落定（82）→ 停留 38f。 */
 export const BrandIntro: FC<{ meta: FilmMeta; duration?: number }> = ({ meta, duration = INTRO }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const k = duration / INTRO;
   const fallY = interpolate(frame, [8 * k, 20 * k], [430, 556], { ...CLAMP, easing: CURVES.cineEaseIn });
   const dropO = interpolate(frame, [8 * k, 12 * k, 20 * k, 24 * k], [0, 1, 1, 0], CLAMP);
-  const bloom = interpolate(frame, [22 * k, 44 * k], [0, 1], { ...CLAMP, easing: CURVES.cineEaseOut });
-  const chars = Math.min(meta.title.length, Math.max(0, Math.floor((frame - 50 * k) / (TYPE.fast * k))));
+  const bloom = interpolate(frame, [22 * k, 40 * k], [0, 1], { ...CLAMP, easing: CURVES.cineEaseOut });
+  const chars = Math.min(meta.title.length, Math.max(0, Math.floor((frame - 44 * k) / (TYPE.fast * k))));
   const seal = sealStamp(frame, 82 * k, fps, sealTilt('wuh.site-ident'));
   return (
     <AbsoluteFill>
@@ -32,9 +32,24 @@ export const BrandIntro: FC<{ meta: FilmMeta; duration?: number }> = ({ meta, du
           width: 320,
           height: 320,
           borderRadius: '50%',
-          transform: `translate(-50%, -50%) scale(${0.2 + bloom * 1.3})`,
-          background: `radial-gradient(circle, ${colors.ink} 34%, ${colors.bg} 60%, transparent 78%)`,
-          opacity: 0.75 * (1 - bloom * 0.75),
+          transform: `translate(-50%, -50%) scale(${0.55 + bloom * 0.5})`,
+          background: `radial-gradient(circle, ${colors.ink} 30%, ${colors.ink} 44%, ${colors.ink} 56%, ${colors.bg} 72%, transparent 88%)`,
+          opacity: 0.92 * (1 - bloom * 0.5),
+        }}
+      />
+      {/* 湿边：墨晕落纸后外围一圈略亮的湿边（墨#2b2620 比底#0f0e0c 亮，1.24s 才看得见边界） */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 960,
+          top: 560,
+          width: 340,
+          height: 340,
+          borderRadius: '50%',
+          transform: `translate(-50%, -50%) scale(${0.55 + bloom * 0.5})`,
+          border: `2.5px solid ${colors.ink}`,
+          filter: 'blur(7px)',
+          opacity: 0.55 * bloom * (1 - bloom * 0.35),
         }}
       />
       {/* 墨滴 */}

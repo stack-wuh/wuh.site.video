@@ -3,7 +3,7 @@
  * 分层：G08 一排旧书（Plate 1.064 = 2048/1920 原生满幅，不额外上采样）
  *      → 暖黑压角（顶/底/右缘渐隐 + 22% 暖黑 multiply，把旧书收成暗书架里的一排）
  *      → 左上 paper bloom 光（打亮书脊顶部与手背）+ 一道斜向薄光带
- *      → F05a 白描手（rotate ≈18°，指尖从右下入画、掠过书脊、停在最底层那本上沿，没拿）
+ *      → 无手（导演 2026-12-13 指示删白描手）：书脊、左上光、浮尘、缓推，把人声留给字幕
  *      → 指尖微光（gold 只当光，按下时 7%）+ DUST-2。
  * 入场 cut / 出镜 cut（manifest s05），本文件不自叠转场。
  *
@@ -14,7 +14,7 @@
  * seed：s05-dust（浮尘）；手/光纯时序。
  */
 import type { FC } from 'react';
-import { AbsoluteFill, Img, staticFile, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { CameraRig } from '../../../brand/film-kit/CameraRig';
 import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
@@ -23,28 +23,10 @@ import { Plate } from '../components/Plate';
 import { alpha } from '../components/ink';
 import { C, EASE, FN } from '../motion-tokens';
 
-/** F05a 原图 2048×1152 内食指指尖位置（像素，原图坐标） */
-const TIP = { x: 570, y: 409 } as const;
-/** 手层基准缩放与入场旋转 */
-const HAND = { scale: 0.58, rot: 24 } as const;
-
-/** 指尖轨迹端点（1920 坐标）：画外右下 → 书排中部 → 书脊上沿 */
-const PATH = { offX: 1650, offY: 1020, inX: 704, inY: 524, endX: 668, endY: 518 } as const;
-
 const S05: FC = () => {
   const frame = useCurrentFrame();
 
-  // 6–42 入画；42–90 缓滑悬停；92–112 下压 2.2px 再收回；112–150 落定
-  const enter = FN.p(frame, 6, 42, EASE.INKOUT);
-  const glide = FN.p(frame, 42, 90, EASE.SLOW);
-  const press = FN.p(frame, 92, 100, EASE.INKOUT) * (1 - FN.p(frame, 100, 112, EASE.SLOW));
-  const rest = FN.p(frame, 112, 150, EASE.SLOW);
 
-  const tipX = PATH.offX + (PATH.inX - PATH.offX) * enter - 36 * glide - 3 * rest;
-  const tipY = PATH.offY + (PATH.inY - PATH.offY) * enter - 6 * glide + 2.2 * press;
-  const handScale = HAND.scale * (1 - 0.006 * press);
-  const handRot = HAND.rot + 1.2 * press;
-  const handIn = FN.p(frame, 0, 10, EASE.INKOUT);
 
   // 镜头轻微跟手横移：x +20 → −40
   const panQ = FN.p(frame, 0, 150, EASE.SLOW);
@@ -85,43 +67,7 @@ const S05: FC = () => {
           style={{ pointerEvents: 'none', backgroundColor: alpha(C.bg, 0.22), mixBlendMode: 'multiply' }}
         />
 
-        {/* 手：白描手层，绕指尖（wrapper 原点）旋转；Img 偏移让指尖精确落在 (tipX, tipY) */}
-        <div
-          style={{
-            position: 'absolute',
-            left: tipX,
-            top: tipY,
-            transform: `rotate(${handRot}deg)`,
-            transformOrigin: '0 0',
-            opacity: handIn,
-          }}
-        >
-          <Img
-            src={staticFile('longwenbiamying/elements/F05a-v1.png')}
-            style={{
-              position: 'absolute',
-              left: -TIP.x * handScale,
-              top: -TIP.y * handScale,
-              width: 2048 * handScale,
-              height: 1152 * handScale,
-              // 暗书架上墨线手会消失：反相成纸白色描，screen 叠光（不是发光描边，是纸/光关系）
-              filter: 'invert(1) sepia(0.25) saturate(1.1)',
-              mixBlendMode: 'screen',
-              opacity: 0.92,
-            }}
-          />
-        </div>
-
-        {/* 指尖微光：金只当光，按下那几帧最亮（7%） */}
-        <LightWash
-          mode="bloom"
-          color="gold"
-          from={[tipX, tipY]}
-          width={86}
-          opacity={0.07 * press}
-          blur={26}
-        />
-      </CameraRig>
+              </CameraRig>
 
       {/* 左上光：打亮书脊顶部与手背（screen，局部 bloom + 一道斜向薄光带） */}
       <LightWash mode="bloom" color="paper" from={[330, 180]} width={720} opacity={0.1} blur={92} />
