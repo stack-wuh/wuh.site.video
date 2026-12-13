@@ -25,7 +25,7 @@ import { C, EASE, FN } from '../motion-tokens';
 const S09: FC = () => {
   const f = useCurrentFrame();
 
-  const HORSE = { dx: 90, dy: -129, scale: 0.66 } as const;
+  const HORSE = { dx: 90, dy: -220, scale: 0.66 } as const;
   const breath = 1 + 0.004 * Math.sin((f / 48) * Math.PI * 2);
 
   /* 日光块：从左上斜射下来，落在画面右下（光越斜，影越长） */
@@ -36,7 +36,7 @@ const S09: FC = () => {
   const slide = FN.p(f, 26, 92, EASE.SLOW);
   const tipX = 940 + 380 * slide;
   const snap = FN.p(f, 62, 74, EASE.INKOUT) * (1 - FN.p(f, 74, 86, EASE.IN));
-  const tipY = 872 - 34 * snap;
+  const tipY = 756 - 30 * snap;
   const land = FN.p(f, 74, 88, EASE.IN);
   const shadowOp = 0.34 * enter * (0.85 + 0.15 * land);
 
@@ -55,7 +55,7 @@ const S09: FC = () => {
       <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
 
       {/* 1) 日光：落在右下的一块斜光。有光，才有"投在地上的影" */}
-      <SunPatch cx={1240} cy={820} w={1760} h={640} rotate={-9} opacity={0.9 * sunIn} />
+      <SunPatch cx={1180} cy={760} w={1700} h={520} rotate={-8} opacity={0.72 * sunIn} blur={36} />
 
       {/* 2) 马自己投在日光里的长影（往右下，光在左上） */}
       <GroundCast
@@ -73,14 +73,14 @@ const S09: FC = () => {
 
       {/* 3) 鞭影：躺在地上的一条影——根粗在画外左缘，S 弯贴地，梢尖枯笔收锋 */}
       <WhipShadow
-        from={[-260, 950]}
+        from={[-140, 796]}
         to={[tipX, tipY]}
-        bend={0.055}
-        thickness={92}
+        bend={0.05}
+        thickness={64}
         opacity={shadowOp}
-        blur={5.5}
+        blur={5}
         progress={1}
-        dry={0.5}
+        dry={0.28}
         seed="s09-shadow"
       />
       {/* 3b) 影梢拍地：一星从影梢起的尘土（不是从鞭子起） */}

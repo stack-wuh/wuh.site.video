@@ -33,7 +33,7 @@ const S10: FC = () => {
   /* 马：8f 起步（不是被抽起来，是看见地上那道影动了），一路向右 */
   const runQ = FN.p(f, 8, 168, EASE.IN);
   const horseX = -420 + 980 * runQ;
-  const horseY = 40 - 8 * runQ; // 轻微抬起，读成“跑起来”
+  const horseY = -60 - 8 * runQ; // 整体上移，给地面/影腾出位置（蹄线 ≈712）
   const horseOp = 0.95 * FN.p(f, 4, 20, EASE.INKOUT);
 
   const trail = FN.p(f, 34, 130, EASE.SLOW);
@@ -59,7 +59,7 @@ const S10: FC = () => {
       <div style={{ position: 'absolute', inset: 0, transform: `scale(${cam})`, transformOrigin: '52% 62%' }}>
         <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
       {/* 日光：一道斜光铺在跑道上（影得以成立的前提） */}
-      <SunPatch cx={1120} cy={790} w={1900} h={520} rotate={-6} opacity={0.9} />
+      <SunPatch cx={1080} cy={700} w={1860} h={480} rotate={-6} opacity={0.72} blur={34} />
         <AbsoluteFill
           style={{
             background: 'linear-gradient(124deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.16) 26%, rgba(255,255,255,0) 58%)',
@@ -70,7 +70,7 @@ const S10: FC = () => {
         />
 
         {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（穿过马腹、伸到马前） */}
-        <WhipShadow from={[rootX, 900]} to={[tipX, 826]} bend={0.055} thickness={96} opacity={shadowOp} blur={6} progress={1} dry={0.52} seed="s10-shadow" />
+        <WhipShadow from={[rootX, 760]} to={[tipX, 700]} bend={0.05} thickness={70} opacity={shadowOp} blur={5.5} progress={1} dry={0.3} seed="s10-shadow" />
 
         {/* 2) 影梢化成一道贴地的光：书就是那道光（细、短、只在梢部） */}
         <LightWash

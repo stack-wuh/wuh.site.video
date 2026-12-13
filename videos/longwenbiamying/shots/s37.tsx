@@ -60,7 +60,7 @@ const S37: FC = () => {
     <AbsoluteFill style={{ backgroundColor: C.paper, overflow: 'hidden' }}>
       <Plate src="longwenbiamying/frames/G03-v1.jpg" opacity={1} />
       {/* 日光：偏右上的斜光，影朝右下拖 */}
-      <SunPatch cx={1180} cy={760} w={1800} h={520} rotate={-7} opacity={0.88} />
+      <SunPatch cx={1120} cy={690} w={1760} h={470} rotate={-7} opacity={0.7} blur={34} />
       <AbsoluteFill
         style={{
           background: 'linear-gradient(124deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.16) 26%, rgba(255,255,255,0) 58%)',
@@ -71,7 +71,7 @@ const S37: FC = () => {
       />
 
       {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（伸到小马前） */}
-      <WhipShadow from={[rootX, 794]} to={[tipX, tipY]} bend={0.055} thickness={84} opacity={shadowOp} blur={5.5} progress={1} dry={0.55} seed="s37-shadow" />
+      <WhipShadow from={[rootX, 752]} to={[tipX, tipY]} bend={0.05} thickness={60} opacity={shadowOp} blur={5} progress={1} dry={0.3} seed="s37-shadow" />
 
       {/* 2) 影痕：影没了，纸上还留着它来过的样子 */}
       {residue > 0.001 ? (
