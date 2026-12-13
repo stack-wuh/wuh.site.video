@@ -4,7 +4,7 @@ import { CaptionInk } from '../components/CaptionInk';
 import { DustField } from '../components/DustField';
 import { GroundCast } from '../components/GroundCast';
 import { Plate } from '../components/Plate';
-import { ShadowWhip } from '../components/ShadowWhip';
+import { ShadowStroke } from '../components/ShadowStroke';
 import { SunPatch } from '../components/SunPatch';
 import { C, EASE, FN } from '../motion-tokens';
 
@@ -71,19 +71,8 @@ const S09: FC = () => {
         opacity={0.15}
       />
 
-      {/* 3) 鞭影：根在画外左缘（只露一截厚根），细长 S 弯贴地，梢部尖，停在前蹄前 */}
-      <ShadowWhip
-        from={[-260, 952]}
-        to={[tipX, tipY]}
-        bow={0}
-        sBend={0.07}
-        thickness={62}
-        taper={0.07}
-        opacity={shadowOp}
-        blur={6}
-        progress={1}
-        wobble={1.1}
-      />
+      {/* 3) 鞭影：一笔拖出去的墨，根在画外左缘，梢部枯笔收锋，停在前蹄前 */}
+      <ShadowStroke from={[-240, 948]} to={[tipX, tipY]} curve={0.03} width={1.9} wash={58} opacity={shadowOp * 1.05} blur={2.8} dry={0.5} />
       {/* 3b) 影梢拍地：一星从影梢起的尘土（不是从鞭子起） */}
       <div
         style={{
