@@ -67,7 +67,7 @@ const S37: FC = () => {
       />
 
       {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（伸到小马前） */}
-      <WhipShadowForm from={[rootX, 880]} to={[tipX, tipY]} curve={0.12} width={2.5} opacity={shadowOp * 0.85} blur={3.2} dry={0.4} seed="s37-shadow" />
+      <WhipShadowForm from={[rootX, 880]} to={[tipX, tipY]} curve={0.14} width={9} opacity={shadowOp * 1.05} blur={5} dry={0.22} seed="s37-shadow" />
 
       {/* 2) 影痕：影没了，纸上还留着它来过的样子 */}
       {residue > 0.001 ? (

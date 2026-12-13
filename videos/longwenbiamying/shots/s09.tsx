@@ -55,11 +55,11 @@ const S09: FC = () => {
       <WhipShadowForm
         from={[-300, 900]}
         to={[tipX, tipY]}
-        curve={0.13}
-        width={2.6}
-        opacity={shadowOp * 0.85}
-        blur={3.2}
-        dry={0.4}
+        curve={0.16}
+        width={9.5}
+        opacity={shadowOp * 1.05}
+        blur={5}
+        dry={0.22}
         seed="s09-shadow"
       />
       {/* 3b) 影梢拍地：一星从影梢起的尘土（不是从鞭子起） */}

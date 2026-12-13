@@ -66,7 +66,7 @@ const S10: FC = () => {
         />
 
         {/* 1) 地面影：握柄影（左缘外）+ S 弯梢影（穿过马腹、伸到马前） */}
-        <WhipShadowForm from={[rootX, 890]} to={[tipX, 760]} curve={0.14} width={2.6} opacity={shadowOp * 0.85} blur={3.2} dry={0.42} seed="s10-shadow" />
+        <WhipShadowForm from={[rootX, 890]} to={[tipX, 760]} curve={0.16} width={9.5} opacity={shadowOp * 1.05} blur={5} dry={0.22} seed="s10-shadow" />
 
         {/* 2) 影梢化成一道贴地的光：书就是那道光（细、短、只在梢部） */}
         <LightWash
